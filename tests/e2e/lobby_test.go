@@ -23,7 +23,7 @@ func TestE2ELobby(t *testing.T) {
 		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
 		require.NoError(t, err)
 
-		startButton := hostPlayerPage.GetByText("Start")
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
 		err = expect.Locator(startButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})
@@ -61,7 +61,8 @@ func TestE2ELobby(t *testing.T) {
 
 		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
 		require.NoError(t, err)
-		err = hostPlayerPage.GetByText("Start").Click()
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
+		err = startButton.Click()
 		require.NoError(t, err)
 
 		copyButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{
@@ -72,12 +73,14 @@ func TestE2ELobby(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		err = copyButton.Click()
-		require.NoError(t, err)
-
 		locator := hostPlayerPage.Locator("input[name='room_code']")
 		code, err := locator.InputValue()
 		require.NoError(t, err)
+
+		err = copyButton.Click()
+		require.NoError(t, err)
+
+		hostPlayerPage.WaitForTimeout(500)
 
 		url, err := hostPlayerPage.Evaluate("navigator.clipboard.readText()")
 		require.NoError(t, err)

@@ -20,7 +20,8 @@ func TestE2EReconnect(t *testing.T) {
 
 		err = hostPlayerPage.GetByPlaceholder("Enter your nickname").Fill("HostPlayer")
 		require.NoError(t, err)
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"}).Click()
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
+		err = startButton.Click()
 		require.NoError(t, err)
 
 		nickname, err := hostPlayerPage.Locator("#update_nickname_form").
@@ -53,7 +54,8 @@ func TestE2EReconnect(t *testing.T) {
 		require.NoError(t, err)
 		err = hostPlayerPage.GetByPlaceholder("ABC12").Fill(code)
 		require.NoError(t, err)
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"}).Click()
+		joinButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"})
+		err = joinButton.Click()
 		require.NoError(t, err)
 
 		readyButton := hostPlayerPage.Locator("button:has-text('Ready')")

@@ -12,8 +12,6 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
-// Import constants from lobbyservice_test.go to maintain consistency
-
 var avatarURL = "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=randomSeed"
 
 func TestPlayerServiceUpdateNickname(t *testing.T) {

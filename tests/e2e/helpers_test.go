@@ -271,7 +271,8 @@ func reconnectToRoom(page playwright.Page, nickname, roomCode string) error {
 		return err
 	}
 
-	err = page.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"}).Click()
+	joinButton := page.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"})
+	err = joinButton.Click()
 	if err != nil {
 		return err
 	}

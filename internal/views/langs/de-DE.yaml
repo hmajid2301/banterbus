@@ -17,6 +17,8 @@ de-DE:
     copy_message: "Nachricht kopieren"
     copy_to_clipboard: "In Zwischenablage kopieren"
     close_notification: "Benachrichtigung schließen"
+    loading: "Laden..."
+    round: "Runde"
   home:
     nickname_label: "Spitzname"
     nickname_placeholder: "Gib deinen Spitznamen ein"
@@ -48,6 +50,8 @@ de-DE:
     voted_for: "Sie haben alle gestimmt für"
     they_were: "Sie waren"
     you_failed: "Sie haben es versäumt, für einen einzigen Spieler zu stimmen ..."
+    react: "Reagieren Sie mit einem Emoji:"
+    waiting_for_reactions: "Tippen Sie auf ein Emoji, um zu reagieren!"
   newround:
     title: "Neue Runde!"
     type_label: "Rundtyp:"

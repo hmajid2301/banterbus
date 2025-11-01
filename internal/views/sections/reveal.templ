@@ -2,6 +2,7 @@ package sections
 
 import (
 	"context"
+	"fmt"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
@@ -33,6 +34,26 @@ templ Reveal(state service.RevealRoleState) {
 								{ i18n.T(ctx, "reveal.you_failed") }
 							</div>
 						}
+					</div>
+				</div>
+				<div class="w-full max-w-md">
+					@components.ReactionDisplay()
+					<div class="p-3 mt-4 rounded-lg bg-surface0">
+						<p class="mb-2 text-sm text-center text-text2">{ i18n.T(ctx, "reveal.react") }</p>
+						<div class="grid grid-cols-6 gap-2">
+							for _, emoji := range []string{"😂", "😱", "🤯", "💀", "👏", "🔥", "😭", "🤔", "😏", "❤️", "👎", "🎉"} {
+								<form ws-send hx-vals={ fmt.Sprintf(`{"message_type": "send_reaction", "emoji": "%s"}`, emoji) }>
+									<button
+										type="submit"
+										class="p-2 w-full text-3xl rounded-lg transition-transform hover:scale-125 active:scale-95 hover:bg-surface1"
+										aria-label={ fmt.Sprintf("React with %s", emoji) }
+										hx-indicator="none"
+									>
+										{ emoji }
+									</button>
+								</form>
+							}
+						</div>
 					</div>
 				</div>
 			</div>

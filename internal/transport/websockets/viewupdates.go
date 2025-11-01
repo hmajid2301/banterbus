@@ -330,3 +330,18 @@ func (s *Subscriber) restartStateMachineAfterResume(ctx context.Context, gameSta
 
 	return nil
 }
+
+// TODO: Convert this to use HTML rendering instead of JSON toast messages.
+// Currently using JSON for consistency with other toast notifications, but reactions
+// should ideally be rendered as proper HTML components with animations and styling.
+// This requires fixing HTMX websocket extension to properly handle OOB swaps.
+func (s *Subscriber) updateClientAboutReaction(ctx context.Context, playerID uuid.UUID, reaction service.Reaction, senderNickname string) error {
+	message := fmt.Sprintf("%s reacted with %s", senderNickname, reaction.Emoji)
+	t := Toast{Message: message, Type: "info"}
+	toastJSON, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+
+	return s.websocket.Publish(ctx, playerID, toastJSON)
+}

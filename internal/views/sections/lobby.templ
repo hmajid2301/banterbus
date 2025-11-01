@@ -86,7 +86,13 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 			InputName: "room_code",
 			Value:     code,
 		}, templ.Attributes{"disabled": true}) {
-			<button class="inline-flex absolute top-1/2 justify-center items-center p-2 rounded-lg text-text2 end-2 hover:text-blue" aria-label={ i18n.T(ctx, "common.copy_join_link") } @click={ getClipboardString(code) }>
+			<button
+				id={ "copy-btn-" + code }
+				type="button"
+				class="inline-flex absolute right-2 top-1/2 justify-center items-center p-2 rounded-lg text-text2 hover:text-blue"
+				aria-label={ i18n.T(ctx, "common.copy_join_link") }
+				@click={ getClipboardString(code) }
+			>
 				<i class="hgi hgi-solid hgi-copy-01"></i>
 			</button>
 		}
@@ -165,10 +171,6 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 	</div>
 }
 
-func getClipboardString(code string) string {
-	return fmt.Sprintf("navigator.clipboard.writeText(`${window.location.origin}/join/%s`), showMsg = true, setTimeout(() => showMsg = false, 1000)", code)
-}
-
 func allPlayersReady(players []service.LobbyPlayer) bool {
 	for _, player := range players {
 		if !player.IsReady {
@@ -180,4 +182,8 @@ func allPlayersReady(players []service.LobbyPlayer) bool {
 
 func getKickModalClick(nickname, roomCode string) string {
 	return fmt.Sprintf("window.kickData = { nickname: '%s', roomCode: '%s' }; document.dispatchEvent(new CustomEvent('show-kick-modal'))", nickname, roomCode)
+}
+
+func getClipboardString(code string) string {
+	return fmt.Sprintf("navigator.clipboard.writeText(window.location.origin + '/join/%s').then(() => window.toast('Copied!', 'success')).catch(() => window.toast('Failed', 'failure'))", code)
 }

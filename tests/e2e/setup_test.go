@@ -167,7 +167,7 @@ func setupTest(t *testing.T, playerNum int) ([]playwright.Page, error) {
 			return nil, fmt.Errorf("failed to go to URL after retries: %w", navErr)
 		}
 
-		_, err = page.WaitForSelector("input[name='player_nickname']", playwright.PageWaitForSelectorOptions{
+		_, err = page.WaitForSelector("form", playwright.PageWaitForSelectorOptions{
 			Timeout: playwright.Float(3000),
 		})
 		if err != nil {

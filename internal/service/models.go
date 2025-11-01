@@ -101,6 +101,13 @@ type RevealRoleState struct {
 	Round                  int
 	RoundType              string
 	PlayerIDs              []uuid.UUID
+	Reactions              []Reaction
+}
+
+type Reaction struct {
+	PlayerID  uuid.UUID
+	Emoji     string
+	Timestamp time.Time
 }
 
 type ScoreState struct {

@@ -147,6 +147,7 @@ func (s *Subscriber) registerHandlers() {
 	)
 	s.handlerRegistry.Register("pause_game", WSHandlerAdapter(func() WSHandler { return &PauseGame{} }))
 	s.handlerRegistry.Register("resume_game", WSHandlerAdapter(func() WSHandler { return &ResumeGame{} }))
+	s.handlerRegistry.Register("send_reaction", WSHandlerAdapter(func() WSHandler { return &SendReaction{} }))
 }
 
 func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err error) {

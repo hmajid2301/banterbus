@@ -1,0 +1,36 @@
+package components
+
+import (
+	"fmt"
+	"time"
+)
+
+templ Reaction(emoji string, senderNickname string) {
+	<span
+		id={ fmt.Sprintf("reaction-%d", time.Now().UnixNano()) }
+		class="inline-block text-4xl transition-all duration-300 animate-[bounce_0.5s_ease-in-out]"
+		hx-swap-oob="beforeend:#reaction-display"
+		onload="setTimeout(() => this.remove(), 3000)"
+	>
+		{ emoji }
+	</span>
+	<script>
+		// Hide "no reactions" message when first reaction appears
+		const noMsg = document.getElementById("no-reactions-msg");
+		if (
+			noMsg &&
+			document.querySelectorAll("#reaction-display span").length > 0
+		) {
+			noMsg.style.display = "none";
+		}
+	</script>
+}
+
+templ ReactionDisplay() {
+	<div
+		id="reaction-display"
+		class="flex flex-wrap gap-2 justify-center items-center p-4 rounded-lg min-h-24 bg-surface1"
+	>
+		<p id="no-reactions-msg" class="text-sm text-text2">Tap an emoji to react!</p>
+	</div>
+}

@@ -17,6 +17,8 @@ en-GB:
     copy_message: "Copy message"
     copy_to_clipboard: "Copy to clipboard"
     close_notification: "Close notification"
+    loading: "Loading..."
+    round: "Round"
   home:
     nickname_label: "Nickname"
     nickname_placeholder: "Enter your nickname"
@@ -48,6 +50,8 @@ en-GB:
     voted_for: "You all voted for"
     they_were: "They were"
     you_failed: "You failed to vote for a single player ..."
+    react: "React with an emoji:"
+    waiting_for_reactions: "Tap an emoji to react!"
   newround:
     title: "New Round!"
     type_label: "Round Type:"
