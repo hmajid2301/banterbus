@@ -2,9 +2,13 @@ package pubsub
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/redis/go-redis/extra/redisotel/v9"
@@ -47,8 +51,87 @@ func (c *Client) Subscribe(ctx context.Context, id uuid.UUID) <-chan *redis.Mess
 }
 
 func (c *Client) Publish(ctx context.Context, id uuid.UUID, msg []byte) error {
-	cmd := c.Redis.Publish(ctx, id.String(), msg)
-	return cmd.Err()
+	const maxRetries = 3
+	const retryDelay = 50 * time.Millisecond
+
+	var lastErr error
+	for attempt := 0; attempt <= maxRetries; attempt++ {
+		cmd := c.Redis.Publish(ctx, id.String(), msg)
+		err := cmd.Err()
+
+		if err == nil {
+			if attempt > 0 {
+				slog.DebugContext(ctx, "pubsub publish succeeded after retry",
+					"player_id", id.String(),
+					"attempt", attempt+1)
+			}
+			return nil
+		}
+
+		lastErr = err
+
+		// Check if error is retryable (network timeout, connection issues)
+		if !isRetryableRedisError(err) {
+			slog.ErrorContext(ctx, "non-retryable pubsub publish error",
+				"player_id", id.String(),
+				"error", err)
+			return err
+		}
+
+		// Don't retry on context cancellation
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		if attempt < maxRetries {
+			slog.WarnContext(ctx, "pubsub publish failed, retrying",
+				"player_id", id.String(),
+				"attempt", attempt+1,
+				"max_retries", maxRetries,
+				"error", err)
+
+			time.Sleep(retryDelay * time.Duration(attempt+1))
+		}
+	}
+
+	slog.ErrorContext(ctx, "pubsub publish failed after all retries",
+		"player_id", id.String(),
+		"max_retries", maxRetries,
+		"error", lastErr)
+
+	return lastErr
+}
+
+// isRetryableRedisError determines if a Redis error is worth retrying
+func isRetryableRedisError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// Check for network timeout errors
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+
+	// Check for common retryable Redis errors
+	errStr := err.Error()
+	retryablePatterns := []string{
+		"connection refused",
+		"broken pipe",
+		"connection reset",
+		"i/o timeout",
+		"network is unreachable",
+		"temporary failure",
+	}
+
+	for _, pattern := range retryablePatterns {
+		if strings.Contains(strings.ToLower(errStr), pattern) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (c *Client) Close(id uuid.UUID) error {

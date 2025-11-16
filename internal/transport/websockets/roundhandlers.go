@@ -80,7 +80,10 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 	currentGameState, err := sub.roundService.GetGameState(ctx, client.playerID)
 	if err != nil {
 		sub.logger.ErrorContext(ctx, "failed to get game state after answer submission", slog.Any("error", err))
-	} else if currentGameState != db.FibbingITQuestion {
+		return err
+	}
+
+	if currentGameState != db.FibbingITQuestion {
 		return nil
 	}
 
@@ -144,7 +147,14 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create voting state")
 			return errors.Join(clientErr, err)
 		}
-		go votingState.Start(ctx)
+		go func() {
+			if err := votingState.Start(ctx); err != nil {
+				sub.logger.ErrorContext(ctx, "voting state machine failed",
+					slog.Any("error", err),
+					slog.String("game_state_id", questionState.GameStateID.String()))
+				_ = sub.updateClientAboutErr(ctx, client.playerID, "Game state error occurred. Please contact support.")
+			}
+		}()
 	}
 
 	return nil
@@ -214,7 +224,14 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create reveal state")
 			return errors.Join(clientErr, err)
 		}
-		go revealState.Start(ctx)
+		go func() {
+			if err := revealState.Start(ctx); err != nil {
+				sub.logger.ErrorContext(ctx, "reveal state machine failed",
+					slog.Any("error", err),
+					slog.String("game_state_id", votingState.GameStateID.String()))
+				_ = sub.updateClientAboutErr(ctx, client.playerID, "Game state error occurred. Please contact support.")
+			}
+		}()
 	}
 
 	return nil

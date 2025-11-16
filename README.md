@@ -15,8 +15,6 @@ Banter Bus is a multiplayer web-based party game inspired by JackBox games. Play
 
 ## Getting Started
 
-## Quick Start with Nix
-
 ```bash
 # Clone the repository
 git clone https://gitlab.com/hmajid2301/banterbus

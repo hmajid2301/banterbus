@@ -2,6 +2,8 @@ package sections
 
 templ Error(err string) {
 	<div hx-swap-oob="innerHTML:#error">
-		{ err }
+		<div class="p-4 mt-4 text-center rounded-lg bg-red">
+			<p class="font-semibold text-black">{ err }</p>
+		</div>
 	</div>
 }

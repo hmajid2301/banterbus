@@ -34,6 +34,10 @@ en-GB:
     kick_player_message_template: "Are you sure you want to kick"
     kick_player_message_suffix: "? They will be removed from the game immediately."
     kick_player_confirm: "Kick Player"
+    recommended_players: "Recommended Players"
+    recommended_players_count: "6-8 players (ideal: 6)"
+    player_count_warning: "Warning"
+    player_count_warning_message: "The game is best with at least 6 players for the optimal experience"
   role:
     sush: "Sush don't tell anyone!"
     you_are: "You are"

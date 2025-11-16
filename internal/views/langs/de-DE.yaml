@@ -34,6 +34,10 @@ de-DE:
     kick_player_message_template: "Sind Sie sicher, dass Sie"
     kick_player_message_suffix: "entfernen möchten? Der Spieler wird sofort aus dem Spiel entfernt."
     kick_player_confirm: "Spieler entfernen"
+    recommended_players: "Empfohlene Spielerzahl"
+    recommended_players_count: "6-8 Spieler (ideal: 6)"
+    player_count_warning: "Warnung"
+    player_count_warning_message: "Das Spiel macht am meisten Spaß mit mindestens 6 Spielern für das optimale Erlebnis"
   role:
     sush: "Pssst, sag es niemandem!"
     you_are: "Du bist"

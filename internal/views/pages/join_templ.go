@@ -47,7 +47,7 @@ func Join(languages map[string]string, environment string, roomCode string) temp
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col my-1\"><div class=\"mb-6 text-center\"><h2 class=\"mb-2 text-2xl font-semibold sm:text-3xl text-text\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col space-y-2\"><div class=\"mb-4 text-center\"><h2 class=\"mb-2 text-2xl font-semibold sm:text-3xl text-text\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -73,7 +73,7 @@ func Join(languages map[string]string, environment string, roomCode string) temp
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p></div><div><form ws-send hx-vals='{ \"message_type\": \"join_lobby\" }'>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p></div><div><form ws-send hx-vals='{ \"message_type\": \"join_lobby\" }' class=\"space-y-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

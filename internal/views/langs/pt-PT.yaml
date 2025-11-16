@@ -23,6 +23,10 @@ pt-PT:
     kick_player_title: "Expulsar Jogador"
     kick_player_message: "Tem certeza de que deseja expulsar {player}? Eles serão removidos do jogo imediatamente."
     kick_player_confirm: "Expulsar Jogador"
+    recommended_players: "Jogadores Recomendados"
+    recommended_players_count: "6-8 jogadores (ideal: 6)"
+    player_count_warning: "Aviso"
+    player_count_warning_message: "O jogo é melhor com pelo menos 6 jogadores para a melhor experiência"
   role:
     sush: "Sush, não conte a ninguém!"
     you_are: "Tu és"

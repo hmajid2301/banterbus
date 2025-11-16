@@ -52,7 +52,7 @@ func Base(languages map[string]string, environment string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"w-full min-h-screen text-lg bg-center bg-no-repeat bg-cover bg-mantle bg-background\" hx-ext=\"ws\" ws-connect=\"/ws\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"w-full min-h-screen text-base bg-center bg-no-repeat bg-cover sm:text-lg bg-mantle bg-background\" hx-ext=\"ws\" ws-connect=\"/ws\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -60,7 +60,7 @@ func Base(languages map[string]string, environment string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<section class=\"flex flex-col justify-center items-center min-h-screen\"><div class=\"py-10 px-4 max-w-3xl rounded-xl sm:px-8 md:px-20 bg-surface0\"><div class=\"flex flex-col justify-center items-center\"><div class=\"flex flex-col items-center space-y-10\"><h1 class=\"text-4xl tracking-tighter text-center sm:text-6xl md:text-8xl text-text font-header text-shadow-custom\">Banter Bus</h1><div id=\"page\" class=\"mt-5 w-full font-main\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<section class=\"flex flex-col justify-center items-center min-h-screen\"><div class=\"py-4 px-3 max-w-3xl rounded-xl sm:py-8 sm:px-6 md:px-16 lg:px-20 bg-surface0\"><div class=\"flex flex-col justify-center items-center\"><div class=\"flex flex-col items-center space-y-6 sm:space-y-10\"><h1 class=\"text-3xl tracking-tighter text-center sm:text-5xl md:text-7xl lg:text-8xl text-text font-header text-shadow-custom\">Banter Bus</h1><div id=\"page\" class=\"w-full font-main\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

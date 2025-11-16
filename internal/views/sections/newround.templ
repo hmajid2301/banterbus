@@ -10,23 +10,23 @@ import (
 
 templ NewRound(state service.NewRoundState) {
 	<div hx-swap-oob="innerHTML:#page">
-		<div>
-			<div class="flex flex-col justify-center items-center space-y-6 sm:space-y-8 text-text2 min-h-[50vh]">
+		<div class="mx-auto w-full max-w-4xl">
+			<div class="flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 text-text2 min-h-[40vh] sm:min-h-[50vh]">
 				<!-- Round announcement -->
-				<div class="space-y-4 text-center">
-					<h1 class="text-4xl font-bold animate-pulse sm:text-5xl md:text-6xl text-text">
+				<div class="space-y-2 text-center sm:space-y-4">
+					<h1 class="text-3xl font-bold animate-pulse sm:text-4xl md:text-5xl lg:text-6xl text-text">
 						{ i18n.T(ctx, "newround.title") }
 					</h1>
-					<div class="text-2xl sm:text-3xl md:text-4xl text-blue">
+					<div class="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-blue">
 						{ fmt.Sprintf("%s %d", i18n.T(ctx, "common.round"), state.Round) }
 					</div>
 				</div>
 				<!-- Round type display -->
 				<div class="space-y-2 text-center">
-					<div class="text-lg sm:text-xl text-text2">
+					<div class="text-base sm:text-lg md:text-xl text-text2">
 						{ i18n.T(ctx, "newround.type_label") }
 					</div>
-					<div class="py-3 px-6 text-xl font-semibold rounded-lg sm:text-2xl text-text bg-surface1">
+					<div class="py-2 px-4 text-lg font-semibold rounded-lg sm:py-3 sm:px-6 sm:text-xl md:text-2xl text-text bg-surface1">
 						{ getRoundTypeName(ctx, state.RoundType) }
 					</div>
 				</div>

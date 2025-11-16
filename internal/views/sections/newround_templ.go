@@ -37,7 +37,7 @@ func NewRound(state service.NewRoundState) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div><div class=\"flex flex-col justify-center items-center space-y-6 sm:space-y-8 text-text2 min-h-[50vh]\"><!-- Round announcement --><div class=\"space-y-4 text-center\"><h1 class=\"text-4xl font-bold animate-pulse sm:text-5xl md:text-6xl text-text\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-4xl\"><div class=\"flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 text-text2 min-h-[40vh] sm:min-h-[50vh]\"><!-- Round announcement --><div class=\"space-y-2 text-center sm:space-y-4\"><h1 class=\"text-3xl font-bold animate-pulse sm:text-4xl md:text-5xl lg:text-6xl text-text\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -50,7 +50,7 @@ func NewRound(state service.NewRoundState) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</h1><div class=\"text-2xl sm:text-3xl md:text-4xl text-blue\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</h1><div class=\"text-xl sm:text-2xl md:text-3xl lg:text-4xl text-blue\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -63,7 +63,7 @@ func NewRound(state service.NewRoundState) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div><!-- Round type display --><div class=\"space-y-2 text-center\"><div class=\"text-lg sm:text-xl text-text2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div><!-- Round type display --><div class=\"space-y-2 text-center\"><div class=\"text-base sm:text-lg md:text-xl text-text2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -76,7 +76,7 @@ func NewRound(state service.NewRoundState) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"py-3 px-6 text-xl font-semibold rounded-lg sm:text-2xl text-text bg-surface1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"py-2 px-4 text-lg font-semibold rounded-lg sm:py-3 sm:px-6 sm:text-xl md:text-2xl text-text bg-surface1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
