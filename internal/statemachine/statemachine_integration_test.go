@@ -12,12 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/banterbustest"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/service/randomizer"
 	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
-	"gitlab.com/hmajid2301/banterbus/internal/views"
 )
 
 type noopClientUpdater struct{}
@@ -112,7 +112,7 @@ func createTestLobby(t *testing.T, ctx context.Context, services *testServices) 
 	hostID := uuid.Must(uuid.NewV4())
 	otherID := uuid.Must(uuid.NewV4())
 
-	ctxi18n.LoadWithDefault(views.Locales, "en-GB")
+	internal.InitializeLocales()
 	ctx, err := ctxi18n.WithLocale(ctx, "en-GB")
 	require.NoError(t, err)
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -112,16 +113,24 @@ func LoadConfig(ctx context.Context) (Config, error) {
 		return Config{}, err
 	}
 
-	// Create a proper URL with encoded userinfo to handle special characters from Bao
 	userinfo := url.UserPassword(input.DBUsername, input.DBPassword)
 
-	uri := fmt.Sprintf(
-		"postgresql://%s@%s:%s/%s",
-		userinfo.String(),
-		input.DBHost,
-		input.DBPort,
-		input.DBName,
-	)
+	var uri string
+	if filepath.IsAbs(input.DBHost) {
+		uri = fmt.Sprintf(
+			"postgresql:///%s?host=%s",
+			input.DBName,
+			input.DBHost,
+		)
+	} else {
+		uri = fmt.Sprintf(
+			"postgresql://%s@%s:%s/%s",
+			userinfo.String(),
+			input.DBHost,
+			input.DBPort,
+			input.DBName,
+		)
+	}
 
 	config := Config{
 		DB: Database{

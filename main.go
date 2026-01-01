@@ -19,8 +19,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/invopop/ctxi18n"
-
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/config"
 	"gitlab.com/hmajid2301/banterbus/internal/recovery"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
@@ -86,7 +85,7 @@ func mainLogic() error {
 
 	database := db.NewDB(pool, conf.App.Retries, conf.App.BaseDelay)
 
-	err = ctxi18n.LoadWithDefault(views.Locales, conf.App.DefaultLocale)
+	err = internal.LoadLocales(conf.App.DefaultLocale)
 	if err != nil {
 		return fmt.Errorf("error loading locales: %w", err)
 	}

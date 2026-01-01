@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/banterbustest"
 	"gitlab.com/hmajid2301/banterbus/internal/config"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
-	"gitlab.com/hmajid2301/banterbus/internal/views"
 )
 
 func setupSubtest(t *testing.T) (*pgxpool.Pool, func()) {
@@ -260,7 +260,7 @@ func getI18nCtx(ctx context.Context) (context.Context, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	ctxi18n.LoadWithDefault(views.Locales, "en-GB")
+	internal.InitializeLocales()
 	ctx, err := ctxi18n.WithLocale(ctx, "en-GB")
 	return ctx, err
 }

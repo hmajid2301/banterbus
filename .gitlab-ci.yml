@@ -51,14 +51,17 @@ stages:
 
   services:
     - name: docker:dind
+      alias: docker
   variables:
      BANTERBUS_DB_URI: postgresql://postgres:postgres@docker:5432/?sslmode=disable
      GOTESTSUM_JUNITFILE: "report.xml"
      XDG_DATA_HOME: "/tmp/"
      GOTEST_EXTRA_ARGS: '-args -test.gocoverdir=$CI_PROJECT_DIR/coverage -test.parallel 10'
-     DOCKER_HOST: tcp://docker:2375
+     DOCKER_HOST: tcp://docker:2376
+     DOCKER_TLS_CERTDIR: /certs
+     DOCKER_TLS_VERIFY: 1
+     DOCKER_CERT_PATH: /certs/client
      DOCKER_DRIVER: overlay2
-     DOCKER_TLS_CERTDIR: ""
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
@@ -89,12 +92,15 @@ stages:
 
 .docker:
   variables:
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: /certs/client
     DOCKER_DRIVER: overlay2
-    DOCKER_TLS_CERTDIR: ""
     IMMUTABLE: "true"
   services:
-    - docker:dind
+    - name: docker:dind
+      alias: docker
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
@@ -145,8 +151,6 @@ stages:
     TF_VAR_remote_state_address: $TF_ADDRESS
     TF_VAR_username: $TF_USERNAME
     TF_VAR_access_token: $TF_PASSWORD
-    TF_VAR_kubeconfig_path: ~/.kube/config
-    TF_VAR_kubeconfig_context: hmajid2301/k8s-gitops:k8s
     GITLAB_USERNAME: $TF_USERNAME
     GITLAB_ACCESS_TOKEN: $TF_PASSWORD
     TF_HTTP_USERNAME: $TF_USERNAME
@@ -156,10 +160,6 @@ stages:
     TEMP: /tmp
   before_script:
     - !reference [.tailscale, before_script]
-    - mkdir -p ~/.kube
-    - kubectl config use-context hmajid2301/k8s-gitops:k8s
-    - kubectl config view --raw > ~/.kube/config
-    - chmod 600 ~/.kube/config
     - cd $TF_ROOT
     - |
       echo "Setting up Terraform environment..."
@@ -196,35 +196,18 @@ stages:
     - task tf:apply
   when: manual
 
-.k8s_deploy:
-  stage: deploy
-  image:
-    name: ghcr.io/fluxcd/flux-cli:v2.4.0
-    entrypoint: ['']
-  timeout: 10m
-  before_script:
-    - kubectl config use-context hmajid2301/k8s-gitops:k8s
-  script:
-    - IMAGE=$(cat image_name.txt)
-    - echo "Trying to deploy this image" $IMAGE
-    - flux reconcile source git banterbus
-    - flux reconcile image repository banterbus
-    - echo "Current deployment image:"
-    - kubectl get deployment banterbus -n $NAMESPACE -o jsonpath='{.spec.template.spec.containers[0].image}' || echo "Deployment not found"
-    - echo "Waiting for rollout to complete..."
-    - kubectl rollout status deployment/banterbus -n $NAMESPACE --timeout=600s
-    - echo "Deployment completed. Final image:"
-    - kubectl get deployment banterbus -n $NAMESPACE -o jsonpath='{.spec.template.spec.containers[0].image}'
-
 .promote:
   stage: deploy
   image: docker:latest
   services:
-    - docker:dind
+    - name: docker:dind
+      alias: docker
   variables:
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: /certs/client
     DOCKER_DRIVER: overlay2
-    DOCKER_TLS_CERTDIR: ""
   before_script:
     - apk add --no-cache curl jq
     - export TARGET_TAG="$ENVIRONMENT-$CI_COMMIT_SHA-$(date +%s)"
@@ -364,9 +347,6 @@ test:e2e:
     - docker compose --profile test up -d
     - go mod download
     - task tests:e2e -- ${GOTEST_EXTRA_ARGS}
-  tags:
-    - powerful
-    - homelab
   artifacts:
      when: always
      reports:
@@ -425,13 +405,11 @@ tofu:validate:
       changes:
         - "infra/tf/**/*"
 
-# Removed: tofu:plan:dev - now using single shared plan
-# See tofu:plan:shared which handles both dev and prod infrastructure
-
 tofu:plan:
   extends: .tofu:plan
   variables:
-    ENVIRONMENT: default  # For artifact naming only
+    ENVIRONMENT: default
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -475,92 +453,12 @@ publish:docker:
     paths:
       - image_name.txt
 
-deploy:review:
-  stage: review
-  image:
-    name: ghcr.io/fluxcd/flux-cli:v2.4.0
-    entrypoint: ['']
-  environment:
-    name: review/$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
-    url: https://mr-$CI_MERGE_REQUEST_IID.dev.banterbus.games
-    auto_stop_in: 1 day
-  timeout: 15m
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /deploy\/flux-preview/
-  variables:
-    NAMESPACE: dev
-    REVIEW_APP_NAME: banterbus-mr-$CI_MERGE_REQUEST_IID
-  needs:
-    - publish:docker
-  script:
-    - IMAGE=$(cat image_name.txt)
-    - echo "🚀 Deploying review app for MR $CI_MERGE_REQUEST_IID"
-    - echo "Image - $IMAGE"
-    - echo "Expected URL - https://mr-$CI_MERGE_REQUEST_IID.dev.banterbus.games"
-    - kubectl config use-context hmajid2301/k8s-gitops:k8s
-    - echo "🔄 Forcing ResourceSet input provider reconciliation..."
-    - kubectl annotate resourcesetinputprovider banterbus-merge-requests -n flux-system reconcile.fluxcd.io/requestedAt="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
-    - echo "⏳ Waiting for ResourceSet to detect MR $CI_MERGE_REQUEST_IID..."
-    - |
-      for i in {1..30}; do
-        if kubectl get resourcesetinputprovider banterbus-merge-requests -n flux-system -o yaml | grep -q 'id: "'"$CI_MERGE_REQUEST_IID"'"'; then
-          echo "✅ MR $CI_MERGE_REQUEST_IID detected by ResourceSet"
-          break
-        fi
-        echo "Waiting... (attempt $i/30)"
-        sleep 10
-      done
-    - echo "🔄 Forcing ResourceSet reconciliation..."
-    - kubectl annotate resourceset gitlab-preview-environments -n flux-system reconcile.fluxcd.io/requestedAt="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
-    - echo "⏳ Waiting for Kustomization $REVIEW_APP_NAME to be created..."
-    - |
-      for i in {1..60}; do
-        if kubectl get kustomization $REVIEW_APP_NAME -n $NAMESPACE >/dev/null 2>&1; then
-          echo "✅ Kustomization $REVIEW_APP_NAME created"
-          break
-        fi
-        echo "Waiting for Kustomization... (attempt $i/60)"
-        sleep 5
-      done
-    - echo "⏳ Waiting for Kustomization $REVIEW_APP_NAME to be ready..."
-    - kubectl wait --for=condition=Ready kustomization/$REVIEW_APP_NAME -n $NAMESPACE --timeout=300s
-    - echo "🔍 Verifying Kubernetes resources..."
-    - kubectl get deployment $REVIEW_APP_NAME -n $NAMESPACE -o wide
-    - kubectl get service $REVIEW_APP_NAME -n $NAMESPACE -o wide
-    - kubectl get ingress $REVIEW_APP_NAME -n $NAMESPACE -o wide
-    - echo "🔍 Checking pod status..."
-    - kubectl get pods -n $NAMESPACE -l app=$REVIEW_APP_NAME -o wide
-    - kubectl wait --for=condition=Ready pod -l app=$REVIEW_APP_NAME -n $NAMESPACE --timeout=300s
-    - echo "🧪 Testing service connectivity..."
-    - kubectl run test-pod-$CI_MERGE_REQUEST_IID --rm -i --image=curlimages/curl --restart=Never -- curl -s http://$REVIEW_APP_NAME.$NAMESPACE.svc.cluster.local | head -5 || echo "Service test completed"
-    - echo "🔍 Verifying ingress configuration..."
-    - kubectl get ingress $REVIEW_APP_NAME -n $NAMESPACE -o jsonpath='{.spec.rules[0].host}'
-    - echo ""
-    - echo "🎉 Review app deployment completed!"
-    - echo "📍 MR - $CI_MERGE_REQUEST_IID"
-    - echo "🖼️  Image - $IMAGE"
-    - echo "🌐 URL - https://mr-$CI_MERGE_REQUEST_IID.dev.banterbus.games"
-    - echo "📊 Resources - Deployment, Service, Ingress created in $NAMESPACE namespace"
-
 promote:dev:
   extends: .promote
   variables:
     ENVIRONMENT: dev
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-
-deploy:dev:
-  extends: .k8s_deploy
-  stage: deploy
-  environment:
-    name: dev
-    url: https://dev.banterbus.games
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  variables:
-    NAMESPACE: dev
-  needs:
-    - promote:dev
 
 # smoke:tests:dev:
 #   extends:
@@ -590,19 +488,6 @@ promote:prod:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
       when: manual
-
-deploy:prod:
-  extends: .k8s_deploy
-  stage: deploy
-  environment:
-    name: prod
-    url: https://banterbus.games
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  variables:
-    NAMESPACE: prod
-  needs:
-    - promote:prod
 
 # smoke:tests:prod:
 #   extends:

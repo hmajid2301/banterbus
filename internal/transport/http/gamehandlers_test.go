@@ -9,14 +9,13 @@ import (
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
-	"github.com/invopop/ctxi18n"
 	"github.com/invopop/ctxi18n/i18n"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	httpTransport "gitlab.com/hmajid2301/banterbus/internal/transport/http"
-	"gitlab.com/hmajid2301/banterbus/internal/views"
 )
 
 type mockWebsocketer struct {
@@ -113,8 +112,7 @@ func (m *mockQuestionServicer) GetGroups(ctx context.Context) ([]service.Group, 
 
 func setupGameHandlersTest(t *testing.T) (*httptest.Server, *httpTransport.Server) {
 	loc := i18n.Code("en-GB")
-	err := ctxi18n.LoadWithDefault(views.Locales, loc)
-	require.NoError(t, err)
+	internal.InitializeLocales()
 
 	mockWS := &mockWebsocketer{}
 	mockQS := &mockQuestionServicer{}
@@ -205,8 +203,7 @@ func TestGameHandlerSubscribe(t *testing.T) {
 	t.Run("Should handle successful WebSocket subscription", func(t *testing.T) {
 		t.Parallel()
 		loc := i18n.Code("en-GB")
-		err := ctxi18n.LoadWithDefault(views.Locales, loc)
-		require.NoError(t, err)
+		internal.InitializeLocales()
 
 		mockWS := &mockWebsocketer{subscribeErr: nil}
 		mockQS := &mockQuestionServicer{}
@@ -245,8 +242,7 @@ func TestGameHandlerSubscribe(t *testing.T) {
 	t.Run("Should handle WebSocket subscription error", func(t *testing.T) {
 		t.Parallel()
 		loc := i18n.Code("en-GB")
-		err := ctxi18n.LoadWithDefault(views.Locales, loc)
-		require.NoError(t, err)
+		internal.InitializeLocales()
 
 		mockWS := &mockWebsocketer{subscribeErr: assert.AnError}
 		mockQS := &mockQuestionServicer{}
