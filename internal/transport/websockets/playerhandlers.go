@@ -17,6 +17,7 @@ type PlayerServicer interface {
 	TogglePlayerIsReady(ctx context.Context, playerID uuid.UUID) (service.Lobby, error)
 	UpdateLocale(ctx context.Context, playerID uuid.UUID, locale string) error
 	GetPlayerByID(ctx context.Context, playerID uuid.UUID) (db.Player, error)
+	GetPlayersByIDs(ctx context.Context, playerIDs []uuid.UUID) ([]db.Player, error)
 }
 
 func (u *UpdateNickname) Handle(ctx context.Context, client *Client, sub *Subscriber) error {

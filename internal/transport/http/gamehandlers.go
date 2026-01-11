@@ -3,7 +3,9 @@ package http
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
+	"gitlab.com/hmajid2301/banterbus/internal/telemetry"
 	"gitlab.com/hmajid2301/banterbus/internal/views"
 	"gitlab.com/hmajid2301/banterbus/internal/views/pages"
 
@@ -38,9 +40,20 @@ func (s *Server) joinHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) subscribeHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	start := time.Now()
+
 	err := s.Websocket.Subscribe(r, w)
+
+	duration := time.Since(start).Seconds()
+	statusCode := 200
 	if err != nil {
+		statusCode = 500
 		s.Logger.ErrorContext(ctx, "subscribe failed", slog.Any("error", err))
-		return
 	}
+
+	telemetry.RecordHTTPRequest(ctx, "/ws", "GET", statusCode, duration)
+
+	success := err == nil
+	telemetry.RecordOperationDuration(ctx, "websocket_upgrade", duration, success)
+	telemetry.RecordOperationsTotal(ctx, "websocket_upgrade", success)
 }

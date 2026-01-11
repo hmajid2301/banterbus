@@ -14,6 +14,7 @@ var ErrPlayerNotFound = errors.New("player not found")
 
 type PlayerStore interface {
 	GetPlayerByID(ctx context.Context, id uuid.UUID) (db.Player, error)
+	GetPlayersByIDs(ctx context.Context, ids []uuid.UUID) ([]db.Player, error)
 	UpdateLocale(ctx context.Context, arg db.UpdateLocaleParams) (db.Player, error)
 	UpdateNicknameWithPlayers(ctx context.Context, arg db.UpdateNicknameArgs) (db.UpdateNicknameResult, error)
 	GenerateNewAvatarWithPlayers(ctx context.Context, arg db.GenerateNewAvatarArgs) (db.GenerateNewAvatarResult, error)
@@ -105,4 +106,16 @@ func (p *PlayerService) GetPlayerByID(ctx context.Context, playerID uuid.UUID) (
 		return db.Player{}, err
 	}
 	return player, nil
+}
+
+func (p *PlayerService) GetPlayersByIDs(ctx context.Context, playerIDs []uuid.UUID) ([]db.Player, error) {
+	if len(playerIDs) == 0 {
+		return []db.Player{}, nil
+	}
+
+	players, err := p.store.GetPlayersByIDs(ctx, playerIDs)
+	if err != nil {
+		return nil, err
+	}
+	return players, nil
 }

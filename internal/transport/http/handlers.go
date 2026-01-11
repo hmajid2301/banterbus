@@ -86,14 +86,15 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	gameGroup.HandleFunc("/", s.indexHandler)
 	gameGroup.HandleFunc("/join/{room_code}", s.joinHandler)
 
-	// API routes (with locale + auth middleware)
-	apiGroup := router.Group("api", m.Locale, m.ValidateJWT)
+	// API routes (with locale + auth + CSRF middleware)
+	csrfMiddleware := middleware.NewCSRFMiddleware()
+	apiGroup := router.Group("api", m.Locale, m.ValidateJWT, csrfMiddleware.CSRF)
 	apiGroup.Handle("/question", s.questionHandler())
 	apiGroup.HandleFunc("/question/{id}/locale/{locale}", s.addQuestionTranslationHandler)
 	apiGroup.Handle("/question/group", s.questionGroupHandler())
 
-	// Admin routes (with locale + admin auth middleware)
-	adminGroup := router.Group("admin", m.Locale, m.ValidateAdminJWT)
+	// Admin routes (with locale + admin auth + CSRF middleware)
+	adminGroup := router.Group("admin", m.Locale, m.ValidateAdminJWT, csrfMiddleware.CSRF)
 	adminGroup.Handle("/question/{id}/enable", s.methodHandler("PUT", s.enableQuestionHandler))
 	adminGroup.Handle("/question/{id}/disable", s.methodHandler("PUT", s.disableQuestionHandler))
 
@@ -107,10 +108,9 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 		return r.URL.Path != "/health" && r.URL.Path != "/readiness" && !strings.HasPrefix(r.URL.Path, "/static")
 	}
 
-	// IMPORTANT: Tracing must come before Logging so that /ws requests get traced
 	routes := m.Tracing(router)
 	routes = m.Logging(routes)
-	routes = m.Metrics(routes) // Add metrics middleware
+	routes = m.Metrics(routes)
 
 	handler := otelhttp.NewHandler(
 		routes,
@@ -119,10 +119,9 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 		otelhttp.WithSpanNameFormatter(httpSpanName),
 	)
 
-	// Create a new mux for final routing that bypasses middleware for WebSocket
 	finalMux := http.NewServeMux()
-	finalMux.Handle("/ws", http.HandlerFunc(s.subscribeHandler)) // WebSocket with NO middleware
-	finalMux.Handle("/", handler)                                // All other routes with full middleware
+	finalMux.Handle("/ws", m.WebSocketSecurity(http.HandlerFunc(s.subscribeHandler)))
+	finalMux.Handle("/", handler)
 
 	return finalMux
 }

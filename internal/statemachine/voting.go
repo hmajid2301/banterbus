@@ -38,20 +38,38 @@ func (v *VotingState) Start(ctx context.Context) error {
 
 	deadline := time.Now().UTC().Add(v.Dependencies.Timings.ShowVotingScreenFor)
 
+	stateCtx.logger.DebugContext(stateCtx.ctx, "voting state started",
+		slog.String("game_state_id", v.GameStateID.String()),
+		slog.Time("deadline", deadline),
+		slog.Duration("duration", v.Dependencies.Timings.ShowVotingScreenFor))
+
 	votingState, err := v.updateToVotingWithRetry(stateCtx, deadline)
 	if err != nil {
 		return err
 	}
 
+	stateCtx.logger.DebugContext(stateCtx.ctx, "voting state updated in DB",
+		slog.String("game_state_id", v.GameStateID.String()),
+		slog.Int("player_count", len(votingState.Players)))
+
 	if err := v.Dependencies.ClientUpdater.UpdateClientsAboutVoting(stateCtx.ctx, votingState); err != nil {
 		stateCtx.recordClientUpdateError(err)
+	} else {
+		stateCtx.logger.DebugContext(stateCtx.ctx, "clients updated about voting state",
+			slog.String("game_state_id", v.GameStateID.String()))
 	}
 
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 
+	stateCtx.logger.DebugContext(stateCtx.ctx, "voting state waiting for timer or cancellation",
+		slog.String("game_state_id", v.GameStateID.String()),
+		slog.Duration("time_until_deadline", time.Until(deadline)))
+
 	select {
 	case <-timer.C:
+		stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer expired, transitioning to reveal",
+			slog.String("game_state_id", v.GameStateID.String()))
 		stateCtx.addTransition("reveal", "timeout_or_all_ready")
 		r, err := NewRevealState(v.GameStateID, v.Dependencies)
 		if err != nil {
@@ -60,10 +78,13 @@ func (v *VotingState) Start(ctx context.Context) error {
 				slog.String("game_state_id", v.GameStateID.String()))
 			return nil
 		}
+		stateCtx.logger.DebugContext(stateCtx.ctx, "starting reveal state machine",
+			slog.String("game_state_id", v.GameStateID.String()))
 		v.Dependencies.Transitioner.StartStateMachine(stateCtx.ctx, v.GameStateID, r)
 	case <-stateCtx.ctx.Done():
 		stateCtx.logger.InfoContext(stateCtx.ctx, "voting state cancelled",
-			slog.String("game_state_id", v.GameStateID.String()))
+			slog.String("game_state_id", v.GameStateID.String()),
+			slog.Any("reason", stateCtx.ctx.Err()))
 	}
 
 	return nil

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -586,7 +587,7 @@ func (r *RoundService) UpdateStateToQuestion(
 		FibberLoc:         fibberLoc,
 	})
 	if err != nil {
-		if err.Error() == "game state is already in FIBBING_IT_QUESTION state" {
+		if strings.Contains(err.Error(), "game state is already in FIBBING_IT_QUESTION") {
 			return r.getQuestionStateByGameStateID(ctx, gameStateID)
 		}
 		return QuestionState{}, err
@@ -799,6 +800,9 @@ func (r *RoundService) UpdateStateToScore(
 		Scores:      dbPlayerScores,
 	})
 	if err != nil {
+		if strings.Contains(err.Error(), "game state is not in FIBBING_IT_REVEAL") {
+			return ScoreState{}, ErrNotInRevealState
+		}
 		return ScoreState{}, err
 	}
 
@@ -940,10 +944,13 @@ func (r *RoundService) getScoreState(
 			}
 
 			if p.ID == fibberID {
-				// INFO: Fibber got caught this round
 				roundNumber := round.Round
-				if fibberCaught {
+				if fibberCaught && roundNumber > 0 {
 					roundNumber--
+				}
+
+				if roundNumber < 0 {
+					roundNumber = 0
 				}
 
 				score.Score = scoring.FibberEvadeCapture * int(roundNumber)

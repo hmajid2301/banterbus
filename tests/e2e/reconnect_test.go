@@ -185,9 +185,15 @@ func TestE2EReconnect(t *testing.T) {
 		err = fibber.GetByText("I am not a fibber").First().Click()
 		require.NoError(t, err)
 
+		revealUI := hostPlayerPage.Locator("text=/You all voted for|They were/").First()
+		err = expect.Locator(revealUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
+			Timeout: playwright.Float(15000),
+		})
+		require.NoError(t, err)
+
 		scoreboardUI := hostPlayerPage.Locator("text=Scoreboard").First()
 		err = expect.Locator(scoreboardUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
-			Timeout: playwright.Float(75000),
+			Timeout: playwright.Float(15000),
 		})
 		require.NoError(t, err)
 

@@ -26,7 +26,7 @@ func IncrementStateCount(ctx context.Context, state string) error {
 func RecordStateDuration(ctx context.Context, duration float64, state string) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	histogram, err := m.Float64Histogram("state.duration",
+	histogram, err := m.Float64Histogram("state.duration.seconds",
 		metric.WithDescription("The time we are in that state."),
 		metric.WithUnit("s"),
 	)
@@ -59,7 +59,7 @@ func IncrementStateOperationError(ctx context.Context, state string, errReason s
 func RecordStateTransitionFailure(ctx context.Context, fromState, toState, reason string) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	counter, err := m.Int64Counter("state.transition.failures",
+	counter, err := m.Int64Counter("state.transition.failures.total",
 		metric.WithDescription("Count of failed state transitions"),
 		metric.WithUnit("{failure}"),
 	)
@@ -78,7 +78,7 @@ func RecordStateTransitionFailure(ctx context.Context, fromState, toState, reaso
 func RecordGameStuckDuration(ctx context.Context, state string, duration float64) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	histogram, err := m.Float64Histogram("game.stuck.duration",
+	histogram, err := m.Float64Histogram("game.stuck.duration.seconds",
 		metric.WithDescription("Duration games remain stuck in a state"),
 		metric.WithUnit("s"),
 		metric.WithExplicitBucketBoundaries([]float64{60, 300, 600, 1800, 3600}...),

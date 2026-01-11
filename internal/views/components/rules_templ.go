@@ -42,7 +42,7 @@ func Rules(body templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" @keydown.escape=\"showModal = false\"><button type=\"button\" @click=\"showModal = true\"><i class=\"text-white hgi hgi-solid hgi-information-circle\"></i></button><div class=\"flex overflow-auto fixed inset-0 z-30 justify-center items-center bg-black bg-opacity-50\" x-show=\"showModal\"><div class=\"py-4 px-6 mx-auto max-w-3xl text-left rounded shadow-lg bg-surface0\" @click.away=\"showModal = false\" x-transition:enter=\"motion-safe:ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\"><div class=\"flex justify-between items-center\"><button type=\"button\" aria-label=\"Close\" class=\"z-50 cursor-pointer\" @click=\"showModal = false\"><i class=\"hgi hgi-solid hgi-cancel-01\"></i></button></div><div class=\"markdown\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" @keydown.escape=\"showModal = false\"><button type=\"button\" @click=\"showModal = true\"><i class=\"text-white hgi hgi-solid hgi-information-circle\"></i></button><div class=\"flex overflow-auto fixed inset-0 z-30 justify-center items-center bg-black bg-opacity-50\" x-show=\"showModal\" @click=\"showModal = false\"><div class=\"py-4 px-6 m-4 mx-auto w-full max-w-3xl text-left rounded shadow-lg bg-surface0\" @click.stop x-transition:enter=\"motion-safe:ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\"><div class=\"flex justify-between items-center mb-4\"><h3 class=\"text-lg font-semibold text-white\">Game Rules</h3><button type=\"button\" aria-label=\"Close\" class=\"p-2 text-white rounded-lg cursor-pointer hover:text-blue\" @click=\"showModal = false\"><i class=\"text-xl hgi hgi-solid hgi-cancel-01\"></i></button></div><div class=\"markdown\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -50,7 +50,7 @@ func Rules(body templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><div class=\"flex justify-end mt-6\"><button type=\"button\" class=\"py-2 px-4 text-white rounded-lg hover:bg-opacity-80 bg-blue\" @click=\"showModal = false\">Close</button></div></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

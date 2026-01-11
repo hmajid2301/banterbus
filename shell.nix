@@ -45,16 +45,18 @@ pkgs.mkShell {
     export PLAYWRIGHT_DRIVER_PATH="${pkgs.playwright-driver}"
     export GOOSE_MIGRATION_DIR="./internal/store/db/sqlc/migrations"
     export BANTERBUS_LOG_LEVEL=debug
+    export BANTERBUS_WEBSERVER_PORT=8381
     export BANTERBUS_DB_HOST=localhost
     export BANTERBUS_DB_USERNAME=postgres
     export BANTERBUS_DB_PASSWORD=postgres
+    export BANTERBUS_DB_PORT=15432
     export BANTERBUS_DB_NAME=banterbus
     export BANTERBUS_REDIS_ADDRESS="localhost:6379"
     export BANTERBUS_ENVIRONMENT=local
     export BANTERBUS_AUTO_RECONNECT=true
     export BANTERBUS_JWKS_URL=http://localhost:9091/default/jwks
     export CGO_ENABLED=0
-    export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:14318
     export GO_NO_VENDOR_CHECKS=1
 
     ${pre-commit-check.shellHook}

@@ -21,21 +21,62 @@ type stateMachineEntry struct {
 	generation int64
 }
 
+type gameStateLock struct {
+	mu     sync.Mutex
+	refCnt int
+}
+
+type lockRegistry struct {
+	locks sync.Map // gameStateID -> *gameStateLock
+	mu    sync.Mutex
+}
+
 type Manager struct {
-	active      sync.Map
-	mu          sync.Mutex
-	wg          sync.WaitGroup
-	generation  atomic.Int64
-	count       atomic.Int64
-	shutdownCtx context.Context
-	logger      *slog.Logger
-	shutdown    atomic.Bool
+	active       sync.Map
+	mu           sync.Mutex
+	wg           sync.WaitGroup
+	generation   atomic.Int64
+	count        atomic.Int64
+	shutdownCtx  context.Context
+	logger       *slog.Logger
+	shutdown     atomic.Bool
+	lockRegistry lockRegistry
 }
 
 func NewManager(shutdownCtx context.Context, logger *slog.Logger) *Manager {
 	return &Manager{
 		shutdownCtx: shutdownCtx,
 		logger:      logger,
+	}
+}
+
+func (m *Manager) acquireGameLock(gameStateID uuid.UUID) *gameStateLock {
+	m.lockRegistry.mu.Lock()
+	defer m.lockRegistry.mu.Unlock()
+
+	lockInterface, exists := m.lockRegistry.locks.Load(gameStateID)
+	if !exists {
+		lock := &gameStateLock{refCnt: 1}
+		m.lockRegistry.locks.Store(gameStateID, lock)
+		lock.mu.Lock()
+		return lock
+	}
+
+	lock := lockInterface.(*gameStateLock)
+	lock.refCnt++
+	lock.mu.Lock()
+	return lock
+}
+
+func (m *Manager) releaseGameLock(gameStateID uuid.UUID, lock *gameStateLock) {
+	lock.mu.Unlock()
+
+	m.lockRegistry.mu.Lock()
+	defer m.lockRegistry.mu.Unlock()
+
+	lock.refCnt--
+	if lock.refCnt <= 0 {
+		m.lockRegistry.locks.Delete(gameStateID)
 	}
 }
 
@@ -46,12 +87,20 @@ func (m *Manager) Start(ctx context.Context, gameStateID uuid.UUID, state State)
 		return
 	}
 
+	gameLock := m.acquireGameLock(gameStateID)
+	defer m.releaseGameLock(gameStateID, gameLock)
+	if m.shutdown.Load() {
+		m.logger.DebugContext(ctx, "manager is shutting down after acquiring lock, not starting new state machine",
+			slog.String("game_state_id", gameStateID.String()))
+		return
+	}
+
 	stateMachineCtx, cancel := context.WithCancel(m.shutdownCtx)
 
 	m.mu.Lock()
+	defer m.mu.Unlock()
 
 	if m.shutdown.Load() {
-		m.mu.Unlock()
 		cancel()
 		m.logger.DebugContext(ctx, "manager is shutting down, not starting new state machine",
 			slog.String("game_state_id", gameStateID.String()))
@@ -60,13 +109,6 @@ func (m *Manager) Start(ctx context.Context, gameStateID uuid.UUID, state State)
 
 	gen := m.generation.Add(1)
 
-	// INFO: This handles race conditions where multiple sources try to start the same state concurrently.
-	// For example:
-	// - Question state timer expires → tries to start voting state
-	// - Player clicks ready at the same time → also tries to start voting state
-	// The manager cancels the old state machine and starts the new one, ensuring only one runs.
-	// This is safe because the service layer enforces state transitions, so duplicate transitions
-	// will fail gracefully (e.g., ErrNotInQuestionState if already in voting).
 	if existingInterface, loaded := m.active.Load(gameStateID); loaded {
 		if existing, ok := existingInterface.(*stateMachineEntry); ok {
 			m.logger.DebugContext(ctx, "canceling existing state machine before starting new one",
@@ -74,6 +116,17 @@ func (m *Manager) Start(ctx context.Context, gameStateID uuid.UUID, state State)
 				slog.Int64("old_generation", existing.generation),
 				slog.Int64("new_generation", gen))
 			existing.cancel()
+
+			select {
+			case <-time.After(100 * time.Millisecond):
+				m.logger.DebugContext(ctx, "waited for existing state machine cleanup",
+					slog.String("game_state_id", gameStateID.String()))
+			case <-m.shutdownCtx.Done():
+				m.logger.DebugContext(ctx, "manager shutdown while waiting for existing state machine cleanup",
+					slog.String("game_state_id", gameStateID.String()))
+				cancel()
+				return
+			}
 		}
 	}
 
@@ -84,7 +137,6 @@ func (m *Manager) Start(ctx context.Context, gameStateID uuid.UUID, state State)
 	m.active.Store(gameStateID, entry)
 	m.wg.Add(1)
 	count := m.count.Add(1)
-	m.mu.Unlock()
 
 	telemetry.UpdateActiveStateMachineCount(count)
 
@@ -139,6 +191,11 @@ func (m *Manager) CancelAll(ctx context.Context) {
 				count++
 			}
 		}
+		return true
+	})
+
+	m.lockRegistry.locks.Range(func(key, value any) bool {
+		m.lockRegistry.locks.Delete(key)
 		return true
 	})
 

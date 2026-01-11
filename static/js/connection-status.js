@@ -9,6 +9,15 @@
       lastConnectionState = 'open';
     }
   });
+  
+  // Show connection success on first load
+  htmx.on('htmx:load', () => {
+    setTimeout(() => {
+      if (lastConnectionState === 'open') {
+        window.toast('Connected', 'success');
+      }
+    }, 500);
+  });
 
   htmx.on('htmx:wsClose', () => {
     if (lastConnectionState !== 'closed') {

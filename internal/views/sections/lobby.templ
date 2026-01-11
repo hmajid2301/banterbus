@@ -90,7 +90,7 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 				<button
 					id={ "copy-btn-" + code }
 					type="button"
-					class="inline-flex absolute right-2 top-1/2 justify-center items-center p-2 rounded-lg text-text2 hover:text-blue"
+					class="inline-flex absolute right-2 top-1/2 justify-center items-center p-2 text-white rounded-lg hover:text-blue"
 					aria-label={ i18n.T(ctx, "common.copy_join_link") }
 					@click={ getClipboardString(code) }
 				>
@@ -153,11 +153,11 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 							if currentPlayer == player {
 								<form id="update_nickname_form" hx-vals='{"message_type": "update_player_nickname" }' ws-send>
 									<div class="flex flex-row items-center space-x-2">
-										<input type="text" name="player_nickname" value={ player.Nickname } class="py-2 px-4 font-semibold text-center rounded-xl border-1 bg-overlay0 placeholder-surface0 border-text2" placeholder={ i18n.T(ctx, "common.your_nickname_placeholder") }/>
+										<input type="text" name="player_nickname" value={ player.Nickname } class="py-2 px-4 font-semibold text-center text-white rounded-xl border-1 bg-overlay0 placeholder-surface0 border-text2" placeholder={ i18n.T(ctx, "common.your_nickname_placeholder") }/>
 									</div>
 								</form>
 							} else {
-								<p class="font-semibold text-center">{ player.Nickname }</p>
+								<p class="font-semibold text-center text-white">{ player.Nickname }</p>
 							}
 							<div class="flex justify-center">
 								if player.IsReady {

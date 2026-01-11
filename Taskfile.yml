@@ -72,7 +72,7 @@ tasks:
       RUN_WITH_COVERAGE: true
 
       BANTERBUS_ENVIRONMENT: test
-      BANTERBUS_WEBSERVER_PORT: 8081
+      BANTERBUS_WEBSERVER_PORT: "8081"
       BANTERBUS_WEBSERVER_HOST: 0.0.0.0
       BANTERBUS_DB_HOST: localhost
       BANTERBUS_DB_USERNAME: postgres
@@ -83,10 +83,10 @@ tasks:
     cmds:
       - mkdir -p coverage/e2e
       - |
-        concurrently \
+        BANTERBUS_WEBSERVER_PORT=8081 concurrently \
           --names "SERVER,TESTS" \
           --success first \
-          "task run" --kill-others \
+          "BANTERBUS_WEBSERVER_PORT=8081 task run" --kill-others \
            "until curl -sSf http://localhost:8081/health >/dev/null; do sleep 2; done && \
             gotestsum --format testname --hide-summary=skipped --packages='./tests/e2e' -- \
               -coverprofile coverage/e2e-tests.out \
@@ -163,7 +163,6 @@ tasks:
       - |
         echo "=== FULL PROJECT COVERAGE (including all files) ==="
         go tool cover -func=coverage/combined.out | tail -5
-        
          echo ""
          echo "Generating business logic coverage (excluding generated/mock files)..."
          # Simple approach: filter out generated files from combined coverage
@@ -171,10 +170,8 @@ tasks:
          echo ""
          echo "=== BUSINESS LOGIC COVERAGE (excluding mocks, templates, views) ==="
          go tool cover -func=coverage/business-logic.out | tail -5
-        
         # For GitLab CI: create the main coverage file as business logic only
         cp coverage/business-logic.out coverage/gitlab-ci.out
-        
       - go tool cover -html=coverage/combined.out -o coverage/coverage.html
       - go tool cover -html=coverage/business-logic.out -o coverage/business-logic.html
       - echo "Full coverage report generated at coverage/coverage.html"
@@ -185,7 +182,7 @@ tasks:
     env:
       TEMPL_EXPERIMENT: rawgo
     cmds:
-      - templ generate -watch --proxy="http://localhost:8080" --open-browser=true &
+      - templ generate -watch --proxy="http://localhost:8381" --open-browser=true &
       - tailwindcss --watch=always -i ./static/css/tailwind.css -o ./static/css/styles.css --minify &
       # TODO: do we want to add watch commands for the following?
       # - mockery --all

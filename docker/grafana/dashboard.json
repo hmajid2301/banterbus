@@ -1767,7 +1767,7 @@
                         "type": "prometheus",
                         "uid": "${prometheus_uid}"
                     },
-                    "expr": "histogram_quantile(0.95, rate(duration_seconds_bucket{environment=\"$environment\", service=\"banterbus\"}[$rate_interval]))",
+                    "expr": "histogram_quantile(0.95, rate(game_duration_seconds_bucket{environment=\"$environment\", service=\"banterbus\"}[$rate_interval]))",
                     "legendFormat": "95th percentile game duration",
                     "refId": "C"
                 }
@@ -2260,7 +2260,7 @@
                         "type": "prometheus",
                         "uid": "${prometheus_uid}"
                     },
-                    "expr": "histogram_quantile(0.95, rate(service_call_duration_seconds_bucket{environment=\"$environment\", service=\"banterbus\", operation=~\".*database.*\"}[$rate_interval])) * 1000",
+                    "expr": "histogram_quantile(0.95, rate(database_operation_duration_seconds_bucket{environment=\"$environment\", service=\"banterbus\"}[$rate_interval])) * 1000",
                     "legendFormat": "95th percentile DB query time",
                     "refId": "A"
                 },
@@ -2898,6 +2898,65 @@
             ],
             "title": "Application Logs",
             "type": "logs"
+        },
+        {
+            "collapsed": false,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 92
+            },
+            "id": 108,
+            "panels": [],
+            "title": "🔍 Distributed Traces",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "tempo",
+                "uid": "${tempo_uid}"
+            },
+            "description": "Recent distributed traces showing request flow through the system",
+            "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 12,
+                "w": 24,
+                "x": 0,
+                "y": 93
+            },
+            "id": 19,
+            "links": [
+                {
+                    "targetBlank": true,
+                    "title": "View More Traces",
+                    "url": "/explore?schemaVersion=1&panes=%7B%22traces%22:%7B%22datasource%22:%22${tempo_uid}%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22datasource%22:%7B%22type%22:%22tempo%22,%22uid%22:%22${tempo_uid}%22%7D,%22queryType%22:%22traceql%22,%22query%22:%22%7Bresource.service.name%3D%5C%22banterbus%5C%22%20%26%26%20resource.service.namespace%3D%5C%22$environment%5C%22%7D%22,%22limit%22:50%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D%7D"
+                }
+            ],
+            "options": {
+                "nodeGraph": {
+                    "enabled": true,
+                    "showNames": true
+                }
+            },
+            "pluginVersion": "11.4.0",
+            "targets": [
+                {
+                    "datasource": {
+                        "type": "tempo",
+                        "uid": "${tempo_uid}"
+                    },
+                    "limit": 20,
+                    "query": "{resource.service.name=\"banterbus\" && resource.service.namespace=\"$environment\"}",
+                    "queryType": "traceql",
+                    "refId": "A"
+                }
+            ],
+            "title": "Application Traces",
+            "type": "traces"
         }
     ],
     "preload": false,

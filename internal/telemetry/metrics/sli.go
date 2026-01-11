@@ -42,7 +42,7 @@ func RecordGameCompletion(ctx context.Context, success bool, duration float64, p
 	))
 
 	// Game duration tracking
-	durationHistogram, err := m.Float64Histogram("game.duration",
+	durationHistogram, err := m.Float64Histogram("game.duration.seconds",
 		metric.WithDescription("Game duration in seconds"),
 		metric.WithUnit("s"),
 		metric.WithExplicitBucketBoundaries([]float64{60, 300, 600, 900, 1800, 3600}...),
@@ -83,8 +83,8 @@ func RecordAvailability(ctx context.Context, endpoint string, statusCode int, du
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
 	// Request tracking
-	availabilityCounter, err := m.Int64Counter("http.requests.total",
-		metric.WithDescription("Total HTTP requests"),
+	availabilityCounter, err := m.Int64Counter("http.server.requests.total",
+		metric.WithDescription("Total HTTP server requests"),
 		metric.WithUnit("{request}"),
 	)
 	if err != nil {
@@ -103,8 +103,8 @@ func RecordAvailability(ctx context.Context, endpoint string, statusCode int, du
 	))
 
 	// Response time tracking
-	responseTimeHistogram, err := m.Float64Histogram("http.response_time",
-		metric.WithDescription("HTTP response time"),
+	responseTimeHistogram, err := m.Float64Histogram("http.server.request.duration.seconds",
+		metric.WithDescription("HTTP server request duration"),
 		metric.WithUnit("s"),
 		metric.WithExplicitBucketBoundaries([]float64{0.1, 0.2, 0.5, 1.0, 2.0, 5.0}...),
 	)
@@ -162,7 +162,7 @@ func RegisterMetrics(ctx context.Context) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
 	// Game completion rate gauge
-	gameCompletionRate, err := m.Float64ObservableGauge("game.completion_rate",
+	gameCompletionRate, err := m.Float64ObservableGauge("completion_rate",
 		metric.WithDescription("Current game completion rate"),
 		metric.WithUnit("1"),
 	)
@@ -243,13 +243,87 @@ func RecordServiceCall(ctx context.Context, operation string, success bool, dura
 		attribute.String("status", status),
 	))
 
-	histogram, err := m.Float64Histogram("service.call.duration",
+	histogram, err := m.Float64Histogram("service.call.duration.seconds",
 		metric.WithDescription("Service call duration"),
 		metric.WithUnit("s"),
 		metric.WithExplicitBucketBoundaries([]float64{0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0}...),
 	)
 	if err != nil {
 		return err
+	}
+
+	histogram.Record(ctx, duration, metric.WithAttributes(
+		attribute.String("operation", operation),
+		attribute.String("status", status),
+	))
+
+	return nil
+}
+
+func RecordDatabaseOperation(ctx context.Context, operation string, success bool, duration float64) error {
+	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
+
+	histogram, err := m.Float64Histogram("database.operation.duration.seconds",
+		metric.WithDescription("Database operation duration"),
+		metric.WithUnit("s"),
+		metric.WithExplicitBucketBoundaries([]float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0}...),
+	)
+	if err != nil {
+		return err
+	}
+
+	status := "failure"
+	if success {
+		status = "success"
+	}
+
+	histogram.Record(ctx, duration, metric.WithAttributes(
+		attribute.String("operation", operation),
+		attribute.String("status", status),
+	))
+
+	return nil
+}
+
+func RecordOperationsTotal(ctx context.Context, operation string, success bool) error {
+	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
+
+	counter, err := m.Int64Counter("operations.total",
+		metric.WithDescription("Total operations performed by the service"),
+		metric.WithUnit("{operation}"),
+	)
+	if err != nil {
+		return err
+	}
+
+	status := "failure"
+	if success {
+		status = "success"
+	}
+
+	counter.Add(ctx, 1, metric.WithAttributes(
+		attribute.String("operation", operation),
+		attribute.String("status", status),
+	))
+
+	return nil
+}
+
+func RecordOperationDuration(ctx context.Context, operation string, duration float64, success bool) error {
+	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
+
+	histogram, err := m.Float64Histogram("operation.duration.seconds",
+		metric.WithDescription("Operation duration in seconds"),
+		metric.WithUnit("s"),
+		metric.WithExplicitBucketBoundaries([]float64{0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0}...),
+	)
+	if err != nil {
+		return err
+	}
+
+	status := "failure"
+	if success {
+		status = "success"
 	}
 
 	histogram.Record(ctx, duration, metric.WithAttributes(

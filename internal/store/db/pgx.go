@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+
 	"time"
 
 	"github.com/exaring/otelpgx"
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	pgxUUID "github.com/vgarvardt/pgx-google-uuid/v5"
+
 	"golang.org/x/exp/rand"
 )
 
@@ -28,11 +30,21 @@ func NewPool(ctx context.Context, dbURI string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("failed to parse db uri: %w", err)
 	}
 
+	pgxConfig.MaxConns = 25
+	pgxConfig.MinConns = 5
+	pgxConfig.MaxConnLifetime = time.Hour
+	pgxConfig.MaxConnIdleTime = time.Minute * 30
+	pgxConfig.HealthCheckPeriod = time.Minute * 5
+	pgxConfig.ConnConfig.ConnectTimeout = time.Second * 30
 	pgxConfig.ConnConfig.Tracer = otelpgx.NewTracer()
 
 	pgxConfig.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {
 		pgxUUID.Register(conn.TypeMap())
 		return nil
+	}
+
+	pgxConfig.BeforeAcquire = func(ctx context.Context, conn *pgx.Conn) bool {
+		return conn.Ping(ctx) == nil
 	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, pgxConfig)

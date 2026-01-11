@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/a-h/templ"
@@ -153,6 +154,7 @@ func (s *Subscriber) registerHandlers() {
 func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err error) {
 	ctx := r.Context()
 	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // Ensure context is cancelled to prevent resource leaks
 	start := time.Now()
 
 	telemetry.IncrementActiveConnections()
@@ -257,6 +259,47 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		)
 	}
 
+	// Validate WebSocket origin to prevent CSWSH attacks
+	origin := r.Header.Get("Origin")
+	if origin != "" {
+		host := r.Host
+		if host == "" {
+			host = r.Header.Get("Host")
+		}
+
+		// Check if origin matches host
+		validOrigin := false
+		if strings.HasPrefix(origin, "http://"+host) ||
+			strings.HasPrefix(origin, "https://"+host) {
+			validOrigin = true
+		}
+
+		// Allow configured trusted origins for development
+		trustedOrigins := []string{
+			"http://localhost:3000",
+			"http://localhost:8080",
+			"http://127.0.0.1:3000",
+			"http://127.0.0.1:8080",
+		}
+
+		if !validOrigin {
+			for _, trusted := range trustedOrigins {
+				if origin == trusted {
+					validOrigin = true
+					break
+				}
+			}
+		}
+
+		if !validOrigin {
+			s.logger.WarnContext(ctx, "rejected websocket connection from untrusted origin",
+				slog.String("origin", origin),
+				slog.String("host", host))
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+	}
+
 	h := ws.HTTPUpgrader{
 		Header: w.Header(),
 	}
@@ -285,11 +328,16 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		err = s.websocket.Publish(ctx, playerID, component.Bytes())
 	}
 
+	var wg sync.WaitGroup
+	wg.Add(1)
+
 	defer func() {
 		s.logger.InfoContext(ctx, "websocket connection closed",
 			slog.String("player_id", playerID.String()),
 		)
 		cancel()
+
+		wg.Wait()
 
 		err = s.lobbyService.HandlePlayerDisconnect(ctx, playerID)
 		if err != nil {
@@ -306,12 +354,19 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		if err != nil {
 			s.logger.WarnContext(ctx, "failed to close connection", slog.Any("error", err))
 		}
+
+		telemetry.DecrementActiveConnections()
 	}()
 
 	span.SetStatus(codes.Ok, "subscribed_successfully")
 	span.End()
 
-	go s.handleMessages(ctx, cancel, client)
+	telemetry.IncrementActiveConnections()
+
+	go func() {
+		defer wg.Done()
+		s.handleMessages(ctx, cancel, client)
+	}()
 
 	for {
 		select {
@@ -470,7 +525,11 @@ func (s *Subscriber) sendMessageWithRetry(
 				slog.Int("max_retries", maxRetries),
 				slog.Any("error", err))
 
-			time.Sleep(time.Millisecond * 50)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Millisecond * time.Duration(50*(attempt+1))):
+			}
 		}
 	}
 

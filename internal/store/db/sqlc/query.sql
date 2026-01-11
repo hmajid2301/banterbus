@@ -23,6 +23,10 @@ WHERE id = $2 RETURNING *;
 SELECT * FROM players
 WHERE id = $1;
 
+-- name: GetPlayersByIDs :many
+SELECT * FROM players
+WHERE id = ANY($1::uuid []);
+
 -- name: UpdateNickname :one
 UPDATE players SET nickname = $1
 WHERE id = $2 RETURNING *;

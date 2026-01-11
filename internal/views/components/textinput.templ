@@ -8,9 +8,9 @@ type TextInputProps struct {
 }
 
 templ TextInput(input TextInputProps, attrs templ.Attributes) {
-	<div class="relative mb-4">
-		<label for={ input.InputName } class="block mb-2 text-sm font-medium sm:text-base text-text2">{ input.LabelName }</label>
-		<input type="text" name={ input.InputName } value={ input.Value } class="py-2.5 px-4 w-full text-base rounded-xl sm:py-3 sm:px-5 border-1 bg-overlay0 placeholder-surface0 border-text2" placeholder={ input.Placeholder } { attrs... }/>
+	<div class="relative mb-5">
+		<label for={ input.InputName } class="block mb-2 font-medium text-text2">{ input.LabelName }</label>
+		<input type="text" name={ input.InputName } value={ input.Value } class="py-3 px-5 w-full rounded-xl text-text border-1 bg-overlay0 placeholder-surface0 border-text2" placeholder={ input.Placeholder } { attrs... }/>
 		{ children... }
 	</div>
 }

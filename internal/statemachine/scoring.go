@@ -39,15 +39,30 @@ func (r *ScoringState) Start(ctx context.Context) error {
 	)
 	defer cleanup()
 
+	stateCtx.logger.InfoContext(stateCtx.ctx, "scoring state started",
+		slog.String("game_state_id", r.GameStateID.String()))
+
 	deadline := time.Now().UTC().Add(r.Dependencies.Timings.ShowScoreScreenFor)
 
 	scoringState, err := r.updateToScoringWithRetry(stateCtx, deadline)
 	if err != nil {
+		stateCtx.logger.ErrorContext(stateCtx.ctx, "failed to update to scoring state",
+			slog.Any("error", err),
+			slog.String("game_state_id", r.GameStateID.String()))
 		return err
 	}
 
+	stateCtx.logger.InfoContext(stateCtx.ctx, "successfully updated to scoring state, updating clients",
+		slog.String("game_state_id", r.GameStateID.String()))
+
 	if err := r.Dependencies.ClientUpdater.UpdateClientsAboutScore(stateCtx.ctx, scoringState); err != nil {
 		stateCtx.recordClientUpdateError(err)
+		stateCtx.logger.ErrorContext(stateCtx.ctx, "failed to update clients about score",
+			slog.Any("error", err),
+			slog.String("game_state_id", r.GameStateID.String()))
+	} else {
+		stateCtx.logger.InfoContext(stateCtx.ctx, "successfully updated clients about score",
+			slog.String("game_state_id", r.GameStateID.String()))
 	}
 
 	timer := time.NewTimer(time.Until(deadline))
@@ -104,9 +119,19 @@ func (r *ScoringState) updateToScoringWithRetry(stateCtx *stateExecutionContext,
 	if err != nil {
 		if errors.Is(err, service.ErrNotInRevealState) {
 			stateCtx.logger.WarnContext(stateCtx.ctx,
-				"state transition race condition detected, game already transitioned",
+				"state transition race condition detected, retrying update to scoring",
 				slog.Any("error", err),
 				slog.String("game_state_id", r.GameStateID.String()))
+
+			// Retry the update - the DB layer should handle idempotency if already in scoring state
+			scoringState, err = r.Dependencies.RoundService.UpdateStateToScore(stateCtx.ctx, r.GameStateID, deadline, r.Dependencies.Scoring)
+			if err != nil {
+				stateCtx.recordStateUpdateError(err, "update_to_scoring_retry")
+				return service.ScoreState{}, err
+			}
+			stateCtx.logger.InfoContext(stateCtx.ctx, "successfully updated to scoring state after retry",
+				slog.String("game_state_id", r.GameStateID.String()))
+			return scoringState, nil
 		}
 		stateCtx.recordStateUpdateError(err, "update_to_scoring")
 		return service.ScoreState{}, err

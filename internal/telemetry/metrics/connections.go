@@ -62,7 +62,7 @@ func DecrementActiveConnections() {
 func RecordConnectionDuration(ctx context.Context, time float64) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	histogram, err := m.Float64Histogram("websocket.connection.duration",
+	histogram, err := m.Float64Histogram("websocket.connection.duration.seconds",
 		metric.WithDescription("WebSocket connection duration"),
 		metric.WithUnit("s"),
 	)
@@ -77,7 +77,7 @@ func RecordConnectionDuration(ctx context.Context, time float64) error {
 func RecordRequestLatency(ctx context.Context, latency float64, messageType string, status string) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	histogram, err := m.Float64Histogram("websocket.message.processing.duration",
+	histogram, err := m.Float64Histogram("websocket.message.processing.duration.milliseconds",
 		metric.WithDescription("Time taken to process WebSocket message"),
 		metric.WithUnit("ms"),
 		metric.WithExplicitBucketBoundaries([]float64{0.1, 0.5, 1, 2, 5}...),
@@ -97,7 +97,7 @@ func RecordRequestLatency(ctx context.Context, latency float64, messageType stri
 func RecordMessageSendLatency(ctx context.Context, latency float64, messageType string) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	histogram, err := m.Float64Histogram("websocket.message.sent.duration",
+	histogram, err := m.Float64Histogram("websocket.message.sent.duration.milliseconds",
 		metric.WithDescription("Time taken to send WebSocket message"),
 		metric.WithUnit("ms"),
 		metric.WithExplicitBucketBoundaries([]float64{0.1, 0.5, 1, 2, 5}...),
@@ -210,7 +210,7 @@ func IncrementHandshakeFailures(ctx context.Context, reason string) error {
 func IncrementPlayerDisconnections(ctx context.Context, reason string, gameState string) error {
 	m := otel.Meter("gitlab.com/hmajid2301/banterbus")
 
-	counter, err := m.Int64Counter("player.disconnection.count",
+	counter, err := m.Int64Counter("player.disconnection.count.total",
 		metric.WithDescription("Number of unexpected player disconnections"),
 		metric.WithUnit("{disconnection}"),
 	)

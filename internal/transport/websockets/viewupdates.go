@@ -23,12 +23,36 @@ type Toast struct {
 	Type    string `json:"type"`
 }
 
-// TODO: This function makes a DB call for every player on every view update, which can cause performance issues.
-// Consider implementing one of these optimizations:
-// 1. Cache player locales in memory (with TTL or invalidation on locale updates)
-// 2. Batch fetch all player locales at once before rendering
-// 3. Pass locale information through the state objects instead of querying here
-// 4. Store locale in Redis alongside player session data
+// getPlayerLocales fetches all player locales in a single database query
+func (s *Subscriber) getPlayerLocales(ctx context.Context, playerIDs []uuid.UUID) (map[uuid.UUID]string, error) {
+	if len(playerIDs) == 0 {
+		return make(map[uuid.UUID]string), nil
+	}
+
+	players, err := s.playerService.GetPlayersByIDs(ctx, playerIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	localeMap := make(map[uuid.UUID]string)
+	for _, player := range players {
+		if player.Locale.Valid && player.Locale.String != "" {
+			localeMap[player.ID] = player.Locale.String
+		} else {
+			localeMap[player.ID] = s.config.App.DefaultLocale.String()
+		}
+	}
+
+	// Set default locale for any missing players
+	for _, id := range playerIDs {
+		if _, exists := localeMap[id]; !exists {
+			localeMap[id] = s.config.App.DefaultLocale.String()
+		}
+	}
+
+	return localeMap, nil
+}
+
 func (s *Subscriber) getContextWithPlayerLocale(ctx context.Context, playerID uuid.UUID) context.Context {
 	player, err := s.playerService.GetPlayerByID(ctx, playerID)
 	if err != nil {
@@ -59,6 +83,110 @@ func (s *Subscriber) getContextWithPlayerLocale(ctx context.Context, playerID uu
 }
 
 func (s *Subscriber) updateClientsAboutLobby(ctx context.Context, lobby service.Lobby) error {
+	return s.broadcastToPlayers(ctx, lobby.Players, func(player service.LobbyPlayer, playerCtx context.Context) ([]byte, error) {
+		var buf bytes.Buffer
+		component := sections.Lobby(lobby.Code, lobby.Players, player, s.rules)
+		err := component.Render(playerCtx, &buf)
+		if err != nil {
+			return nil, err
+		}
+		return buf.Bytes(), nil
+	})
+}
+
+func (s *Subscriber) broadcastToPlayers(ctx context.Context, players []service.LobbyPlayer, renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error)) error {
+	if len(players) == 0 {
+		return nil
+	}
+
+	playerIDs := make([]uuid.UUID, len(players))
+	for i, player := range players {
+		playerIDs[i] = player.ID
+	}
+
+	localeMap, err := s.getPlayerLocales(ctx, playerIDs)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to get player locales", slog.Any("error", err))
+		return s.broadcastToPlayersSequential(ctx, players, renderFunc)
+	}
+
+	type result struct {
+		playerID uuid.UUID
+		err      error
+	}
+
+	resultChan := make(chan result, len(players))
+
+	for _, player := range players {
+		go func(p service.LobbyPlayer) {
+			locale := localeMap[p.ID]
+			playerCtx, err := ctxi18n.WithLocale(ctx, locale)
+			if err != nil {
+				s.logger.DebugContext(ctx, "failed to set locale for player",
+					slog.String("player_id", p.ID.String()),
+					slog.String("locale", locale),
+					slog.Any("error", err))
+				playerCtx, _ = ctxi18n.WithLocale(ctx, s.config.App.DefaultLocale.String())
+			}
+
+			data, err := renderFunc(p, playerCtx)
+			if err != nil {
+				s.logger.ErrorContext(ctx, "failed to render for player",
+					slog.String("player_id", p.ID.String()),
+					slog.Any("error", err))
+				resultChan <- result{playerID: p.ID, err: err}
+				return
+			}
+
+			err = s.websocket.Publish(ctx, p.ID, data)
+			if err != nil {
+				s.logger.ErrorContext(ctx, "failed to publish to player",
+					slog.String("player_id", p.ID.String()),
+					slog.Any("error", err))
+			}
+			resultChan <- result{playerID: p.ID, err: err}
+		}(player)
+	}
+
+	var publishErrors error
+	for i := 0; i < len(players); i++ {
+		res := <-resultChan
+		if res.err != nil {
+			publishErrors = errors.Join(publishErrors, res.err)
+		}
+	}
+
+	return publishErrors
+}
+
+func (s *Subscriber) broadcastToPlayersSequential(ctx context.Context, players []service.LobbyPlayer, renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error)) error {
+	var publishErrors error
+	for _, player := range players {
+		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
+
+		data, err := renderFunc(player, playerCtx)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "failed to render for player",
+				slog.String("player_id", player.ID.String()),
+				slog.Any("error", err))
+			publishErrors = errors.Join(publishErrors, err)
+			continue
+		}
+
+		err = s.websocket.Publish(ctx, player.ID, data)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "failed to publish to player",
+				slog.String("player_id", player.ID.String()),
+				slog.Any("error", err))
+			publishErrors = errors.Join(publishErrors, err)
+		}
+	}
+
+	return publishErrors
+}
+
+// Fallback method using individual database calls
+func (s *Subscriber) updateClientsAboutLobbyFallback(ctx context.Context, lobby service.Lobby) error {
 	var publishErrors error
 	for _, player := range lobby.Players {
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
@@ -76,7 +204,7 @@ func (s *Subscriber) updateClientsAboutLobby(ctx context.Context, lobby service.
 
 		err = s.websocket.Publish(ctx, player.ID, buf.Bytes())
 		if err != nil {
-			s.logger.ErrorContext(ctx, "failed to publish lobby update to player",
+			s.logger.ErrorContext(ctx, "failed to publish to player",
 				slog.String("player_id", player.ID.String()),
 				slog.Any("error", err))
 			publishErrors = errors.Join(publishErrors, err)
@@ -379,10 +507,7 @@ func (s *Subscriber) restartStateMachineAfterResume(ctx context.Context, gameSta
 	return nil
 }
 
-// TODO: Convert this to use HTML rendering instead of JSON toast messages.
-// Currently using JSON for consistency with other toast notifications, but reactions
-// should ideally be rendered as proper HTML components with animations and styling.
-// This requires fixing HTMX websocket extension to properly handle OOB swaps.
+// TODO: Use HTML rendering for reactions instead of JSON toasts
 func (s *Subscriber) updateClientAboutReaction(ctx context.Context, playerID uuid.UUID, reaction service.Reaction, senderNickname string) error {
 	message := fmt.Sprintf("%s reacted with %s", senderNickname, reaction.Emoji)
 	t := Toast{Message: message, Type: "info"}

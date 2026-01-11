@@ -172,6 +172,74 @@ func (_c *MockPlayerServicer_GetPlayerByID_Call) RunAndReturn(run func(ctx conte
 	return _c
 }
 
+// GetPlayersByIDs provides a mock function for the type MockPlayerServicer
+func (_mock *MockPlayerServicer) GetPlayersByIDs(ctx context.Context, playerIDs []uuid.UUID) ([]db.Player, error) {
+	ret := _mock.Called(ctx, playerIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPlayersByIDs")
+	}
+
+	var r0 []db.Player
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []uuid.UUID) ([]db.Player, error)); ok {
+		return returnFunc(ctx, playerIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []uuid.UUID) []db.Player); ok {
+		r0 = returnFunc(ctx, playerIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]db.Player)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, playerIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockPlayerServicer_GetPlayersByIDs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPlayersByIDs'
+type MockPlayerServicer_GetPlayersByIDs_Call struct {
+	*mock.Call
+}
+
+// GetPlayersByIDs is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playerIDs []uuid.UUID
+func (_e *MockPlayerServicer_Expecter) GetPlayersByIDs(ctx interface{}, playerIDs interface{}) *MockPlayerServicer_GetPlayersByIDs_Call {
+	return &MockPlayerServicer_GetPlayersByIDs_Call{Call: _e.mock.On("GetPlayersByIDs", ctx, playerIDs)}
+}
+
+func (_c *MockPlayerServicer_GetPlayersByIDs_Call) Run(run func(ctx context.Context, playerIDs []uuid.UUID)) *MockPlayerServicer_GetPlayersByIDs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].([]uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPlayerServicer_GetPlayersByIDs_Call) Return(players []db.Player, err error) *MockPlayerServicer_GetPlayersByIDs_Call {
+	_c.Call.Return(players, err)
+	return _c
+}
+
+func (_c *MockPlayerServicer_GetPlayersByIDs_Call) RunAndReturn(run func(ctx context.Context, playerIDs []uuid.UUID) ([]db.Player, error)) *MockPlayerServicer_GetPlayersByIDs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // TogglePlayerIsReady provides a mock function for the type MockPlayerServicer
 func (_mock *MockPlayerServicer) TogglePlayerIsReady(ctx context.Context, playerID uuid.UUID) (service.Lobby, error) {
 	ret := _mock.Called(ctx, playerID)

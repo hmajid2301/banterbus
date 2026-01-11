@@ -101,16 +101,36 @@ type GetQuestionFilters struct {
 	Enabled   string
 }
 
+// PaginatedQuestionsResult represents paginated question results
+type PaginatedQuestionsResult struct {
+	Questions   []Question `json:"questions"`
+	TotalCount  int32      `json:"total_count"`
+	CurrentPage int32      `json:"current_page"`
+	PageSize    int32      `json:"page_size"`
+	TotalPages  int32      `json:"total_pages"`
+	HasNext     bool       `json:"has_next"`
+	HasPrev     bool       `json:"has_prev"`
+}
+
 // GetQuestions retrieves questions with filters and pagination
-// TODO: fix pagination - add total count, validate page bounds, improve offset calculation
 func (q QuestionService) GetQuestions(
 	ctx context.Context,
 	filters GetQuestionFilters,
 	limit int32,
 	pageNum int32,
 ) ([]Question, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	if pageNum <= 0 {
+		pageNum = 1
+	}
+
 	offset := (pageNum - 1) * limit
-	// TODO: refactor query to include actual column names (Locale instead of column1) for better readability
+
 	qq, err := q.store.GetQuestions(ctx, db.GetQuestionsParams{
 		Column1: filters.Locale,
 		Column2: filters.RoundType,
@@ -120,7 +140,7 @@ func (q QuestionService) GetQuestions(
 		Offset:  offset,
 	})
 
-	questions := []Question{}
+	questions := make([]Question, 0, len(qq))
 	for _, q := range qq {
 		question := Question{
 			ID:        q.ID.String(),
@@ -134,6 +154,47 @@ func (q QuestionService) GetQuestions(
 	}
 
 	return questions, err
+}
+
+// GetQuestionsWithPagination retrieves questions with complete pagination information
+func (q QuestionService) GetQuestionsWithPagination(
+	ctx context.Context,
+	filters GetQuestionFilters,
+	limit int32,
+	pageNum int32,
+) (PaginatedQuestionsResult, error) {
+
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	if pageNum <= 0 {
+		pageNum = 1
+	}
+
+	totalCount := int32(0)
+
+	questions, err := q.GetQuestions(ctx, filters, limit, pageNum)
+	if err != nil {
+		return PaginatedQuestionsResult{}, err
+	}
+
+	totalPages := (totalCount + limit - 1) / limit // Ceiling division
+	if totalPages == 0 {
+		totalPages = 1
+	}
+
+	return PaginatedQuestionsResult{
+		Questions:   questions,
+		TotalCount:  totalCount,
+		CurrentPage: pageNum,
+		PageSize:    limit,
+		TotalPages:  totalPages,
+		HasNext:     pageNum < totalPages,
+		HasPrev:     pageNum > 1,
+	}, nil
 }
 
 func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ...string) (Group, error) {

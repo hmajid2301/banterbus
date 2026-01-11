@@ -61,6 +61,9 @@ func (r *LobbyService) Create(
 	gameName string,
 	newHostPlayer NewHostPlayer,
 ) (LobbyCreationResult, error) {
+	start := time.Now()
+	operation := "lobby_create"
+
 	validGameTypes := []string{"fibbing_it"}
 	isValidGame := false
 	for _, validType := range validGameTypes {
@@ -70,6 +73,10 @@ func (r *LobbyService) Create(
 		}
 	}
 	if !isValidGame {
+
+		duration := time.Since(start).Seconds()
+		telemetry.RecordOperationDuration(ctx, operation, duration, false)
+		telemetry.RecordOperationsTotal(ctx, operation, false)
 		return LobbyCreationResult{}, fmt.Errorf("invalid game type: %s", gameName)
 	}
 
@@ -155,6 +162,11 @@ func (r *LobbyService) Create(
 			},
 		},
 	}
+
+	duration := time.Since(start).Seconds()
+	telemetry.RecordOperationDuration(ctx, operation, duration, true)
+	telemetry.RecordOperationsTotal(ctx, operation, true)
+
 	return LobbyCreationResult{
 		Lobby:       lobby,
 		NewPlayerID: newPlayerID,

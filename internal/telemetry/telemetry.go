@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"gitlab.com/hmajid2301/banterbus/internal/telemetry/metrics"
 	hostMetrics "go.opentelemetry.io/contrib/instrumentation/host"
 	runtimeMetrics "go.opentelemetry.io/contrib/instrumentation/runtime"
 	"go.opentelemetry.io/contrib/processors/minsev"
@@ -21,6 +20,8 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+
+	"gitlab.com/hmajid2301/banterbus/internal/telemetry/metrics"
 )
 
 func Setup(
@@ -96,6 +97,10 @@ func initializeMetrics(ctx context.Context) error {
 	}
 
 	if err := metrics.ActiveConnections(ctx); err != nil {
+		return err
+	}
+
+	if err := metrics.RegisterCustomSystemMetrics(ctx); err != nil {
 		return err
 	}
 
@@ -202,6 +207,22 @@ func RecordGamesRecoveryFailedCount(ctx context.Context, count float64) error {
 	return metrics.RecordGamesRecoveryFailedCount(ctx, count)
 }
 
+func RecordDatabaseOperation(ctx context.Context, operation string, success bool, duration float64) error {
+	return metrics.RecordDatabaseOperation(ctx, operation, success, duration)
+}
+
+func RecordOperationsTotal(ctx context.Context, operation string, success bool) error {
+	return metrics.RecordOperationsTotal(ctx, operation, success)
+}
+
+func RecordOperationDuration(ctx context.Context, operation string, duration float64, success bool) error {
+	return metrics.RecordOperationDuration(ctx, operation, duration, success)
+}
+
+func RecordServiceCall(ctx context.Context, operation string, success bool, duration float64) error {
+	return metrics.RecordServiceCall(ctx, operation, success, duration)
+}
+
 func newPropagator() propagation.TextMapPropagator {
 	return propagation.NewCompositeTextMapPropagator(
 		propagation.TraceContext{},
@@ -234,7 +255,8 @@ func newMeterProvider(ctx context.Context, res *resource.Resource, environment s
 	var meterProvider *metric.MeterProvider
 
 	if environment == "test" {
-		meterProvider = metric.NewMeterProvider(metric.WithResource(res))
+		reader := metric.NewManualReader()
+		meterProvider = metric.NewMeterProvider(metric.WithReader(reader), metric.WithResource(res))
 	} else {
 		metricExporter, err := otlpmetrichttp.New(ctx)
 		if err != nil {

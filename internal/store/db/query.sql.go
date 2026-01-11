@@ -1279,6 +1279,39 @@ func (q *Queries) GetPlayerByID(ctx context.Context, id uuid.UUID) (Player, erro
 	return i, err
 }
 
+const getPlayersByIDs = `-- name: GetPlayersByIDs :many
+SELECT id, created_at, updated_at, avatar, nickname, is_ready, locale FROM players
+WHERE id = ANY($1::uuid [])
+`
+
+func (q *Queries) GetPlayersByIDs(ctx context.Context, dollar_1 []uuid.UUID) ([]Player, error) {
+	rows, err := q.db.Query(ctx, getPlayersByIDs, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Player
+	for rows.Next() {
+		var i Player
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Avatar,
+			&i.Nickname,
+			&i.IsReady,
+			&i.Locale,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getQuestionWithLocalesById = `-- name: GetQuestionWithLocalesById :many
 SELECT
     qi.id, qi.created_at, qi.updated_at, qi.question, qi.locale, qi.question_id,

@@ -2,7 +2,7 @@ receivers:
   otlp:
     protocols:
       http:
-        endpoint: 0.0.0.0:4317
+        endpoint: 0.0.0.0:14317
 
 processors:
   batch:
@@ -17,7 +17,7 @@ processors:
 
 exporters:
   otlp:
-    endpoint: tempo:4317
+    endpoint: tempo:14317
     tls:
       insecure: true
   prometheus:

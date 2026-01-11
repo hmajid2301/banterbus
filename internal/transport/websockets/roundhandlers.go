@@ -125,8 +125,14 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 	}
 
 	if allReady {
+		sub.logger.InfoContext(ctx, "all players ready for voting, starting voting state machine",
+			slog.String("player_id", client.playerID.String()))
+
 		questionState, err := sub.roundService.GetQuestionState(ctx, client.playerID)
 		if err != nil {
+			sub.logger.ErrorContext(ctx, "failed to get question state for voting transition",
+				slog.Any("error", err),
+				slog.String("player_id", client.playerID.String()))
 			return err
 		}
 
@@ -147,6 +153,10 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create voting state")
 			return errors.Join(clientErr, err)
 		}
+
+		sub.logger.DebugContext(ctx, "voting state machine created, starting goroutine",
+			slog.String("game_state_id", questionState.GameStateID.String()))
+
 		go func() {
 			if err := votingState.Start(ctx); err != nil {
 				sub.logger.ErrorContext(ctx, "voting state machine failed",
@@ -161,16 +171,31 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 }
 
 func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
+	sub.logger.DebugContext(ctx, "submit vote handler called",
+		slog.String("player_id", client.playerID.String()),
+		slog.String("voted_for", s.VotedPlayerNickname))
+
 	votingState, err := sub.roundService.SubmitVote(ctx, client.playerID, s.VotedPlayerNickname, time.Now())
 	if err != nil {
 		errStr := "Failed to submit vote."
+		sub.logger.ErrorContext(ctx, "failed to submit vote",
+			slog.Any("error", err),
+			slog.String("player_id", client.playerID.String()),
+			slog.String("voted_for", s.VotedPlayerNickname))
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
 	}
 
+	sub.logger.DebugContext(ctx, "vote submitted successfully",
+		slog.String("player_id", client.playerID.String()),
+		slog.String("game_state_id", votingState.GameStateID.String()))
+
 	err = sub.UpdateClientsAboutVoting(ctx, votingState)
 	if err != nil {
 		sub.logger.ErrorContext(ctx, "failed to update clients", slog.Any("error", err))
+	} else {
+		sub.logger.DebugContext(ctx, "clients updated about voting state after vote submission",
+			slog.String("game_state_id", votingState.GameStateID.String()))
 	}
 
 	t := Toast{Message: "Vote Submitted", Type: "success"}

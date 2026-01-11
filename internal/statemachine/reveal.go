@@ -40,10 +40,20 @@ func (r *RevealState) Start(ctx context.Context) error {
 
 	deadline := time.Now().UTC().Add(r.Dependencies.Timings.ShowRevealScreenFor)
 
+	stateCtx.logger.DebugContext(stateCtx.ctx, "reveal state started",
+		slog.String("game_state_id", r.GameStateID.String()),
+		slog.Time("deadline", deadline),
+		slog.Duration("duration", r.Dependencies.Timings.ShowRevealScreenFor))
+
 	revealState, err := r.updateToRevealWithRetry(stateCtx, deadline)
 	if err != nil {
 		return err
 	}
+
+	stateCtx.logger.DebugContext(stateCtx.ctx, "reveal state updated in DB",
+		slog.String("game_state_id", r.GameStateID.String()),
+		slog.Int("round", revealState.Round),
+		slog.String("round_type", revealState.RoundType))
 
 	stateCtx.span.SetAttributes(
 		attribute.Int("round.number", revealState.Round),
@@ -52,6 +62,9 @@ func (r *RevealState) Start(ctx context.Context) error {
 
 	if err := r.Dependencies.ClientUpdater.UpdateClientsAboutReveal(stateCtx.ctx, revealState); err != nil {
 		stateCtx.recordClientUpdateError(err)
+	} else {
+		stateCtx.logger.DebugContext(stateCtx.ctx, "clients updated about reveal state",
+			slog.String("game_state_id", r.GameStateID.String()))
 	}
 
 	nextState := r.determineNextState(stateCtx, revealState)
@@ -59,12 +72,21 @@ func (r *RevealState) Start(ctx context.Context) error {
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 
+	stateCtx.logger.DebugContext(stateCtx.ctx, "reveal state waiting for timer or cancellation",
+		slog.String("game_state_id", r.GameStateID.String()),
+		slog.Duration("time_until_deadline", time.Until(deadline)),
+		slog.String("next_state", nextState.String()))
+
 	select {
 	case <-timer.C:
+		stateCtx.logger.InfoContext(stateCtx.ctx, "reveal timer expired, transitioning to next state",
+			slog.String("game_state_id", r.GameStateID.String()),
+			slog.String("next_state", nextState.String()))
 		r.transitionToNextState(stateCtx, nextState)
 	case <-stateCtx.ctx.Done():
 		stateCtx.logger.InfoContext(stateCtx.ctx, "reveal state cancelled",
-			slog.String("game_state_id", r.GameStateID.String()))
+			slog.String("game_state_id", r.GameStateID.String()),
+			slog.Any("reason", stateCtx.ctx.Err()))
 	}
 
 	return nil

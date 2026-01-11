@@ -14,25 +14,25 @@ templ NewRound(state service.NewRoundState) {
 			<div class="flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 text-text2 min-h-[40vh] sm:min-h-[50vh]">
 				<!-- Round announcement -->
 				<div class="space-y-2 text-center sm:space-y-4">
-					<h1 class="text-3xl font-bold animate-pulse sm:text-4xl md:text-5xl lg:text-6xl text-text">
+					<h1 class="text-3xl font-bold text-white animate-pulse sm:text-4xl md:text-5xl lg:text-6xl">
 						{ i18n.T(ctx, "newround.title") }
 					</h1>
-					<div class="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-blue">
+					<div class="text-xl text-white sm:text-2xl md:text-3xl lg:text-4xl">
 						{ fmt.Sprintf("%s %d", i18n.T(ctx, "common.round"), state.Round) }
 					</div>
 				</div>
 				<!-- Round type display -->
 				<div class="space-y-2 text-center">
-					<div class="text-base sm:text-lg md:text-xl text-text2">
+					<div class="text-base text-white sm:text-lg md:text-xl">
 						{ i18n.T(ctx, "newround.type_label") }
 					</div>
-					<div class="py-2 px-4 text-lg font-semibold rounded-lg sm:py-3 sm:px-6 sm:text-xl md:text-2xl text-text bg-surface1">
+					<div class="py-2 px-4 text-lg font-semibold text-white rounded-lg sm:py-3 sm:px-6 sm:text-xl md:text-2xl bg-surface1">
 						{ getRoundTypeName(ctx, state.RoundType) }
 					</div>
 				</div>
 				<!-- Timer -->
 				<div class="space-y-2 text-center">
-					<div class="text-sm sm:text-base text-text2">
+					<div class="text-sm text-white sm:text-base">
 						{ i18n.T(ctx, "newround.starting_in") }
 					</div>
 					@components.CircularTimer(components.CircularTimerProps{

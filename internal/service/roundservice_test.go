@@ -2343,10 +2343,10 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 			UpdateStateToScore(ctx, mock.MatchedBy(func(args db.UpdateStateToScoreArgs) bool {
 				return args.GameStateID == gameStateID && args.Deadline == now
 			})).
-			Return(db.UpdateStateToScoreResult{}, errors.New("game state is not in FIBBING_IT_REVEAL_ROLE state"))
+			Return(db.UpdateStateToScoreResult{}, errors.New("game state is not in FIBBING_IT_REVEAL state"))
 
 		_, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
-		assert.ErrorContains(t, err, "game state is not in FIBBING_IT_REVEAL_ROLE state")
+		assert.ErrorIs(t, err, service.ErrNotInRevealState)
 	})
 
 	t.Run("Should fail to update score state, fail to update game state", func(t *testing.T) {
