@@ -4,18 +4,6 @@
         "config:base",
         "config:recommended"
     ],
-    "postUpgradeTasks": {
-        "commands": [
-            "task generate"
-        ],
-        "fileFilters": [
-            "**/*"
-        ],
-        "executionMode": "update"
-    },
-    "allowedPostUpgradeCommands": [
-        "^task generate$"
-    ],
     "packageRules": [
         {
             "groupName": "all non-major dependencies",
