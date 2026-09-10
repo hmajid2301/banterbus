@@ -322,16 +322,16 @@ schema = 3
     hash = 'sha256-uBIGGSGmWWklRxX6XTOqUECzz165UFY9Y99Ka3pLKAw='
 
   [mod.'golang.org/x/exp']
-    version = 'v0.0.0-20250911091902-df9299821621'
-    hash = 'sha256-cSDirFex900mrckzB3fe18hW2Vk4/y4xKvlUWq3yoDA='
+    version = 'v0.0.0-20260908205506-85c1c2202aba'
+    hash = 'sha256-g/gNDzulP2hxBtZf3w2cASzcWbUAI6r0Q9zy5Q/wrRQ='
 
   [mod.'golang.org/x/net']
     version = 'v0.51.0'
     hash = 'sha256-bLDpVRTPWM7IowHw1jdr9EPCRQNAVFsPwz69olySah4='
 
   [mod.'golang.org/x/sync']
-    version = 'v0.19.0'
-    hash = 'sha256-RbRZ+sKZUurOczGhhzOoY/sojTlta3H9XjL4PXX/cno='
+    version = 'v0.23.0'
+    hash = 'sha256-nF8YZFVC+TitjkderlqgGwJkuMqJCxI+fIElVLjBT2M='
 
   [mod.'golang.org/x/sys']
     version = 'v0.41.0'
