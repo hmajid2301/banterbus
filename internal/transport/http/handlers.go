@@ -120,7 +120,7 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	)
 
 	finalMux := http.NewServeMux()
-	finalMux.Handle("/ws", m.WebSocketSecurity(http.HandlerFunc(s.subscribeHandler)))
+	finalMux.Handle("/ws", http.HandlerFunc(s.subscribeHandler))
 	finalMux.Handle("/", handler)
 
 	return finalMux
