@@ -12,13 +12,13 @@ question to the rest of the players.
 2. Everyone is sent a question to answer
 3. The fibber is given a slightly different question to the rest of the players
 4. Then you vote on who you think the fibber is based on their answer to the question
-5. If everyone votes for the same player, the game will reveal their role
+5. If a majority votes for the same player, the game will reveal their role
 6. If they were the fibber we move onto the next round
 7. Players will score points based on avoiding being caught as a fibber or correctly guessing the fibber
 
 ## Rounds
 
-There are three rounds, with slightly, different style of questions:
+There are three round types, each played for up to three rounds (so a game is 3-9 rounds):
 
 - Free Form: The players will fill out a text box with whatever they want
 - Multiple Choice: They will have a set of answers predefined, i.e. Strongly Agree, Agree, ..., strongly disagree (later on, we will be able to customise the answers as well)
