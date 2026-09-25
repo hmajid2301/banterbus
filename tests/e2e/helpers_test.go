@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/playwright-community/playwright-go"
+	"github.com/mxschmitt/playwright-go"
 )
 
 func joinRoom(hostPlayerPage playwright.Page, otherPlayerPages []playwright.Page) error {

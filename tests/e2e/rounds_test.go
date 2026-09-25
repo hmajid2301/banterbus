@@ -6,7 +6,7 @@ import (
 
 	"time"
 
-	"github.com/playwright-community/playwright-go"
+	"github.com/mxschmitt/playwright-go"
 	"github.com/stretchr/testify/require"
 )
 
@@ -152,9 +152,11 @@ func TestE2ERounds(t *testing.T) {
 		}
 
 		submitAnswer := fibber.GetByRole("button").Nth(5)
-		fibberPlayerVotedName, err := submitAnswer.InnerText()
+		submitAnswerElement, err := submitAnswer.ElementHandle()
 		require.NoError(t, err)
-		err = submitAnswer.Click()
+		fibberPlayerVotedName, err := submitAnswerElement.InnerText()
+		require.NoError(t, err)
+		err = submitAnswerElement.Click()
 		require.NoError(t, err)
 		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
 		require.NoError(t, err)

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/playwright-community/playwright-go"
+	"github.com/mxschmitt/playwright-go"
 )
 
 var (
@@ -63,7 +63,7 @@ func beforeAll() error {
 		headless = false
 	}
 
-	browser, err = browserType.Launch(playwright.BrowserTypeLaunchOptions{
+	launchOptions := playwright.BrowserTypeLaunchOptions{
 		Headless: playwright.Bool(headless),
 		Args: []string{
 			"--no-sandbox",
@@ -77,7 +77,12 @@ func beforeAll() error {
 			"--disable-gpu",
 		},
 		Timeout: playwright.Float(5000),
-	})
+	}
+	if browserName == "chromium" {
+		launchOptions.Channel = playwright.String("chromium")
+	}
+
+	browser, err = browserType.Launch(launchOptions)
 	if err != nil {
 		return fmt.Errorf("could not start browser: %v", err)
 	}
@@ -133,7 +138,7 @@ func setupTest(t *testing.T, playerNum int) ([]playwright.Page, error) {
 		}
 
 		context, err := browser.NewContext(playwright.BrowserNewContextOptions{
-			RecordVideo:       &playwright.RecordVideo{Dir: tempVideoDir},
+			RecordVideo:       &playwright.RecordVideo{Dir: playwright.String(tempVideoDir)},
 			Permissions:       []string{"clipboard-read", "clipboard-write"},
 			IgnoreHttpsErrors: playwright.Bool(true),
 			ColorScheme:       playwright.ColorSchemeLight,

@@ -8,8 +8,9 @@ default:
   interruptible: true
 
 variables:
-  IMAGE_TAG: v0.1.15
+  IMAGE_TAG: v0.1.21
   BANTERBUS_CI_IMAGE: $CI_REGISTRY_IMAGE/ci:$IMAGE_TAG
+  BANTERBUS_CI_BOOTSTRAP_IMAGE: $CI_REGISTRY_IMAGE/ci:v0.1.20
   TF_ROOT: ${CI_PROJECT_DIR}/infra/tf
   TF_STATE_NAME: default
   TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/default
@@ -57,10 +58,10 @@ stages:
      GOTESTSUM_JUNITFILE: "report.xml"
      XDG_DATA_HOME: "/tmp/"
      GOTEST_EXTRA_ARGS: '-args -test.gocoverdir=$CI_PROJECT_DIR/coverage -test.parallel 10'
-     DOCKER_HOST: tcp://docker:2376
-     DOCKER_TLS_CERTDIR: /certs
-     DOCKER_TLS_VERIFY: 1
-     DOCKER_CERT_PATH: /certs/client
+     DOCKER_HOST: tcp://docker:2375
+     DOCKER_TLS_CERTDIR: ""
+     DOCKER_TLS_VERIFY: ""
+     DOCKER_CERT_PATH: ""
      DOCKER_DRIVER: overlay2
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -78,11 +79,15 @@ stages:
 .tailscale:
   before_script:
     - |
-        echo "Setting up Tailscale connection..."
-        tailscaled --state="mem:" --statedir=/var/lib/tailscale &
-        sleep 2
-        tailscale up --authkey=${TAILSCALE_AUTH_KEY} --hostname="gitlab-$(cat /etc/hostname)" --accept-routes --ssh
-        echo "Tailscale DNS setup complete"
+        if [ "${SKIP_TAILSCALE:-false}" = "true" ]; then
+          echo "Skipping Tailscale setup"
+        else
+          echo "Setting up Tailscale connection..."
+          tailscaled --state="mem:" --statedir=/var/lib/tailscale &
+          sleep 2
+          tailscale up --authkey=${TAILSCALE_AUTH_KEY} --hostname="gitlab-$(cat /etc/hostname)" --accept-routes --ssh
+          echo "Tailscale DNS setup complete"
+        fi
     - |
       cat > /etc/resolv.conf << EOF
       nameserver 1.1.1.1
@@ -92,10 +97,10 @@ stages:
 
 .docker:
   variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: /certs
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: /certs/client
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_VERIFY: ""
+    DOCKER_CERT_PATH: ""
     DOCKER_DRIVER: overlay2
     IMMUTABLE: "true"
   services:
@@ -105,8 +110,11 @@ stages:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
   before_script:
-    - nix-env -iA nixpkgs.docker nixpkgs.go-task nixpkgs.attic-client nixpkgs.tailscale nixpkgs.cacert
-    - mkdir -p /etc/nix
+    - export PATH=/root/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:$PATH
+    - mkdir -p /etc /etc/nix /tmp
+    - chmod 1777 /tmp
+    - grep -q '^root:' /etc/passwd 2>/dev/null || echo 'root:x:0:0:root:/root:/bin/bash' >> /etc/passwd
+    - grep -q '^root:' /etc/group 2>/dev/null || echo 'root:x:0:' >> /etc/group
     - |
       cat >> /etc/nix/nix.conf << EOF
       experimental-features = nix-command flakes
@@ -115,6 +123,7 @@ stages:
       substituters = https://attic.homelab.haseebmajid.dev/system?priority=43 https://nix-community.cachix.org?priority=41 https://numtide.cachix.org?priority=42 https://cache.nixos.org/
       trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= system:5M8uBPjS68HTadSbeCs0Jiu0Z1tJBNdahtKBCXhl+Z0= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE=
       EOF
+    - nix profile install nixpkgs#docker nixpkgs#go-task nixpkgs#tailscale nixpkgs#cacert
     - |
       if [ -n "$ATTIC_AUTH_KEY" ]; then
         echo "machine attic.homelab.haseebmajid.dev password $ATTIC_AUTH_KEY" > /etc/nix/netrc
@@ -248,9 +257,11 @@ stages:
 
 publish:docker:ci:
   stage: pre
+  image: $BANTERBUS_CI_BOOTSTRAP_IMAGE
   variables:
     IMAGE: $BANTERBUS_CI_IMAGE
     FLAKE_TARGET: container-ci
+    SKIP_TAILSCALE: "true"
     LOCAL_IMAGE: banterbus-dev
     IMMUTABLE: true
   rules:
@@ -437,8 +448,11 @@ tofu:apply:
 
 publish:docker:
   stage: build
+  image: $BANTERBUS_CI_IMAGE
   extends:
     - .docker
+  variables:
+    SKIP_TAILSCALE: "true"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
