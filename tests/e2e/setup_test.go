@@ -173,14 +173,14 @@ func setupTest(t *testing.T, playerNum int) ([]playwright.Page, error) {
 		}
 
 		_, err = page.WaitForSelector("form", playwright.PageWaitForSelectorOptions{
-			Timeout: playwright.Float(3000),
+			Timeout: playwright.Float(15000),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to wait for page elements: %w", err)
 		}
 
 		_, err = page.WaitForFunction("() => window.htmx && window.htmx.trigger", playwright.PageWaitForFunctionOptions{
-			Timeout: playwright.Float(3000),
+			Timeout: playwright.Float(15000),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to wait for htmx/websocket setup: %w", err)

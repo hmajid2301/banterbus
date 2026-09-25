@@ -213,6 +213,9 @@ tests:integration:
 test:e2e:
   extends:
     - .test
+  # Playwright is timing-sensitive and CPU-heavy: running it once per runner prevents
+  # concurrent pipelines from starving each other into 3s/5s wait timeouts.
+  resource_group: e2e
   variables:
     BANTERBUS_LOG_LEVEL: INFO
     BANTERBUS_ENVIRONMENT: test

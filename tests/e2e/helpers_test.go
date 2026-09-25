@@ -156,7 +156,7 @@ func submitAnswerForPlayer(player playwright.Page, answer string) error {
 	inputField := player.Locator("#submit_answer_form").Locator(`input[name="answer"]`)
 	err = inputField.WaitFor(playwright.LocatorWaitForOptions{
 		State:   playwright.WaitForSelectorStateVisible,
-		Timeout: playwright.Float(2000),
+		Timeout: playwright.Float(15000),
 	})
 
 	if err != nil {
