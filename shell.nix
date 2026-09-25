@@ -10,30 +10,16 @@
   ),
   mkGoEnv ? pkgs.mkGoEnv,
   gomod2nix ? pkgs.gomod2nix,
-  pre-commit-hooks,
+  git-hooks-lib,
   devShellPackages,
   ...
 }:
 let
   goEnv = mkGoEnv { pwd = ./.; };
-  pre-commit-check = pre-commit-hooks.lib.${pkgs.system}.run {
+  pre-commit-check = git-hooks-lib.run {
     src = ./.;
-    hooks = {
-      golangci-lint.enable = true;
-      gotest.enable = true;
-      golines = {
-        enable = true;
-        settings = {
-          flags = "-m 120";
-        };
-      };
-      generate = {
-        enable = true;
-        name = "Generate code such as tailwindcss, templ components and sqlc";
-        entry = "task generate";
-        pass_filenames = false;
-      };
-    };
+    package = pkgs.prek;
+    hooks = import ./nix/hooks.nix { inherit pkgs; };
   };
 in
 pkgs.mkShell {
@@ -42,7 +28,7 @@ pkgs.mkShell {
     export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
     export PLAYWRIGHT_BROWSERS_PATH="${pkgs.playwright-driver.browsers}"
     export PLAYWRIGHT_NODEJS_PATH="${pkgs.nodejs}/bin/node"
-    export PLAYWRIGHT_DRIVER_PATH="${pkgs.playwright-driver}"
+    export PLAYWRIGHT_CLI_PATH="${pkgs.playwright-driver}/cli.js"
     export GOOSE_MIGRATION_DIR="./internal/store/db/sqlc/migrations"
     export BANTERBUS_LOG_LEVEL=debug
     export BANTERBUS_WEBSERVER_PORT=8381

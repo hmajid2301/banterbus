@@ -1,6 +1,6 @@
 module gitlab.com/hmajid2301/banterbus
 
-go 1.25.0
+go 1.26.0
 
 require (
 	github.com/MicahParks/jwkset v0.11.0

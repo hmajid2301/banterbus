@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    pre-commit-hooks.url = "github:cachix/pre-commit-hooks.nix";
+    git-hooks.url = "github:cachix/git-hooks.nix";
     playwright.url = "github:pietdevries94/playwright-web-flake/1.62.1";
 
     gomod2nix = {
@@ -20,7 +20,7 @@
       nixpkgs,
       flake-utils,
       gomod2nix,
-      pre-commit-hooks,
+      git-hooks,
       playwright,
       ...
     }:
@@ -32,18 +32,6 @@
             playwright-test
             playwright-driver
             ;
-          go-enum = prev.callPackage ./nix/go-enum.nix { };
-          # Pin gocover-cobertura to version 1.4.0 that works with Go 1.24
-          gocover-cobertura = prev.gocover-cobertura.overrideAttrs (oldAttrs: rec {
-            version = "1.4.0";
-            src = prev.fetchFromGitHub {
-              owner = "boumenot";
-              repo = "gocover-cobertura";
-              rev = "v${version}";
-              hash = "sha256-9KYNK6YV+iYB5Mmporzzw0aYTPCanvX7JALoP72dMtU=";
-            };
-            vendorHash = "sha256-tPCiU7UVltYaHM1JVRje6EeG6Thn+3qm5I3MjKvD1/o=";
-          });
         };
         pkgs = import nixpkgs {
           inherit system;
@@ -51,7 +39,7 @@
         };
 
         myPackages = with pkgs; [
-          go_1_25
+          go_1_26
 
           goose
           air
@@ -69,10 +57,7 @@
           templ
           sqlc
           concurrently
-          nodePackages.prettier
-
-          opentofu
-
+          prettier
           sqlfluff
           rustywind
         ];
@@ -92,7 +77,7 @@
         };
         devShells.default = pkgs.callPackage ./shell.nix {
           inherit (gomod2nix.legacyPackages.${system}) mkGoEnv gomod2nix;
-          inherit pre-commit-hooks;
+          git-hooks-lib = git-hooks.lib.${system};
           inherit devShellPackages;
         };
         packages.container = pkgs.callPackage ./containers/service.nix {
