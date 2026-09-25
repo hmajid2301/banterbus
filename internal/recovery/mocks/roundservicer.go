@@ -19,10 +19,19 @@ func NewMockRoundServicer(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockRoundServicer {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockRoundServicer{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -76,7 +85,7 @@ type MockRoundServicer_UpdateStateToQuestion_Call struct {
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
 //   - nextRound bool
-func (_e *MockRoundServicer_Expecter) UpdateStateToQuestion(ctx interface{}, gameStateID interface{}, deadline interface{}, nextRound interface{}) *MockRoundServicer_UpdateStateToQuestion_Call {
+func (_e *MockRoundServicer_Expecter) UpdateStateToQuestion(ctx any, gameStateID any, deadline any, nextRound any) *MockRoundServicer_UpdateStateToQuestion_Call {
 	return &MockRoundServicer_UpdateStateToQuestion_Call{Call: _e.mock.On("UpdateStateToQuestion", ctx, gameStateID, deadline, nextRound)}
 }
 
@@ -153,7 +162,7 @@ type MockRoundServicer_UpdateStateToReveal_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundServicer_Expecter) UpdateStateToReveal(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundServicer_UpdateStateToReveal_Call {
+func (_e *MockRoundServicer_Expecter) UpdateStateToReveal(ctx any, gameStateID any, deadline any) *MockRoundServicer_UpdateStateToReveal_Call {
 	return &MockRoundServicer_UpdateStateToReveal_Call{Call: _e.mock.On("UpdateStateToReveal", ctx, gameStateID, deadline)}
 }
 
@@ -226,7 +235,7 @@ type MockRoundServicer_UpdateStateToScore_Call struct {
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
 //   - scoring service.Scoring
-func (_e *MockRoundServicer_Expecter) UpdateStateToScore(ctx interface{}, gameStateID interface{}, deadline interface{}, scoring interface{}) *MockRoundServicer_UpdateStateToScore_Call {
+func (_e *MockRoundServicer_Expecter) UpdateStateToScore(ctx any, gameStateID any, deadline any, scoring any) *MockRoundServicer_UpdateStateToScore_Call {
 	return &MockRoundServicer_UpdateStateToScore_Call{Call: _e.mock.On("UpdateStateToScore", ctx, gameStateID, deadline, scoring)}
 }
 
@@ -303,7 +312,7 @@ type MockRoundServicer_UpdateStateToVoting_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundServicer_Expecter) UpdateStateToVoting(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundServicer_UpdateStateToVoting_Call {
+func (_e *MockRoundServicer_Expecter) UpdateStateToVoting(ctx any, gameStateID any, deadline any) *MockRoundServicer_UpdateStateToVoting_Call {
 	return &MockRoundServicer_UpdateStateToVoting_Call{Call: _e.mock.On("UpdateStateToVoting", ctx, gameStateID, deadline)}
 }
 
@@ -375,7 +384,7 @@ type MockRoundServicer_UpdateStateToWinner_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundServicer_Expecter) UpdateStateToWinner(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundServicer_UpdateStateToWinner_Call {
+func (_e *MockRoundServicer_Expecter) UpdateStateToWinner(ctx any, gameStateID any, deadline any) *MockRoundServicer_UpdateStateToWinner_Call {
 	return &MockRoundServicer_UpdateStateToWinner_Call{Call: _e.mock.On("UpdateStateToWinner", ctx, gameStateID, deadline)}
 }
 

@@ -20,10 +20,19 @@ func NewMockRoundService(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockRoundService {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockRoundService{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -75,7 +84,7 @@ type MockRoundService_AreAllPlayersAnswerReady_Call struct {
 // AreAllPlayersAnswerReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
-func (_e *MockRoundService_Expecter) AreAllPlayersAnswerReady(ctx interface{}, gameStateID interface{}) *MockRoundService_AreAllPlayersAnswerReady_Call {
+func (_e *MockRoundService_Expecter) AreAllPlayersAnswerReady(ctx any, gameStateID any) *MockRoundService_AreAllPlayersAnswerReady_Call {
 	return &MockRoundService_AreAllPlayersAnswerReady_Call{Call: _e.mock.On("AreAllPlayersAnswerReady", ctx, gameStateID)}
 }
 
@@ -141,7 +150,7 @@ type MockRoundService_AreAllPlayersVotingReady_Call struct {
 // AreAllPlayersVotingReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
-func (_e *MockRoundService_Expecter) AreAllPlayersVotingReady(ctx interface{}, gameStateID interface{}) *MockRoundService_AreAllPlayersVotingReady_Call {
+func (_e *MockRoundService_Expecter) AreAllPlayersVotingReady(ctx any, gameStateID any) *MockRoundService_AreAllPlayersVotingReady_Call {
 	return &MockRoundService_AreAllPlayersVotingReady_Call{Call: _e.mock.On("AreAllPlayersVotingReady", ctx, gameStateID)}
 }
 
@@ -198,7 +207,7 @@ type MockRoundService_FinishGame_Call struct {
 // FinishGame is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
-func (_e *MockRoundService_Expecter) FinishGame(ctx interface{}, gameStateID interface{}) *MockRoundService_FinishGame_Call {
+func (_e *MockRoundService_Expecter) FinishGame(ctx any, gameStateID any) *MockRoundService_FinishGame_Call {
 	return &MockRoundService_FinishGame_Call{Call: _e.mock.On("FinishGame", ctx, gameStateID)}
 }
 
@@ -264,7 +273,7 @@ type MockRoundService_GetGameStateByID_Call struct {
 // GetGameStateByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
-func (_e *MockRoundService_Expecter) GetGameStateByID(ctx interface{}, gameStateID interface{}) *MockRoundService_GetGameStateByID_Call {
+func (_e *MockRoundService_Expecter) GetGameStateByID(ctx any, gameStateID any) *MockRoundService_GetGameStateByID_Call {
 	return &MockRoundService_GetGameStateByID_Call{Call: _e.mock.On("GetGameStateByID", ctx, gameStateID)}
 }
 
@@ -332,7 +341,7 @@ type MockRoundService_UpdateStateToQuestion_Call struct {
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
 //   - nextRound bool
-func (_e *MockRoundService_Expecter) UpdateStateToQuestion(ctx interface{}, gameStateID interface{}, deadline interface{}, nextRound interface{}) *MockRoundService_UpdateStateToQuestion_Call {
+func (_e *MockRoundService_Expecter) UpdateStateToQuestion(ctx any, gameStateID any, deadline any, nextRound any) *MockRoundService_UpdateStateToQuestion_Call {
 	return &MockRoundService_UpdateStateToQuestion_Call{Call: _e.mock.On("UpdateStateToQuestion", ctx, gameStateID, deadline, nextRound)}
 }
 
@@ -409,7 +418,7 @@ type MockRoundService_UpdateStateToReveal_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundService_Expecter) UpdateStateToReveal(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundService_UpdateStateToReveal_Call {
+func (_e *MockRoundService_Expecter) UpdateStateToReveal(ctx any, gameStateID any, deadline any) *MockRoundService_UpdateStateToReveal_Call {
 	return &MockRoundService_UpdateStateToReveal_Call{Call: _e.mock.On("UpdateStateToReveal", ctx, gameStateID, deadline)}
 }
 
@@ -482,7 +491,7 @@ type MockRoundService_UpdateStateToScore_Call struct {
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
 //   - scoring service.Scoring
-func (_e *MockRoundService_Expecter) UpdateStateToScore(ctx interface{}, gameStateID interface{}, deadline interface{}, scoring interface{}) *MockRoundService_UpdateStateToScore_Call {
+func (_e *MockRoundService_Expecter) UpdateStateToScore(ctx any, gameStateID any, deadline any, scoring any) *MockRoundService_UpdateStateToScore_Call {
 	return &MockRoundService_UpdateStateToScore_Call{Call: _e.mock.On("UpdateStateToScore", ctx, gameStateID, deadline, scoring)}
 }
 
@@ -559,7 +568,7 @@ type MockRoundService_UpdateStateToVoting_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundService_Expecter) UpdateStateToVoting(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundService_UpdateStateToVoting_Call {
+func (_e *MockRoundService_Expecter) UpdateStateToVoting(ctx any, gameStateID any, deadline any) *MockRoundService_UpdateStateToVoting_Call {
 	return &MockRoundService_UpdateStateToVoting_Call{Call: _e.mock.On("UpdateStateToVoting", ctx, gameStateID, deadline)}
 }
 
@@ -631,7 +640,7 @@ type MockRoundService_UpdateStateToWinner_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - deadline time.Time
-func (_e *MockRoundService_Expecter) UpdateStateToWinner(ctx interface{}, gameStateID interface{}, deadline interface{}) *MockRoundService_UpdateStateToWinner_Call {
+func (_e *MockRoundService_Expecter) UpdateStateToWinner(ctx any, gameStateID any, deadline any) *MockRoundService_UpdateStateToWinner_Call {
 	return &MockRoundService_UpdateStateToWinner_Call{Call: _e.mock.On("UpdateStateToWinner", ctx, gameStateID, deadline)}
 }
 

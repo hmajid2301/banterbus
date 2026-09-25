@@ -17,10 +17,19 @@ func NewMockWSHandler(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockWSHandler {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockWSHandler{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -64,7 +73,7 @@ type MockWSHandler_Handle_Call struct {
 //   - ctx context.Context
 //   - client *websockets.Client
 //   - sub *websockets.Subscriber
-func (_e *MockWSHandler_Expecter) Handle(ctx interface{}, client interface{}, sub interface{}) *MockWSHandler_Handle_Call {
+func (_e *MockWSHandler_Expecter) Handle(ctx any, client any, sub any) *MockWSHandler_Handle_Call {
 	return &MockWSHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, client, sub)}
 }
 

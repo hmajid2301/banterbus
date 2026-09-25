@@ -18,10 +18,19 @@ func NewMockRecoveryStore(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockRecoveryStore {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockRecoveryStore{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -74,7 +83,7 @@ type MockRecoveryStore_GetActiveGames_Call struct {
 
 // GetActiveGames is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockRecoveryStore_Expecter) GetActiveGames(ctx interface{}) *MockRecoveryStore_GetActiveGames_Call {
+func (_e *MockRecoveryStore_Expecter) GetActiveGames(ctx any) *MockRecoveryStore_GetActiveGames_Call {
 	return &MockRecoveryStore_GetActiveGames_Call{Call: _e.mock.On("GetActiveGames", ctx)}
 }
 
@@ -137,7 +146,7 @@ type MockRecoveryStore_GetAllPlayersInRoom_Call struct {
 // GetAllPlayersInRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRecoveryStore_Expecter) GetAllPlayersInRoom(ctx interface{}, playerID interface{}) *MockRecoveryStore_GetAllPlayersInRoom_Call {
+func (_e *MockRecoveryStore_Expecter) GetAllPlayersInRoom(ctx any, playerID any) *MockRecoveryStore_GetAllPlayersInRoom_Call {
 	return &MockRecoveryStore_GetAllPlayersInRoom_Call{Call: _e.mock.On("GetAllPlayersInRoom", ctx, playerID)}
 }
 
@@ -194,7 +203,7 @@ type MockRecoveryStore_ReleaseGameLock_Call struct {
 // ReleaseGameLock is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID string
-func (_e *MockRecoveryStore_Expecter) ReleaseGameLock(ctx interface{}, gameStateID interface{}) *MockRecoveryStore_ReleaseGameLock_Call {
+func (_e *MockRecoveryStore_Expecter) ReleaseGameLock(ctx any, gameStateID any) *MockRecoveryStore_ReleaseGameLock_Call {
 	return &MockRecoveryStore_ReleaseGameLock_Call{Call: _e.mock.On("ReleaseGameLock", ctx, gameStateID)}
 }
 
@@ -260,7 +269,7 @@ type MockRecoveryStore_TryAcquireGameLock_Call struct {
 // TryAcquireGameLock is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID string
-func (_e *MockRecoveryStore_Expecter) TryAcquireGameLock(ctx interface{}, gameStateID interface{}) *MockRecoveryStore_TryAcquireGameLock_Call {
+func (_e *MockRecoveryStore_Expecter) TryAcquireGameLock(ctx any, gameStateID any) *MockRecoveryStore_TryAcquireGameLock_Call {
 	return &MockRecoveryStore_TryAcquireGameLock_Call{Call: _e.mock.On("TryAcquireGameLock", ctx, gameStateID)}
 }
 

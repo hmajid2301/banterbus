@@ -15,10 +15,19 @@ func NewMockRandomizer(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockRandomizer {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockRandomizer{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -60,7 +69,7 @@ type MockRandomizer_GetAvatar_Call struct {
 
 // GetAvatar is a helper method to define mock.On call
 //   - nickname string
-func (_e *MockRandomizer_Expecter) GetAvatar(nickname interface{}) *MockRandomizer_GetAvatar_Call {
+func (_e *MockRandomizer_Expecter) GetAvatar(nickname any) *MockRandomizer_GetAvatar_Call {
 	return &MockRandomizer_GetAvatar_Call{Call: _e.mock.On("GetAvatar", nickname)}
 }
 
@@ -111,7 +120,7 @@ type MockRandomizer_GetFibberIndex_Call struct {
 
 // GetFibberIndex is a helper method to define mock.On call
 //   - playersLen int
-func (_e *MockRandomizer_Expecter) GetFibberIndex(playersLen interface{}) *MockRandomizer_GetFibberIndex_Call {
+func (_e *MockRandomizer_Expecter) GetFibberIndex(playersLen any) *MockRandomizer_GetFibberIndex_Call {
 	return &MockRandomizer_GetFibberIndex_Call{Call: _e.mock.On("GetFibberIndex", playersLen)}
 }
 

@@ -20,10 +20,19 @@ func NewMockLobbyServicer(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockLobbyServicer {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockLobbyServicer{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -76,7 +85,7 @@ type MockLobbyServicer_Create_Call struct {
 //   - ctx context.Context
 //   - gameName string
 //   - player service.NewHostPlayer
-func (_e *MockLobbyServicer_Expecter) Create(ctx interface{}, gameName interface{}, player interface{}) *MockLobbyServicer_Create_Call {
+func (_e *MockLobbyServicer_Expecter) Create(ctx any, gameName any, player any) *MockLobbyServicer_Create_Call {
 	return &MockLobbyServicer_Create_Call{Call: _e.mock.On("Create", ctx, gameName, player)}
 }
 
@@ -147,7 +156,7 @@ type MockLobbyServicer_GetLobby_Call struct {
 // GetLobby is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyServicer_Expecter) GetLobby(ctx interface{}, playerID interface{}) *MockLobbyServicer_GetLobby_Call {
+func (_e *MockLobbyServicer_Expecter) GetLobby(ctx any, playerID any) *MockLobbyServicer_GetLobby_Call {
 	return &MockLobbyServicer_GetLobby_Call{Call: _e.mock.On("GetLobby", ctx, playerID)}
 }
 
@@ -213,7 +222,7 @@ type MockLobbyServicer_GetRoomState_Call struct {
 // GetRoomState is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyServicer_Expecter) GetRoomState(ctx interface{}, playerID interface{}) *MockLobbyServicer_GetRoomState_Call {
+func (_e *MockLobbyServicer_Expecter) GetRoomState(ctx any, playerID any) *MockLobbyServicer_GetRoomState_Call {
 	return &MockLobbyServicer_GetRoomState_Call{Call: _e.mock.On("GetRoomState", ctx, playerID)}
 }
 
@@ -270,7 +279,7 @@ type MockLobbyServicer_HandlePlayerDisconnect_Call struct {
 // HandlePlayerDisconnect is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyServicer_Expecter) HandlePlayerDisconnect(ctx interface{}, playerID interface{}) *MockLobbyServicer_HandlePlayerDisconnect_Call {
+func (_e *MockLobbyServicer_Expecter) HandlePlayerDisconnect(ctx any, playerID any) *MockLobbyServicer_HandlePlayerDisconnect_Call {
 	return &MockLobbyServicer_HandlePlayerDisconnect_Call{Call: _e.mock.On("HandlePlayerDisconnect", ctx, playerID)}
 }
 
@@ -338,7 +347,7 @@ type MockLobbyServicer_Join_Call struct {
 //   - roomCode string
 //   - playerID uuid.UUID
 //   - playerNickname string
-func (_e *MockLobbyServicer_Expecter) Join(ctx interface{}, roomCode interface{}, playerID interface{}, playerNickname interface{}) *MockLobbyServicer_Join_Call {
+func (_e *MockLobbyServicer_Expecter) Join(ctx any, roomCode any, playerID any, playerNickname any) *MockLobbyServicer_Join_Call {
 	return &MockLobbyServicer_Join_Call{Call: _e.mock.On("Join", ctx, roomCode, playerID, playerNickname)}
 }
 
@@ -424,7 +433,7 @@ type MockLobbyServicer_KickPlayer_Call struct {
 //   - roomCode string
 //   - playerID uuid.UUID
 //   - playerNicknameToKick string
-func (_e *MockLobbyServicer_Expecter) KickPlayer(ctx interface{}, roomCode interface{}, playerID interface{}, playerNicknameToKick interface{}) *MockLobbyServicer_KickPlayer_Call {
+func (_e *MockLobbyServicer_Expecter) KickPlayer(ctx any, roomCode any, playerID any, playerNicknameToKick any) *MockLobbyServicer_KickPlayer_Call {
 	return &MockLobbyServicer_KickPlayer_Call{Call: _e.mock.On("KickPlayer", ctx, roomCode, playerID, playerNicknameToKick)}
 }
 
@@ -502,7 +511,7 @@ type MockLobbyServicer_Start_Call struct {
 //   - roomCode string
 //   - playerID uuid.UUID
 //   - deadline time.Time
-func (_e *MockLobbyServicer_Expecter) Start(ctx interface{}, roomCode interface{}, playerID interface{}, deadline interface{}) *MockLobbyServicer_Start_Call {
+func (_e *MockLobbyServicer_Expecter) Start(ctx any, roomCode any, playerID any, deadline any) *MockLobbyServicer_Start_Call {
 	return &MockLobbyServicer_Start_Call{Call: _e.mock.On("Start", ctx, roomCode, playerID, deadline)}
 }
 

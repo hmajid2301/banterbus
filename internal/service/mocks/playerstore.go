@@ -18,10 +18,19 @@ func NewMockPlayerStore(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockPlayerStore {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockPlayerStore{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -73,7 +82,7 @@ type MockPlayerStore_GenerateNewAvatarWithPlayers_Call struct {
 // GenerateNewAvatarWithPlayers is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GenerateNewAvatarArgs
-func (_e *MockPlayerStore_Expecter) GenerateNewAvatarWithPlayers(ctx interface{}, arg interface{}) *MockPlayerStore_GenerateNewAvatarWithPlayers_Call {
+func (_e *MockPlayerStore_Expecter) GenerateNewAvatarWithPlayers(ctx any, arg any) *MockPlayerStore_GenerateNewAvatarWithPlayers_Call {
 	return &MockPlayerStore_GenerateNewAvatarWithPlayers_Call{Call: _e.mock.On("GenerateNewAvatarWithPlayers", ctx, arg)}
 }
 
@@ -139,7 +148,7 @@ type MockPlayerStore_GetPlayerByID_Call struct {
 // GetPlayerByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockPlayerStore_Expecter) GetPlayerByID(ctx interface{}, id interface{}) *MockPlayerStore_GetPlayerByID_Call {
+func (_e *MockPlayerStore_Expecter) GetPlayerByID(ctx any, id any) *MockPlayerStore_GetPlayerByID_Call {
 	return &MockPlayerStore_GetPlayerByID_Call{Call: _e.mock.On("GetPlayerByID", ctx, id)}
 }
 
@@ -207,7 +216,7 @@ type MockPlayerStore_GetPlayersByIDs_Call struct {
 // GetPlayersByIDs is a helper method to define mock.On call
 //   - ctx context.Context
 //   - ids []uuid.UUID
-func (_e *MockPlayerStore_Expecter) GetPlayersByIDs(ctx interface{}, ids interface{}) *MockPlayerStore_GetPlayersByIDs_Call {
+func (_e *MockPlayerStore_Expecter) GetPlayersByIDs(ctx any, ids any) *MockPlayerStore_GetPlayersByIDs_Call {
 	return &MockPlayerStore_GetPlayersByIDs_Call{Call: _e.mock.On("GetPlayersByIDs", ctx, ids)}
 }
 
@@ -273,7 +282,7 @@ type MockPlayerStore_TogglePlayerReadyWithPlayers_Call struct {
 // TogglePlayerReadyWithPlayers is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.TogglePlayerIsReadyArgs
-func (_e *MockPlayerStore_Expecter) TogglePlayerReadyWithPlayers(ctx interface{}, arg interface{}) *MockPlayerStore_TogglePlayerReadyWithPlayers_Call {
+func (_e *MockPlayerStore_Expecter) TogglePlayerReadyWithPlayers(ctx any, arg any) *MockPlayerStore_TogglePlayerReadyWithPlayers_Call {
 	return &MockPlayerStore_TogglePlayerReadyWithPlayers_Call{Call: _e.mock.On("TogglePlayerReadyWithPlayers", ctx, arg)}
 }
 
@@ -339,7 +348,7 @@ type MockPlayerStore_UpdateLocale_Call struct {
 // UpdateLocale is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateLocaleParams
-func (_e *MockPlayerStore_Expecter) UpdateLocale(ctx interface{}, arg interface{}) *MockPlayerStore_UpdateLocale_Call {
+func (_e *MockPlayerStore_Expecter) UpdateLocale(ctx any, arg any) *MockPlayerStore_UpdateLocale_Call {
 	return &MockPlayerStore_UpdateLocale_Call{Call: _e.mock.On("UpdateLocale", ctx, arg)}
 }
 
@@ -405,7 +414,7 @@ type MockPlayerStore_UpdateNicknameWithPlayers_Call struct {
 // UpdateNicknameWithPlayers is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateNicknameArgs
-func (_e *MockPlayerStore_Expecter) UpdateNicknameWithPlayers(ctx interface{}, arg interface{}) *MockPlayerStore_UpdateNicknameWithPlayers_Call {
+func (_e *MockPlayerStore_Expecter) UpdateNicknameWithPlayers(ctx any, arg any) *MockPlayerStore_UpdateNicknameWithPlayers_Call {
 	return &MockPlayerStore_UpdateNicknameWithPlayers_Call{Call: _e.mock.On("UpdateNicknameWithPlayers", ctx, arg)}
 }
 

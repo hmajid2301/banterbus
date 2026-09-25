@@ -16,10 +16,19 @@ func NewMockState(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockState {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockState{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -61,7 +70,7 @@ type MockState_Start_Call struct {
 
 // Start is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockState_Expecter) Start(ctx interface{}) *MockState_Start_Call {
+func (_e *MockState_Expecter) Start(ctx any) *MockState_Start_Call {
 	return &MockState_Start_Call{Call: _e.mock.On("Start", ctx)}
 }
 

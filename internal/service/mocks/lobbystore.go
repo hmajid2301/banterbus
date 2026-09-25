@@ -18,10 +18,19 @@ func NewMockLobbyStore(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockLobbyStore {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockLobbyStore{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -64,7 +73,7 @@ type MockLobbyStore_CreateRoom_Call struct {
 // CreateRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.CreateRoomArgs
-func (_e *MockLobbyStore_Expecter) CreateRoom(ctx interface{}, arg interface{}) *MockLobbyStore_CreateRoom_Call {
+func (_e *MockLobbyStore_Expecter) CreateRoom(ctx any, arg any) *MockLobbyStore_CreateRoom_Call {
 	return &MockLobbyStore_CreateRoom_Call{Call: _e.mock.On("CreateRoom", ctx, arg)}
 }
 
@@ -132,7 +141,7 @@ type MockLobbyStore_GetAllPlayersInRoom_Call struct {
 // GetAllPlayersInRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyStore_Expecter) GetAllPlayersInRoom(ctx interface{}, playerID interface{}) *MockLobbyStore_GetAllPlayersInRoom_Call {
+func (_e *MockLobbyStore_Expecter) GetAllPlayersInRoom(ctx any, playerID any) *MockLobbyStore_GetAllPlayersInRoom_Call {
 	return &MockLobbyStore_GetAllPlayersInRoom_Call{Call: _e.mock.On("GetAllPlayersInRoom", ctx, playerID)}
 }
 
@@ -200,7 +209,7 @@ type MockLobbyStore_GetRandomQuestionByRound_Call struct {
 // GetRandomQuestionByRound is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetRandomQuestionByRoundParams
-func (_e *MockLobbyStore_Expecter) GetRandomQuestionByRound(ctx interface{}, arg interface{}) *MockLobbyStore_GetRandomQuestionByRound_Call {
+func (_e *MockLobbyStore_Expecter) GetRandomQuestionByRound(ctx any, arg any) *MockLobbyStore_GetRandomQuestionByRound_Call {
 	return &MockLobbyStore_GetRandomQuestionByRound_Call{Call: _e.mock.On("GetRandomQuestionByRound", ctx, arg)}
 }
 
@@ -268,7 +277,7 @@ type MockLobbyStore_GetRandomQuestionInGroup_Call struct {
 // GetRandomQuestionInGroup is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetRandomQuestionInGroupParams
-func (_e *MockLobbyStore_Expecter) GetRandomQuestionInGroup(ctx interface{}, arg interface{}) *MockLobbyStore_GetRandomQuestionInGroup_Call {
+func (_e *MockLobbyStore_Expecter) GetRandomQuestionInGroup(ctx any, arg any) *MockLobbyStore_GetRandomQuestionInGroup_Call {
 	return &MockLobbyStore_GetRandomQuestionInGroup_Call{Call: _e.mock.On("GetRandomQuestionInGroup", ctx, arg)}
 }
 
@@ -334,7 +343,7 @@ type MockLobbyStore_GetRoomByCode_Call struct {
 // GetRoomByCode is a helper method to define mock.On call
 //   - ctx context.Context
 //   - roomCode string
-func (_e *MockLobbyStore_Expecter) GetRoomByCode(ctx interface{}, roomCode interface{}) *MockLobbyStore_GetRoomByCode_Call {
+func (_e *MockLobbyStore_Expecter) GetRoomByCode(ctx any, roomCode any) *MockLobbyStore_GetRoomByCode_Call {
 	return &MockLobbyStore_GetRoomByCode_Call{Call: _e.mock.On("GetRoomByCode", ctx, roomCode)}
 }
 
@@ -400,7 +409,7 @@ type MockLobbyStore_GetRoomByPlayerID_Call struct {
 // GetRoomByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyStore_Expecter) GetRoomByPlayerID(ctx interface{}, playerID interface{}) *MockLobbyStore_GetRoomByPlayerID_Call {
+func (_e *MockLobbyStore_Expecter) GetRoomByPlayerID(ctx any, playerID any) *MockLobbyStore_GetRoomByPlayerID_Call {
 	return &MockLobbyStore_GetRoomByPlayerID_Call{Call: _e.mock.On("GetRoomByPlayerID", ctx, playerID)}
 }
 
@@ -466,7 +475,7 @@ type MockLobbyStore_JoinRoom_Call struct {
 // JoinRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.JoinRoomArgs
-func (_e *MockLobbyStore_Expecter) JoinRoom(ctx interface{}, arg interface{}) *MockLobbyStore_JoinRoom_Call {
+func (_e *MockLobbyStore_Expecter) JoinRoom(ctx any, arg any) *MockLobbyStore_JoinRoom_Call {
 	return &MockLobbyStore_JoinRoom_Call{Call: _e.mock.On("JoinRoom", ctx, arg)}
 }
 
@@ -532,7 +541,7 @@ type MockLobbyStore_ReassignHostPlayer_Call struct {
 // ReassignHostPlayer is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.ReassignHostPlayerParams
-func (_e *MockLobbyStore_Expecter) ReassignHostPlayer(ctx interface{}, arg interface{}) *MockLobbyStore_ReassignHostPlayer_Call {
+func (_e *MockLobbyStore_Expecter) ReassignHostPlayer(ctx any, arg any) *MockLobbyStore_ReassignHostPlayer_Call {
 	return &MockLobbyStore_ReassignHostPlayer_Call{Call: _e.mock.On("ReassignHostPlayer", ctx, arg)}
 }
 
@@ -598,7 +607,7 @@ type MockLobbyStore_RemovePlayerFromRoom_Call struct {
 // RemovePlayerFromRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockLobbyStore_Expecter) RemovePlayerFromRoom(ctx interface{}, playerID interface{}) *MockLobbyStore_RemovePlayerFromRoom_Call {
+func (_e *MockLobbyStore_Expecter) RemovePlayerFromRoom(ctx any, playerID any) *MockLobbyStore_RemovePlayerFromRoom_Call {
 	return &MockLobbyStore_RemovePlayerFromRoom_Call{Call: _e.mock.On("RemovePlayerFromRoom", ctx, playerID)}
 }
 
@@ -655,7 +664,7 @@ type MockLobbyStore_StartGame_Call struct {
 // StartGame is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.StartGameArgs
-func (_e *MockLobbyStore_Expecter) StartGame(ctx interface{}, arg interface{}) *MockLobbyStore_StartGame_Call {
+func (_e *MockLobbyStore_Expecter) StartGame(ctx any, arg any) *MockLobbyStore_StartGame_Call {
 	return &MockLobbyStore_StartGame_Call{Call: _e.mock.On("StartGame", ctx, arg)}
 }
 

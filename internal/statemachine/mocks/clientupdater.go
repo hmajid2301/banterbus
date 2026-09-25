@@ -17,10 +17,19 @@ func NewMockClientUpdater(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockClientUpdater {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockClientUpdater{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -64,7 +73,7 @@ type MockClientUpdater_UpdateClientsAboutQuestion_Call struct {
 //   - ctx context.Context
 //   - questionState service.QuestionState
 //   - showModal bool
-func (_e *MockClientUpdater_Expecter) UpdateClientsAboutQuestion(ctx interface{}, questionState interface{}, showModal interface{}) *MockClientUpdater_UpdateClientsAboutQuestion_Call {
+func (_e *MockClientUpdater_Expecter) UpdateClientsAboutQuestion(ctx any, questionState any, showModal any) *MockClientUpdater_UpdateClientsAboutQuestion_Call {
 	return &MockClientUpdater_UpdateClientsAboutQuestion_Call{Call: _e.mock.On("UpdateClientsAboutQuestion", ctx, questionState, showModal)}
 }
 
@@ -126,7 +135,7 @@ type MockClientUpdater_UpdateClientsAboutReveal_Call struct {
 // UpdateClientsAboutReveal is a helper method to define mock.On call
 //   - ctx context.Context
 //   - revealState service.RevealRoleState
-func (_e *MockClientUpdater_Expecter) UpdateClientsAboutReveal(ctx interface{}, revealState interface{}) *MockClientUpdater_UpdateClientsAboutReveal_Call {
+func (_e *MockClientUpdater_Expecter) UpdateClientsAboutReveal(ctx any, revealState any) *MockClientUpdater_UpdateClientsAboutReveal_Call {
 	return &MockClientUpdater_UpdateClientsAboutReveal_Call{Call: _e.mock.On("UpdateClientsAboutReveal", ctx, revealState)}
 }
 
@@ -183,7 +192,7 @@ type MockClientUpdater_UpdateClientsAboutScore_Call struct {
 // UpdateClientsAboutScore is a helper method to define mock.On call
 //   - ctx context.Context
 //   - scoringState service.ScoreState
-func (_e *MockClientUpdater_Expecter) UpdateClientsAboutScore(ctx interface{}, scoringState interface{}) *MockClientUpdater_UpdateClientsAboutScore_Call {
+func (_e *MockClientUpdater_Expecter) UpdateClientsAboutScore(ctx any, scoringState any) *MockClientUpdater_UpdateClientsAboutScore_Call {
 	return &MockClientUpdater_UpdateClientsAboutScore_Call{Call: _e.mock.On("UpdateClientsAboutScore", ctx, scoringState)}
 }
 
@@ -240,7 +249,7 @@ type MockClientUpdater_UpdateClientsAboutVoting_Call struct {
 // UpdateClientsAboutVoting is a helper method to define mock.On call
 //   - ctx context.Context
 //   - votingState service.VotingState
-func (_e *MockClientUpdater_Expecter) UpdateClientsAboutVoting(ctx interface{}, votingState interface{}) *MockClientUpdater_UpdateClientsAboutVoting_Call {
+func (_e *MockClientUpdater_Expecter) UpdateClientsAboutVoting(ctx any, votingState any) *MockClientUpdater_UpdateClientsAboutVoting_Call {
 	return &MockClientUpdater_UpdateClientsAboutVoting_Call{Call: _e.mock.On("UpdateClientsAboutVoting", ctx, votingState)}
 }
 
@@ -297,7 +306,7 @@ type MockClientUpdater_UpdateClientsAboutWinner_Call struct {
 // UpdateClientsAboutWinner is a helper method to define mock.On call
 //   - ctx context.Context
 //   - winnerState service.WinnerState
-func (_e *MockClientUpdater_Expecter) UpdateClientsAboutWinner(ctx interface{}, winnerState interface{}) *MockClientUpdater_UpdateClientsAboutWinner_Call {
+func (_e *MockClientUpdater_Expecter) UpdateClientsAboutWinner(ctx any, winnerState any) *MockClientUpdater_UpdateClientsAboutWinner_Call {
 	return &MockClientUpdater_UpdateClientsAboutWinner_Call{Call: _e.mock.On("UpdateClientsAboutWinner", ctx, winnerState)}
 }
 

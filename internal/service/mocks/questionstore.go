@@ -18,10 +18,19 @@ func NewMockQuestionStore(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockQuestionStore {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockQuestionStore{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -73,7 +82,7 @@ type MockQuestionStore_AddGroup_Call struct {
 // AddGroup is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.AddGroupParams
-func (_e *MockQuestionStore_Expecter) AddGroup(ctx interface{}, arg interface{}) *MockQuestionStore_AddGroup_Call {
+func (_e *MockQuestionStore_Expecter) AddGroup(ctx any, arg any) *MockQuestionStore_AddGroup_Call {
 	return &MockQuestionStore_AddGroup_Call{Call: _e.mock.On("AddGroup", ctx, arg)}
 }
 
@@ -139,7 +148,7 @@ type MockQuestionStore_AddQuestionTranslation_Call struct {
 // AddQuestionTranslation is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.AddQuestionTranslationParams
-func (_e *MockQuestionStore_Expecter) AddQuestionTranslation(ctx interface{}, arg interface{}) *MockQuestionStore_AddQuestionTranslation_Call {
+func (_e *MockQuestionStore_Expecter) AddQuestionTranslation(ctx any, arg any) *MockQuestionStore_AddQuestionTranslation_Call {
 	return &MockQuestionStore_AddQuestionTranslation_Call{Call: _e.mock.On("AddQuestionTranslation", ctx, arg)}
 }
 
@@ -207,7 +216,7 @@ type MockQuestionStore_CreateQuestionWithTranslation_Call struct {
 // CreateQuestionWithTranslation is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.CreateQuestionArgs
-func (_e *MockQuestionStore_Expecter) CreateQuestionWithTranslation(ctx interface{}, arg interface{}) *MockQuestionStore_CreateQuestionWithTranslation_Call {
+func (_e *MockQuestionStore_Expecter) CreateQuestionWithTranslation(ctx any, arg any) *MockQuestionStore_CreateQuestionWithTranslation_Call {
 	return &MockQuestionStore_CreateQuestionWithTranslation_Call{Call: _e.mock.On("CreateQuestionWithTranslation", ctx, arg)}
 }
 
@@ -273,7 +282,7 @@ type MockQuestionStore_DisableQuestion_Call struct {
 // DisableQuestion is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockQuestionStore_Expecter) DisableQuestion(ctx interface{}, id interface{}) *MockQuestionStore_DisableQuestion_Call {
+func (_e *MockQuestionStore_Expecter) DisableQuestion(ctx any, id any) *MockQuestionStore_DisableQuestion_Call {
 	return &MockQuestionStore_DisableQuestion_Call{Call: _e.mock.On("DisableQuestion", ctx, id)}
 }
 
@@ -339,7 +348,7 @@ type MockQuestionStore_EnableQuestion_Call struct {
 // EnableQuestion is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockQuestionStore_Expecter) EnableQuestion(ctx interface{}, id interface{}) *MockQuestionStore_EnableQuestion_Call {
+func (_e *MockQuestionStore_Expecter) EnableQuestion(ctx any, id any) *MockQuestionStore_EnableQuestion_Call {
 	return &MockQuestionStore_EnableQuestion_Call{Call: _e.mock.On("EnableQuestion", ctx, id)}
 }
 
@@ -406,7 +415,7 @@ type MockQuestionStore_GetGroups_Call struct {
 
 // GetGroups is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockQuestionStore_Expecter) GetGroups(ctx interface{}) *MockQuestionStore_GetGroups_Call {
+func (_e *MockQuestionStore_Expecter) GetGroups(ctx any) *MockQuestionStore_GetGroups_Call {
 	return &MockQuestionStore_GetGroups_Call{Call: _e.mock.On("GetGroups", ctx)}
 }
 
@@ -469,7 +478,7 @@ type MockQuestionStore_GetQuestions_Call struct {
 // GetQuestions is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetQuestionsParams
-func (_e *MockQuestionStore_Expecter) GetQuestions(ctx interface{}, arg interface{}) *MockQuestionStore_GetQuestions_Call {
+func (_e *MockQuestionStore_Expecter) GetQuestions(ctx any, arg any) *MockQuestionStore_GetQuestions_Call {
 	return &MockQuestionStore_GetQuestions_Call{Call: _e.mock.On("GetQuestions", ctx, arg)}
 }
 

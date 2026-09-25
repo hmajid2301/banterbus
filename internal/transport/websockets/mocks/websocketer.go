@@ -18,10 +18,19 @@ func NewMockWebsocketer(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockWebsocketer {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockWebsocketer{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -63,7 +72,7 @@ type MockWebsocketer_Close_Call struct {
 
 // Close is a helper method to define mock.On call
 //   - id uuid.UUID
-func (_e *MockWebsocketer_Expecter) Close(id interface{}) *MockWebsocketer_Close_Call {
+func (_e *MockWebsocketer_Expecter) Close(id any) *MockWebsocketer_Close_Call {
 	return &MockWebsocketer_Close_Call{Call: _e.mock.On("Close", id)}
 }
 
@@ -116,7 +125,7 @@ type MockWebsocketer_Publish_Call struct {
 //   - ctx context.Context
 //   - id uuid.UUID
 //   - msg []byte
-func (_e *MockWebsocketer_Expecter) Publish(ctx interface{}, id interface{}, msg interface{}) *MockWebsocketer_Publish_Call {
+func (_e *MockWebsocketer_Expecter) Publish(ctx any, id any, msg any) *MockWebsocketer_Publish_Call {
 	return &MockWebsocketer_Publish_Call{Call: _e.mock.On("Publish", ctx, id, msg)}
 }
 
@@ -180,7 +189,7 @@ type MockWebsocketer_Subscribe_Call struct {
 // Subscribe is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockWebsocketer_Expecter) Subscribe(ctx interface{}, id interface{}) *MockWebsocketer_Subscribe_Call {
+func (_e *MockWebsocketer_Expecter) Subscribe(ctx any, id any) *MockWebsocketer_Subscribe_Call {
 	return &MockWebsocketer_Subscribe_Call{Call: _e.mock.On("Subscribe", ctx, id)}
 }
 

@@ -18,10 +18,19 @@ func NewMockStateTransitioner(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockStateTransitioner {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockStateTransitioner{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -54,7 +63,7 @@ type MockStateTransitioner_StartStateMachine_Call struct {
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
 //   - state statemachine.State
-func (_e *MockStateTransitioner_Expecter) StartStateMachine(ctx interface{}, gameStateID interface{}, state interface{}) *MockStateTransitioner_StartStateMachine_Call {
+func (_e *MockStateTransitioner_Expecter) StartStateMachine(ctx any, gameStateID any, state any) *MockStateTransitioner_StartStateMachine_Call {
 	return &MockStateTransitioner_StartStateMachine_Call{Call: _e.mock.On("StartStateMachine", ctx, gameStateID, state)}
 }
 

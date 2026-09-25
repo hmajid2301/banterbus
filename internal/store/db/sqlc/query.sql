@@ -25,7 +25,7 @@ WHERE id = $1;
 
 -- name: GetPlayersByIDs :many
 SELECT * FROM players
-WHERE id = ANY($1::uuid []);
+WHERE id = ANY($1::uuid[]);
 
 -- name: UpdateNickname :one
 UPDATE players SET nickname = $1

@@ -17,10 +17,19 @@ func NewMockMessagePublisher(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockMessagePublisher {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockMessagePublisher{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -64,7 +73,7 @@ type MockMessagePublisher_Publish_Call struct {
 //   - ctx context.Context
 //   - playerID uuid.UUID
 //   - message []byte
-func (_e *MockMessagePublisher_Expecter) Publish(ctx interface{}, playerID interface{}, message interface{}) *MockMessagePublisher_Publish_Call {
+func (_e *MockMessagePublisher_Expecter) Publish(ctx any, playerID any, message any) *MockMessagePublisher_Publish_Call {
 	return &MockMessagePublisher_Publish_Call{Call: _e.mock.On("Publish", ctx, playerID, message)}
 }
 
