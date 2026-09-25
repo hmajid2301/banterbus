@@ -41,7 +41,6 @@ tasks:
       - sqlfluff format internal/store/db/sqlc/ --dialect postgres --disable-progress-bar
       - templ fmt internal/views
       - rustywind internal/views/ --write
-      - tofu fmt -recursive
 
   tests:
     desc: Runs all the tests.
@@ -215,16 +214,8 @@ tasks:
     env:
       LOCAL_IMAGE: banterbus
       FLAKE_TARGET: container
-      IMMUTABLE: "true"
     cmds:
       - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-      - |
-        if [ "$IMMUTABLE" = "true" ]; then
-          if docker pull $IMAGE; then
-            echo "Image with tag $IMAGE_TAG already exists. Failing the pipeline."
-            exit 1
-          fi
-        fi
       - task: docker:build
       - docker image tag $LOCAL_IMAGE:latest $IMAGE
       - docker push $IMAGE
@@ -235,67 +226,3 @@ tasks:
       - nix build .#container-ci && docker load < result
       - docker tag banterbus-dev:latest local-registry.gitlab.com/hmajid2301/banterbus/ci:v0.1.12
       - job=$(gitlab-ci-local --list-all | tail -n +4 | awk '{print $1}' | gum filter --placeholder "Select job") && gitlab-ci-local "$job"
-
-  tf:init:
-    desc: Initialize OpenTofu with backend configuration  
-    dir: infra/tf
-    vars:
-      STATE_NAME: '{{.STATE_NAME | default "default"}}'
-      GITLAB_USERNAME: '{{.GITLAB_USERNAME | default "hmajid2301"}}'
-    env:
-      TF_HTTP_USERNAME: '{{.TF_HTTP_USERNAME | default "gitlab-ci-token"}}'
-      TF_HTTP_PASSWORD: '{{.TF_HTTP_PASSWORD | default "$GITLAB_ACCESS_TOKEN"}}'
-    cmds:
-      - |
-        tofu init \
-          -backend-config="address=https://gitlab.com/api/v4/projects/59925362/terraform/state/{{.STATE_NAME}}" \
-          -backend-config="lock_address=https://gitlab.com/api/v4/projects/59925362/terraform/state/{{.STATE_NAME}}/lock" \
-          -backend-config="unlock_address=https://gitlab.com/api/v4/projects/59925362/terraform/state/{{.STATE_NAME}}/lock" \
-          -backend-config="username={{.TF_HTTP_USERNAME | default "gitlab-ci-token"}}" \
-          -backend-config="password=$TF_HTTP_PASSWORD" \
-          -backend-config="lock_method=POST" \
-          -backend-config="unlock_method=DELETE" \
-          -backend-config="retry_wait_min=5" \
-          -reconfigure
-
-  tf:plan:
-    desc: Plan OpenTofu changes
-    dir: infra/tf
-    deps: [tf:init]
-    env:
-      TF_HTTP_USERNAME: '{{.TF_HTTP_USERNAME | default "gitlab-ci-token"}}'
-      TF_HTTP_PASSWORD: '{{.TF_HTTP_PASSWORD | default "$GITLAB_ACCESS_TOKEN"}}'
-    cmds:
-      - tofu plan ${TF_PLAN_ARGS} -out="plan-default.cache"
-      - tofu show -no-color "plan-default.cache" > "plan-default.txt"
-      - |
-        if command -v jq >/dev/null 2>&1; then
-          tofu show -json "plan-default.cache" | jq -r '([.resource_changes[]?.change.actions?]|flatten)|{"create":(map(select(.=="create"))|length),"update":(map(select(.=="update"))|length),"delete":(map(select(.=="delete"))|length)}' > "plan-default.json"
-        else
-          echo "jq not available, skipping JSON report generation"
-        fi
-
-  tf:apply:
-    desc: Apply OpenTofu changes
-    dir: infra/tf
-    env:
-      TF_HTTP_USERNAME: '{{.TF_HTTP_USERNAME | default "gitlab-ci-token"}}'
-      TF_HTTP_PASSWORD: '{{.TF_HTTP_PASSWORD | default "$GITLAB_ACCESS_TOKEN"}}'
-    cmds:
-      - task: tf:init
-      - |
-        if [ -f "plan-default.cache" ]; then
-          echo "Applying with cached plan file: plan-default.cache"
-          tofu apply -auto-approve "plan-default.cache"
-        else
-          echo "No plan cache found, running apply without plan file"
-          tofu apply -auto-approve
-        fi
-
-  tf:validate:
-    desc: Validate OpenTofu configuration
-    dir: infra/tf
-    cmds:
-      - tofu fmt -check -recursive
-      - tofu init -backend=false
-      - tofu validate

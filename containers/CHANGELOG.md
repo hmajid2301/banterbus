@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.17] 2026-09-21
+
+### Fixed
+
+- Point playwright-go at the nix driver's `cli.js` (`PLAYWRIGHT_CLI_PATH`), which the
+  driver keeps at the package root, so end-to-end tests can start Playwright.
+
+### Removed
+
+- Tailscale, Attic and OpenTofu from CI: jobs use the public substituters only.
+
+## [0.1.16] 2026-09-21
+
+### Changed
+
+- Update Go to 1.26, playwright to 1.62.1 and all nix dependencies.
+
 ## [0.1.15] 2025-10-25
 
 ### Changed
