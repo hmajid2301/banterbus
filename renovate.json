@@ -1,50 +1,24 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": [
-        "config:base",
         "config:recommended"
     ],
-    "packageRules": [
-        {
-            "groupName": "all non-major dependencies",
-            "groupSlug": "all-minor-patch",
-            "matchPackageNames": [
-                "*"
-            ],
-            "matchUpdateTypes": [
-                "minor",
-                "patch"
-            ],
-            "automerge": true
-        },
-        {
-            "groupName": "docker images",
-            "matchManagers": ["docker-compose"],
-            "matchUpdateTypes": ["minor", "patch"],
-            "automerge": true
-        }
+    "dependencyDashboard": true,
+    "dependencyDashboardTitle": "Renovate Dashboard",
+    "assignees": [
+        "hmajid2301"
     ],
-    "customManagers": [
-        {
-            "customType": "regex",
-            "fileMatch": ["\\.templ$"],
-            "matchStrings": [
-                "https://unpkg\\.com/htmx\\.org@(?<currentValue>[^\"\\s]+)"
-            ],
-            "depNameTemplate": "htmx.org",
-            "datasourceTemplate": "npm",
-            "packageNameTemplate": "htmx.org"
-        },
-        {
-            "customType": "regex",
-            "fileMatch": ["\\.templ$"],
-            "matchStrings": [
-                "https://cdn\\.jsdelivr\\.net/npm/alpinejs@(?<currentValue>[^/\"\\s]+)"
-            ],
-            "depNameTemplate": "alpinejs",
-            "datasourceTemplate": "npm",
-            "packageNameTemplate": "alpinejs"
-        }
+    "labels": [
+        "renovate"
+    ],
+    "configMigration": true,
+    "prHourlyLimit": 0,
+    "semanticCommits": "enabled",
+    "semanticCommitType": "chore",
+    "semanticCommitScope": "deps",
+    "timezone": "Europe/London",
+    "schedule": [
+        "before 5am on Monday"
     ],
     "nix": {
         "enabled": true
@@ -53,6 +27,92 @@
         "enabled": true
     },
     "lockFileMaintenance": {
-        "enabled": true
-    }
+        "enabled": true,
+        "schedule": [
+            "before 5am on Monday"
+        ]
+    },
+    "hostRules": [
+        {
+            "matchHost": "docker.io",
+            "concurrentRequestLimit": 2
+        }
+    ],
+    "postUpdateOptions": [
+        "gomodTidy"
+    ],
+    "postUpgradeTasks": {
+        "commands": [
+            "cd {{{rootDir}}} && nix run github:nix-community/gomod2nix -- --outdir ."
+        ],
+        "fileFilters": [
+            "gomod2nix.toml"
+        ],
+        "executionMode": "update"
+    },
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "Update unpkg CDN dependencies in .templ files",
+            "managerFilePatterns": [
+                "/\\.templ$/"
+            ],
+            "matchStrings": [
+                "https://unpkg\\.com/(?<depName>[^@]+)@(?<currentValue>[^/\"\\s]+)/"
+            ],
+            "datasourceTemplate": "npm"
+        },
+        {
+            "customType": "regex",
+            "description": "Update alpinejs CDN dependency in .templ files",
+            "managerFilePatterns": [
+                "/\\.templ$/"
+            ],
+            "matchStrings": [
+                "https://cdn\\.jsdelivr\\.net/npm/alpinejs@(?<currentValue>[^/\"\\s]+)"
+            ],
+            "depNameTemplate": "alpinejs",
+            "datasourceTemplate": "npm",
+            "packageNameTemplate": "alpinejs"
+        }
+    ],
+    "packageRules": [
+        {
+            "description": "Group Nix flake input updates",
+            "matchManagers": [
+                "nix"
+            ],
+            "groupName": "Nix flake inputs"
+        },
+        {
+            "description": "Group Docker Compose image updates",
+            "matchManagers": [
+                "docker-compose"
+            ],
+            "groupName": "Docker Compose images"
+        },
+        {
+            "description": "Group CDN/frontend library updates",
+            "matchManagers": [
+                "custom.regex"
+            ],
+            "groupName": "CDN libraries"
+        },
+        {
+            "description": "Automerge minor and patch updates",
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "automerge": true,
+            "platformAutomerge": true
+        },
+        {
+            "description": "Require approval for major updates",
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "dependencyDashboardApproval": true
+        }
+    ]
 }
