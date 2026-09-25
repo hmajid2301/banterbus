@@ -9,9 +9,9 @@ type CircularTimerProps struct {
 
 templ CircularTimer(props CircularTimerProps) {
 	{{
-	if props.Size == "" {
-		props.Size = "w-16 h-16"
-	}
+		if props.Size == "" {
+			props.Size = "w-16 h-16"
+		}
 	}}
 	<div
 		x-data={ getTimerData(props.InitialSeconds) }
@@ -19,7 +19,7 @@ templ CircularTimer(props CircularTimerProps) {
 		class={ "relative", props.Size }
 	>
 		<!-- Background circle -->
-		<svg class="absolute inset-0 transform -rotate-90" viewBox="0 0 36 36">
+		<svg class="absolute inset-0 -rotate-90 transform" viewBox="0 0 36 36">
 			<path
 				class="stroke-surface2"
 				stroke-width="2"
@@ -41,8 +41,8 @@ templ CircularTimer(props CircularTimerProps) {
 			></path>
 		</svg>
 		<!-- Timer text -->
-		<div class="flex absolute inset-0 justify-center items-center">
-			<span x-text="timer" class="text-sm font-semibold text-white sm:text-base !text-white"></span>
+		<div class="absolute inset-0 flex items-center justify-center">
+			<span x-text="timer" class="text-sm font-semibold !text-white text-white sm:text-base"></span>
 		</div>
 	</div>
 }

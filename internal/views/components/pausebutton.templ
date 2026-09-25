@@ -35,7 +35,7 @@ templ PauseButton(props PauseButtonProps) {
 					}
 				</form>
 			}
-			<p class="mt-2 text-sm text-center text-text2">
+			<p class="text-text2 mt-2 text-center text-sm">
 				{ i18n.T(ctx, "pause.pause_time_remaining") }: { strconv.Itoa(int(props.PauseTimeRemainingMs / 1000)) }s
 			</p>
 		</div>

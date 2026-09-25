@@ -12,7 +12,7 @@ import (
 templ Reveal(state service.RevealRoleState) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-3xl">
-			<div class="flex flex-col justify-center items-center space-y-3 sm:space-y-4 md:space-y-6 text-text2">
+			<div class="text-text2 flex flex-col items-center justify-center space-y-3 sm:space-y-4 md:space-y-6">
 				<div class="text-base text-white sm:text-lg md:text-xl">{ strconv.Itoa(state.Round) } / 3</div>
 				<div class="text-center">
 					@components.CircularTimer(components.CircularTimerProps{
@@ -20,17 +20,17 @@ templ Reveal(state service.RevealRoleState) {
 						Size:           "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16",
 					})
 				</div>
-				<div class="flex flex-col items-center space-y-4 w-full">
+				<div class="flex w-full flex-col items-center space-y-4">
 					<div class="flex flex-col items-center space-y-3">
 						if state.VotedForPlayerNickname != "" {
 							<div class="text-center text-white">{ i18n.T(ctx, "reveal.voted_for") }</div>
 							<div class="font-semibold text-white">{ state.VotedForPlayerNickname }</div>
-							<div class="w-20 h-20 rounded-full border-2 border-white sm:w-24 sm:h-24 bg-overlay0">
-								<img src={ state.VotedForPlayerAvatar } alt="avatar" class="object-cover w-full h-full rounded-full"/>
+							<div class="bg-overlay0 h-20 w-20 rounded-full border-2 border-white sm:h-24 sm:w-24">
+								<img src={ state.VotedForPlayerAvatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
 							</div>
 							<div class="text-center text-white">{ i18n.T(ctx, "reveal.they_were") } { toRoleI18N(ctx, state.VotedForPlayerRole) }</div>
 						} else {
-							<div class="text-lg text-center text-white">
+							<div class="text-center text-lg text-white">
 								{ i18n.T(ctx, "reveal.you_failed") }
 							</div>
 						}
@@ -38,14 +38,14 @@ templ Reveal(state service.RevealRoleState) {
 				</div>
 				<div class="w-full max-w-md">
 					@components.ReactionDisplay()
-					<div class="p-3 mt-4 rounded-lg bg-surface0">
-						<p class="mb-2 text-sm text-center text-white">{ i18n.T(ctx, "reveal.react") }</p>
+					<div class="bg-surface0 mt-4 rounded-lg p-3">
+						<p class="mb-2 text-center text-sm text-white">{ i18n.T(ctx, "reveal.react") }</p>
 						<div class="grid grid-cols-6 gap-2">
 							for _, emoji := range []string{"😂", "😱", "🤯", "💀", "👏", "🔥", "😭", "🤔", "😏", "❤️", "👎", "🎉"} {
 								<form ws-send hx-vals={ fmt.Sprintf(`{"message_type": "send_reaction", "emoji": "%s"}`, emoji) }>
 									<button
 										type="submit"
-										class="p-2 w-full text-3xl rounded-lg transition-transform hover:scale-125 active:scale-95 hover:bg-surface1"
+										class="hover:bg-surface1 w-full rounded-lg p-2 text-3xl transition-transform hover:scale-125 active:scale-95"
 										aria-label={ fmt.Sprintf("React with %s", emoji) }
 										hx-indicator="none"
 									>

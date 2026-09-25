@@ -9,7 +9,7 @@ templ Toast() {
 	>
 		<template x-teleport="body">
 			<div
-				class="fixed right-4 bottom-4 space-y-3 w-full max-w-sm z-[999]"
+				class="fixed right-4 bottom-4 z-[999] w-full max-w-sm space-y-3"
 				@add-toast.window="add"
 			>
 				<template x-for="toast in toasts" :key="toast.id">
@@ -24,7 +24,7 @@ templ Toast() {
 						x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 						x-transition:leave-end="opacity-0 scale-95 translate-y-2"
 						role="alert"
-						class="flex relative gap-3 items-start p-4 rounded-lg border shadow-lg backdrop-blur-sm bg-surface0/95 border-surface1"
+						class="bg-surface0/95 border-surface1 relative flex items-start gap-3 rounded-lg border p-4 shadow-lg backdrop-blur-sm"
 						:class="{
 							'border-l-4 border-l-green': toast.type === 'success',
 							'border-l-4 border-l-blue': toast.type === 'info', 
@@ -33,42 +33,42 @@ templ Toast() {
 						}"
 					>
 						<!-- Icon -->
-						<div class="flex-shrink-0 mt-0.5 w-5 h-5">
+						<div class="mt-0.5 h-5 w-5 flex-shrink-0">
 							<template x-if="toast.type === 'success'">
-								<i class="text-lg hgi hgi-solid hgi-copy-01 text-green"></i>
+								<i class="hgi hgi-solid hgi-copy-01 text-green text-lg"></i>
 							</template>
 							<template x-if="toast.type === 'info'">
-								<i class="text-lg hgi hgi-solid hgi-information-circle text-blue"></i>
+								<i class="hgi hgi-solid hgi-information-circle text-blue text-lg"></i>
 							</template>
 							<template x-if="toast.type === 'warning'">
-								<i class="text-lg hgi hgi-solid hgi-alert-triangle text-yellow"></i>
+								<i class="hgi hgi-solid hgi-alert-triangle text-yellow text-lg"></i>
 							</template>
 							<template x-if="toast.type === 'failure'">
-								<i class="text-lg hgi hgi-solid hgi-cancel-circle text-red"></i>
+								<i class="hgi hgi-solid hgi-cancel-circle text-red text-lg"></i>
 							</template>
 						</div>
 						<!-- Message -->
-						<div class="flex-1 min-w-0">
-							<p class="text-sm font-medium leading-relaxed text-text" x-text="toast.message"></p>
+						<div class="min-w-0 flex-1">
+							<p class="text-text text-sm leading-relaxed font-medium" x-text="toast.message"></p>
 						</div>
 						<!-- Action Buttons -->
-						<div class="flex gap-1 ml-2">
+						<div class="ml-2 flex gap-1">
 							<!-- Copy Button -->
 							<button
 								@click="copyToClipboard(toast.message)"
-								class="flex-shrink-0 p-1 rounded-md transition-colors duration-150 focus:ring-2 focus:outline-none text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2"
+								class="text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none"
 								aria-label={ i18n.T(ctx, "common.copy_message") }
 								title={ i18n.T(ctx, "common.copy_to_clipboard") }
 							>
-								<i class="text-sm hgi hgi-solid hgi-copy-01"></i>
+								<i class="hgi hgi-solid hgi-copy-01 text-sm"></i>
 							</button>
 							<!-- Close Button -->
 							<button
 								@click="dismiss(toast.id)"
-								class="flex-shrink-0 p-1 rounded-md transition-colors duration-150 focus:ring-2 focus:outline-none text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2"
+								class="text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none"
 								aria-label={ i18n.T(ctx, "common.close_notification") }
 							>
-								<i class="text-sm hgi hgi-solid hgi-cancel-01"></i>
+								<i class="hgi hgi-solid hgi-cancel-01 text-sm"></i>
 							</button>
 						</div>
 					</div>

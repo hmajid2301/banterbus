@@ -14,9 +14,9 @@ templ Role(role string, showRole bool) {
 	>
 		<div class="flex items-center space-x-2">
 			if role == "fibber" {
-				<i class="text-red-500 hgi hgi-solid hgi-alien"></i>
+				<i class="hgi hgi-solid hgi-alien text-red-500"></i>
 			} else {
-				<i class="text-blue-500 hgi hgi-solid hgi-user"></i>
+				<i class="hgi hgi-solid hgi-user text-blue-500"></i>
 			}
 			<span class="text-sm font-medium">
 				{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }
@@ -26,24 +26,24 @@ templ Role(role string, showRole bool) {
 			<i class="hgi hgi-solid hgi-information-circle"></i>
 		</button>
 		<div
-			class="flex overflow-auto fixed inset-0 z-30 justify-center items-center bg-black bg-opacity-50"
+			class="bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black"
 			x-show="showModal"
 		>
 			<div
-				class="py-4 px-6 mx-auto max-w-3xl text-left rounded shadow-lg bg-surface0"
+				class="bg-surface0 mx-auto max-w-3xl rounded px-6 py-4 text-left shadow-lg"
 				@click.away="showModal = false"
 				x-transition:enter="motion-safe:ease-out duration-300"
 				x-transition:enter-start="opacity-0 scale-90"
 				x-transition:enter-end="opacity-100 scale-100"
 			>
-				<div class="flex justify-between items-center">
+				<div class="flex items-center justify-between">
 					<button type="button" aria-label="Close" class="z-50 cursor-pointer" @click="showModal = false">
 						<i class="hgi hgi-solid hgi-cancel-01"></i>
 					</button>
 				</div>
 				<div class="text-text2">
-					<div class="flex justify-between items-center">
-						<div class="text-2xl text-center">
+					<div class="flex items-center justify-between">
+						<div class="text-center text-2xl">
 							if role == "fibber" {
 								<i class="hgi hgi-solid hgi-alien"></i>
 							} else {

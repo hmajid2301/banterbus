@@ -10,7 +10,7 @@ import (
 templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore int) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-4xl">
-			<div class="flex flex-col justify-center items-center space-y-3 sm:space-y-4 text-text2">
+			<div class="text-text2 flex flex-col items-center justify-center space-y-3 sm:space-y-4">
 				<div class="text-base text-white sm:text-lg md:text-xl">{ strconv.Itoa(state.RoundNumber) } / 3</div>
 				<h2 class="text-lg text-white sm:text-xl md:text-2xl lg:text-3xl">{ i18n.T(ctx, "score.scoreboard") }</h2>
 				<div class="text-center">

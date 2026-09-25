@@ -10,7 +10,7 @@ templ Join(languages map[string]string, environment string, roomCode string) {
 	@layouts.Base(languages, environment) {
 		<div class="flex flex-col space-y-2">
 			<div class="mb-4 text-center">
-				<h2 class="mb-2 text-2xl font-semibold sm:text-3xl text-text">{ i18n.T(ctx, "join.join_game_room") }</h2>
+				<h2 class="text-text mb-2 text-2xl font-semibold sm:text-3xl">{ i18n.T(ctx, "join.join_game_room") }</h2>
 				<p class="text-text2">{ i18n.T(ctx, "join.join_description") }</p>
 			</div>
 			<div>
@@ -32,10 +32,10 @@ templ Join(languages map[string]string, environment string, roomCode string) {
 						},
 						templ.Attributes{"required": true},
 					)
-					<div class="flex flex-col mt-8 space-y-4 w-full sm:flex-row sm:mt-12 sm:space-y-0 sm:space-x-4">
+					<div class="mt-8 flex w-full flex-col space-y-4 sm:mt-12 sm:flex-row sm:space-y-0 sm:space-x-4">
 						<div class="w-full">
 							@components.Button(components.ButtonProps{BackgroundColor: "bg-green", TextColor: "text-black", Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{}) {
-								<i class="mr-2 hgi hgi-solid hgi-group"></i>
+								<i class="hgi hgi-solid hgi-group mr-2"></i>
 								<p>{ i18n.T(ctx, "home.join_button_label") }</p>
 							}
 						</div>

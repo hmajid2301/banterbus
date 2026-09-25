@@ -8,12 +8,12 @@ type ButtonProps struct {
 
 templ Button(button ButtonProps, attrs templ.Attributes) {
 	{{
-	if button.TextColor == "" {
-		button.TextColor = "text-text"
-	}
-	if button.BackgroundColor == "" {
-		button.BackgroundColor = "bg-surface2"
-	}
+		if button.TextColor == "" {
+			button.TextColor = "text-text"
+		}
+		if button.BackgroundColor == "" {
+			button.BackgroundColor = "bg-surface2"
+		}
 	}}
 	<button
 		aria-label={ button.Label }
