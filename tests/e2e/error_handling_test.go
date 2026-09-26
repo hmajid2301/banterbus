@@ -24,7 +24,7 @@ func TestE2EErrorHandling(t *testing.T) {
 		require.NoError(t, err)
 
 		errorAlert := player.Locator("[role='alert']").Filter(playwright.LocatorFilterOptions{
-			HasText: "Failed to join room",
+			HasText: "Room not found",
 		})
 		err = expect.Locator(errorAlert).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(8000),

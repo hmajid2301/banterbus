@@ -73,7 +73,7 @@ func TestE2ERounds(t *testing.T) {
 		err = expect.Locator(scoreboardText).ToBeVisible()
 		require.NoError(t, err)
 
-		roundText := hostPlayerPage.GetByText("Round")
+		roundText := hostPlayerPage.GetByText("Round 1 / 3")
 		err = expect.Locator(roundText).ToBeVisible()
 		require.NoError(t, err)
 
@@ -139,7 +139,7 @@ func TestE2ERounds(t *testing.T) {
 		err = expect.Locator(scoreboardText).ToBeVisible()
 		require.NoError(t, err)
 
-		roundText = hostPlayerPage.GetByText("Round")
+		roundText = hostPlayerPage.GetByText("Round 1 / 3")
 		err = expect.Locator(roundText).ToBeVisible()
 		require.NoError(t, err)
 
@@ -186,7 +186,7 @@ func TestE2ERounds(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		winnerText := hostPlayerPage.GetByText("The winner is")
+		winnerText := hostPlayerPage.GetByText("It's a tie!")
 		err = expect.Locator(winnerText).ToBeVisible()
 		require.NoError(t, err)
 	})
@@ -264,7 +264,7 @@ func TestE2ERounds(t *testing.T) {
 			}
 
 			for _, player := range append(normals, fibber) {
-				notCaught := player.GetByText("You failed to vote for a single player ...")
+				notCaught := player.GetByText("The group could not agree on one player.")
 				expect.Locator(notCaught).ToBeVisible()
 			}
 

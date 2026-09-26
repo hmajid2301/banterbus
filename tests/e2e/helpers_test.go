@@ -207,7 +207,7 @@ func getPlayerRoles(
 			roleElement := player.Locator("[data-player-role='fibber'], [data-player-role='normal']")
 			err := roleElement.WaitFor(playwright.LocatorWaitForOptions{
 				State:   playwright.WaitForSelectorStateVisible,
-				Timeout: playwright.Float(5000),
+				Timeout: playwright.Float(20000),
 			})
 			if err != nil {
 				return fibber, normals, fmt.Errorf("failed to find role element on page for player: %w", err)

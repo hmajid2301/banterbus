@@ -45,7 +45,7 @@ func TestE2ELobby(t *testing.T) {
 		err = otherPlayerPage.GetByText("Join").Click()
 		require.NoError(t, err)
 
-		err = expect.Locator(otherPlayerPage.Locator("text=failed to join room")).
+		err = expect.Locator(otherPlayerPage.Locator("text=Room not found")).
 			ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 				Timeout: playwright.Float(5000),
 			})
