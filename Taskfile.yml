@@ -1,6 +1,17 @@
 version: "3"
 
 tasks:
+  bot:run:
+    desc: Run the websocket bot harness (default 4 bots, chaos mode).
+    summary: |
+      Spins up N websocket bots that create/join a room and play fibbing_it
+      end to end, optionally injecting chaos actions. Prints a findings summary.
+      Examples:
+        task bot:run -- -players 4 -mode chaos
+        task bot:run -- -players 3 -mode normal -max-runtime 4m
+    cmds:
+      - CGO_ENABLED=0 go run ./cmd/bot -url ws://localhost:8381/ws {{.CLI_ARGS}}
+
   build:
     desc: Build the binary in a tmp location.
     cmds:
