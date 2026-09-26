@@ -3,9 +3,7 @@ document.addEventListener("alpine:init", () => {
     toasts: [],
 
     add(event) {
-      // INFO: Don't stack duplicates: repeated identical messages (e.g. a
-      // connection toast per websocket swap) refresh the existing toast
-      // instead of piling up.
+      // Don't stack duplicates: refresh the existing identical toast instead.
       const duplicate = this.toasts.find(
         (toast) => toast.message === event.detail.message && toast.type === event.detail.type,
       );

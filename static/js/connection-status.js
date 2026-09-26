@@ -29,7 +29,7 @@
     lastConnectionState = 'error';
   });
 
-  // INFO: New screens are full-page OOB swaps, so jump back to the top.
+  // New screens are full-page OOB swaps, so jump back to the top.
   htmx.on('htmx:afterSwap', (e) => {
     if (e.detail.target && e.detail.target.id === 'page') {
       window.scrollTo(0, 0);
