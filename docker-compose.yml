@@ -97,7 +97,7 @@ services:
     restart: "no"
 
   oauth2:
-    image: ghcr.io/navikt/mock-oauth2-server:2.3.0
+    image: ghcr.io/navikt/mock-oauth2-server:6.0.2
     profiles:
       - test
     ports:
@@ -140,7 +140,7 @@ services:
       - mimir
 
   mimir:
-    image: grafana/mimir:2.17.11
+    image: grafana/mimir:3.2.1
     profiles:
       - monitoring
     command:
@@ -172,7 +172,7 @@ services:
      - grafana-data:/var/lib/grafana
 
   tempo:
-    image: grafana/tempo:2.10.8
+    image: grafana/tempo:3.0.3
     profiles:
       - monitoring
     command: ["-config.file=/etc/tempo.yaml"]
