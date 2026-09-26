@@ -86,12 +86,15 @@ stages:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
   before_script:
-    # gitlab-runner does not pass the image PATH/HOME into the job shell, so
-    # make the nix profile explicit before calling nix-env
+    # gitlab-runner does not pass the image PATH/HOME into the job shell, and some runners
+    # install nix under "/.nix-profile" (their container setup runs with HOME unset), so make
+    # both profiles explicit.
     - export HOME=/root
-    - export PATH="/root/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:$PATH"
-    - nix-env -iA nixpkgs.docker nixpkgs.go-task nixpkgs.cacert
-    - mkdir -p /etc/nix
+    - export PATH="/.nix-profile/bin:/root/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:$PATH"
+    - mkdir -p /etc /etc/nix /tmp
+    - chmod 1777 /tmp
+    - grep -q '^root:' /etc/passwd 2>/dev/null || echo 'root:x:0:0:root:/root:/bin/bash' >> /etc/passwd
+    - grep -q '^root:' /etc/group 2>/dev/null || echo 'root:x:0:' >> /etc/group
     - |
       cat >> /etc/nix/nix.conf << EOF
       experimental-features = nix-command flakes
@@ -100,6 +103,7 @@ stages:
       substituters = https://nix-community.cachix.org?priority=41 https://numtide.cachix.org?priority=42 https://cache.nixos.org/
       trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE=
       EOF
+    - nix profile install nixpkgs#docker nixpkgs#go-task nixpkgs#cacert
     - mkdir -p ~/.ssh /etc/ssh
     - chmod 700 ~/.ssh
     - ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
