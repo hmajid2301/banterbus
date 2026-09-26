@@ -15,13 +15,11 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 					IsPaused: state.IsPaused,
 					IsHost:   currentPlayer.IsHost,
 				})
-				<div class="text-base text-white sm:text-lg md:text-xl">{ i18n.T(ctx, "roundtype."+state.RoundType) } &middot; { i18n.T(ctx, "question.round") } { strconv.Itoa(state.Round) } / 3</div>
-				<div class="text-center">
-					@components.CircularTimer(components.CircularTimerProps{
-						InitialSeconds: int(state.Deadline.Seconds()),
-						Size:           "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16",
-					})
-				</div>
+				@components.RoundHeader(components.RoundHeaderProps{
+					RoundType: state.RoundType,
+					Round:     state.Round,
+					Deadline:  state.Deadline,
+				})
 				if state.RoundType == service.RoundTypeMostLikely {
 					<div class="text-center text-base text-white sm:text-lg md:text-xl lg:text-2xl">{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }</div>
 				} else {

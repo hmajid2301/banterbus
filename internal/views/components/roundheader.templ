@@ -1,0 +1,32 @@
+package components
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/invopop/ctxi18n/i18n"
+)
+
+type RoundHeaderProps struct {
+	RoundType  string
+	Round      int
+	Deadline   time.Duration
+	TimerLabel string
+}
+
+templ RoundHeader(props RoundHeaderProps) {
+	<div class="flex justify-center items-center gap-3 sm:gap-4">
+		<div class="text-base text-white sm:text-lg md:text-xl">
+			{ i18n.T(ctx, "roundtype."+props.RoundType) } &middot; { i18n.T(ctx, "question.round") } { strconv.Itoa(props.Round) } / 3
+		</div>
+		<div class="flex items-center gap-2 text-sm text-text2">
+			if props.TimerLabel != "" {
+				<span>{ props.TimerLabel }</span>
+			}
+			@CircularTimer(CircularTimerProps{
+				InitialSeconds: int(props.Deadline.Seconds()),
+				Size:           "w-10 h-10 sm:w-12 sm:h-12",
+			})
+		</div>
+	</div>
+}

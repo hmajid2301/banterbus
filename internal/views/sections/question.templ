@@ -5,7 +5,6 @@ import (
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
-	"strconv"
 )
 
 templ Question(gameState service.QuestionState, currentPlayer service.PlayerWithRole, showRole bool) {
@@ -16,18 +15,12 @@ templ Question(gameState service.QuestionState, currentPlayer service.PlayerWith
 					IsPaused: gameState.IsPaused,
 					IsHost:   currentPlayer.IsHost,
 				})
-				<div class="flex flex-col items-center justify-between space-y-3 sm:flex-row sm:space-y-0 sm:space-y-4">
-					<div class="order-1 sm:order-1">
-						@components.Role(currentPlayer.Role, showRole)
-					</div>
-					<p class="order-2 text-center text-base text-white sm:order-2 sm:text-lg md:text-xl lg:text-2xl">{ i18n.T(ctx, "roundtype."+gameState.RoundType) } &middot; { i18n.T(ctx, "question.round") } { strconv.Itoa(gameState.Round) } / 3</p>
-					<div class="order-3 text-center sm:order-3 sm:text-right">
-						@components.CircularTimer(components.CircularTimerProps{
-							InitialSeconds: int(gameState.Deadline.Seconds()),
-							Size:           "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16",
-						})
-					</div>
-				</div>
+				@components.Role(currentPlayer.Role, showRole)
+				@components.RoundHeader(components.RoundHeaderProps{
+					RoundType: gameState.RoundType,
+					Round:     gameState.Round,
+					Deadline:  gameState.Deadline,
+				})
 				if gameState.RoundType == service.RoundTypeMostLikely {
 					<p class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ i18n.T(ctx, "question.most_likely_prefix") } { currentPlayer.Question }</p>
 				} else {

@@ -37,13 +37,6 @@ templ Reveal(state service.RevealRoleState) {
 						</h1>
 					}
 				</div>
-				<div class="text-text2 flex items-center gap-2 text-sm">
-					{ i18n.T(ctx, "reveal.next_in") }
-					@components.CircularTimer(components.CircularTimerProps{
-						InitialSeconds: int(state.Deadline.Seconds()),
-						Size:           "w-8 h-8",
-					})
-				</div>
 				if len(state.Players) > 0 {
 					<div class="w-full max-w-2xl space-y-2">
 						if state.Question != "" {
