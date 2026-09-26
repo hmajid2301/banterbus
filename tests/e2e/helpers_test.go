@@ -197,27 +197,14 @@ func getPlayerRoles(
 	otherPlayerPages []playwright.Page,
 ) (playwright.Page, []playwright.Page, error) {
 	var fibber playwright.Page
-	normals := []playwright.Page{}
+	pages := append(otherPlayerPages, hostPlayerPage)
 
-	// submitButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
-	// err := submitButton.WaitFor(playwright.LocatorWaitForOptions{
-	// 	State:   playwright.WaitForSelectorStateVisible,
-	// 	Timeout: playwright.Float(5000),
-	// })
-	// if err != nil {
-	// 	return fibber, normals, fmt.Errorf("failed to find Ready button: %w", err)
-	// }
-
-	fibberFound := false
 	for i := 0; i < 3; i++ {
-		fibberFound = false
-		for _, player := range append(otherPlayerPages, hostPlayerPage) {
-			if fibberFound {
-				normals = append(normals, player)
-				continue
-			}
+		normals := []playwright.Page{}
+		fibberFound := false
 
-			roleElement := player.Locator("[data-player-role]")
+		for _, player := range pages {
+			roleElement := player.Locator("[data-player-role='fibber'], [data-player-role='normal']")
 			err := roleElement.WaitFor(playwright.LocatorWaitForOptions{
 				State:   playwright.WaitForSelectorStateVisible,
 				Timeout: playwright.Float(5000),
@@ -231,24 +218,28 @@ func getPlayerRoles(
 				return fibber, normals, fmt.Errorf("failed to get role attribute: %w", err)
 			}
 
-			if roleAttribute == "fibber" {
+			switch roleAttribute {
+			case "fibber":
+				if fibberFound {
+					return fibber, normals, fmt.Errorf("found more than one fibber")
+				}
 				fibber = player
 				fibberFound = true
-			} else {
+			case "normal":
 				normals = append(normals, player)
+			default:
+				return fibber, normals, fmt.Errorf("unexpected player role %q", roleAttribute)
 			}
 		}
 
-		if fibberFound {
-			break
+		if fibberFound && len(normals) == len(pages)-1 {
+			return fibber, normals, nil
 		}
+
+		time.Sleep(500 * time.Millisecond)
 	}
 
-	if !fibberFound {
-		return fibber, normals, fmt.Errorf("failed to find fibber")
-	}
-
-	return fibber, normals, nil
+	return fibber, nil, fmt.Errorf("failed to find fibber")
 }
 
 func reconnectToRoom(page playwright.Page, nickname, roomCode string) error {
