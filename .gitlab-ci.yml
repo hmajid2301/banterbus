@@ -91,12 +91,13 @@ stages:
     # writing to /etc: some runners mount it without write access.
     - export HOME=/root
     - export PATH="/.nix-profile/bin:/root/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:$PATH"
+    - export NIX_CONFIG="experimental-features = nix-command flakes"
     - chmod 1777 /tmp
     - |
       pkgs=""
       command -v docker >/dev/null 2>&1 || pkgs="$pkgs nixpkgs#docker"
       command -v task >/dev/null 2>&1 || pkgs="$pkgs nixpkgs#go-task"
-      if [ -n "$pkgs" ]; then nix --extra-experimental-features 'nix-command flakes' profile install $pkgs; fi
+      if [ -n "$pkgs" ]; then nix profile install $pkgs; fi
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 2>/dev/null || true
