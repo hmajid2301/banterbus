@@ -58,7 +58,7 @@ SELECT DISTINCT
     gs.created_at
 FROM game_state gs
 JOIN rooms r ON gs.room_id = r.id
-WHERE r.room_state = 'PLAYING'
+WHERE r.room_state = 'Playing'
 ORDER BY gs.created_at ASC
 `
 

@@ -44,14 +44,6 @@ func (q *Queries) AddFibbingItScore(ctx context.Context, arg AddFibbingItScorePa
 }
 
 const getAllVotesForRoundByGameStateID = `-- name: GetAllVotesForRoundByGameStateID :many
-WITH latest_round_type AS (
-    SELECT round_type
-    FROM fibbing_it_rounds
-    WHERE game_state_id = $1
-    ORDER BY round DESC
-    LIMIT 1
-)
-
 SELECT
     v.player_id AS voter_id,
     p1.nickname AS voter_nickname,
@@ -67,10 +59,14 @@ JOIN players p2 ON v.voted_for_player_id = p2.id
 JOIN fibbing_it_rounds fr ON v.round_id = fr.id
 JOIN fibbing_it_player_roles r ON fr.id = r.round_id AND r.player_role = 'fibber'
 JOIN players p3 ON r.player_id = p3.id
-CROSS JOIN latest_round_type lrt
-WHERE fr.game_state_id = $1 AND fr.round_type = lrt.round_type
+WHERE fr.game_state_id = $1 AND fr.round_type = $2
 ORDER BY v.round_id DESC
 `
+
+type GetAllVotesForRoundByGameStateIDParams struct {
+	GameStateID uuid.UUID
+	RoundType   string
+}
 
 type GetAllVotesForRoundByGameStateIDRow struct {
 	VoterID          uuid.UUID
@@ -83,8 +79,8 @@ type GetAllVotesForRoundByGameStateIDRow struct {
 	RoundID          uuid.UUID
 }
 
-func (q *Queries) GetAllVotesForRoundByGameStateID(ctx context.Context, gameStateID uuid.UUID) ([]GetAllVotesForRoundByGameStateIDRow, error) {
-	rows, err := q.db.Query(ctx, getAllVotesForRoundByGameStateID, gameStateID)
+func (q *Queries) GetAllVotesForRoundByGameStateID(ctx context.Context, arg GetAllVotesForRoundByGameStateIDParams) ([]GetAllVotesForRoundByGameStateIDRow, error) {
+	rows, err := q.db.Query(ctx, getAllVotesForRoundByGameStateID, arg.GameStateID, arg.RoundType)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +113,7 @@ SELECT
     s.player_id,
     p.avatar,
     p.nickname,
-    SUM(s.score) AS total_score
+    MAX(s.score)::int AS total_score
 FROM
     fibbing_it_scores s
 JOIN
@@ -146,7 +142,7 @@ type GetTotalScoresByGameStateIDRow struct {
 	PlayerID   uuid.UUID
 	Avatar     string
 	Nickname   string
-	TotalScore int64
+	TotalScore int32
 }
 
 func (q *Queries) GetTotalScoresByGameStateID(ctx context.Context, arg GetTotalScoresByGameStateIDParams) ([]GetTotalScoresByGameStateIDRow, error) {

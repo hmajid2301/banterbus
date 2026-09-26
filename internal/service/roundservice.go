@@ -37,17 +37,19 @@ type RoundStore interface {
 	GetAllPlayersInRoom(ctx context.Context, playerID uuid.UUID) ([]db.GetAllPlayersInRoomRow, error)
 	GetAllPlayersQuestionStateByGameStateID(ctx context.Context, id uuid.UUID) ([]db.GetAllPlayersQuestionStateByGameStateIDRow, error)
 	UpsertFibbingItAnswer(ctx context.Context, arg db.UpsertFibbingItAnswerParams) (db.FibbingItAnswer, error)
+	GetAnswerIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	ToggleAnswerIsReady(ctx context.Context, playerID uuid.UUID) (db.FibbingItAnswer, error)
 	GetAllPlayerAnswerIsReady(ctx context.Context, id uuid.UUID) (bool, error)
 	GetAllPlayerAnswerIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	GetCurrentQuestionByPlayerID(ctx context.Context, id uuid.UUID) (db.GetCurrentQuestionByPlayerIDRow, error)
 	GetQuestionWithLocalesById(ctx context.Context, id uuid.UUID) ([]db.GetQuestionWithLocalesByIdRow, error)
 	UpsertFibbingItVote(ctx context.Context, arg db.UpsertFibbingItVoteParams) error
+	GetVoteIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	ToggleVotingIsReady(ctx context.Context, playerID uuid.UUID) (db.FibbingItVote, error)
 	GetAllPlayersVotingIsReady(ctx context.Context, id uuid.UUID) (bool, error)
 	GetAllPlayersVotingIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	GetVotingState(ctx context.Context, roundID uuid.UUID) ([]db.GetVotingStateRow, error)
-	GetAllVotesForRoundByGameStateID(ctx context.Context, gameStateID uuid.UUID) ([]db.GetAllVotesForRoundByGameStateIDRow, error)
+	GetAllVotesForRoundByGameStateID(ctx context.Context, arg db.GetAllVotesForRoundByGameStateIDParams) ([]db.GetAllVotesForRoundByGameStateIDRow, error)
 	GetTotalScoresByGameStateID(ctx context.Context, arg db.GetTotalScoresByGameStateIDParams) ([]db.GetTotalScoresByGameStateIDRow, error)
 	GetRoomByPlayerID(ctx context.Context, playerID uuid.UUID) (db.Room, error)
 	UpdateRoomState(ctx context.Context, arg db.UpdateRoomStateParams) (db.Room, error)
@@ -148,6 +150,14 @@ func (r *RoundService) SubmitAnswer(
 			msg := fmt.Sprintf("answer received %s must be one of %s", answer, answers)
 			return errors.New(msg)
 		}
+	}
+
+	answerReady, err := r.store.GetAnswerIsReadyByPlayerID(ctx, playerID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if answerReady {
+		return errors.New("answer is locked after readying up")
 	}
 
 	answerID, err := r.randomizer.GetID()
@@ -253,6 +263,14 @@ func (r *RoundService) SubmitVote(
 
 	if submittedAt.After(round.SubmitDeadline.Time) {
 		return VotingState{}, errors.New("answer submission deadline has passed")
+	}
+
+	voteReady, err := r.store.GetVoteIsReadyByPlayerID(ctx, playerID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return VotingState{}, err
+	}
+	if voteReady {
+		return VotingState{}, errors.New("vote is locked after readying up")
 	}
 
 	voteID, err := r.randomizer.GetID()
@@ -497,15 +515,23 @@ func (r *RoundService) getRevealState(
 	}
 	playerIDs := []uuid.UUID{}
 	playersLen := len(votingState.Players)
+	maxVotes := 0
+	votedForIdx := -1
 
-	for _, p := range votingState.Players {
+	for i, p := range votingState.Players {
 		playerIDs = append(playerIDs, p.ID)
-		if p.Votes == playersLen-1 {
-			reveal.VotedForPlayerNickname = p.Nickname
-			reveal.VotedForPlayerAvatar = p.Avatar
-			reveal.VotedForPlayerRole = p.Role
-			reveal.ShouldReveal = true
+		if p.Votes > maxVotes {
+			maxVotes = p.Votes
+			votedForIdx = i
 		}
+	}
+
+	if votedForIdx >= 0 && maxVotes*2 > playersLen-1 {
+		votedFor := votingState.Players[votedForIdx]
+		reveal.VotedForPlayerNickname = votedFor.Nickname
+		reveal.VotedForPlayerAvatar = votedFor.Avatar
+		reveal.VotedForPlayerRole = votedFor.Role
+		reveal.ShouldReveal = true
 	}
 
 	reveal.PlayerIDs = playerIDs
@@ -534,7 +560,6 @@ func (r *RoundService) UpdateStateToQuestion(
 
 	roundType := round.RoundType
 	roundNumber := round.Round + 1
-	fibberLoc := -1
 
 	var maxRounds int32 = DefaultMaxRounds
 	if roundNumber == maxRounds+1 || nextRound {
@@ -544,17 +569,20 @@ func (r *RoundService) UpdateStateToQuestion(
 		}
 		roundType = nextRoundType
 		roundNumber = 1
-		fibberLoc = r.randomizer.GetFibberIndex(len(players))
-	} else {
-		fibber, err := r.store.GetFibberByRoundID(ctx, round.ID)
-		if err != nil {
-			return QuestionState{}, fmt.Errorf("failed to get fibber in round: %w", err)
-		}
+	}
 
-		for i, player := range players {
-			if player.ID == fibber.PlayerID {
-				fibberLoc = i
+	prevFibber, err := r.store.GetFibberByRoundID(ctx, round.ID)
+	if err != nil {
+		return QuestionState{}, fmt.Errorf("failed to get fibber in round: %w", err)
+	}
+
+	fibberLoc := r.randomizer.GetFibberIndex(len(players))
+	for i, player := range players {
+		if player.ID == prevFibber.PlayerID {
+			if i == fibberLoc && len(players) > 1 {
+				fibberLoc = (i + 1) % len(players)
 			}
+			break
 		}
 	}
 
@@ -846,16 +874,19 @@ func (r *RoundService) getScoreState(
 	deadline time.Time,
 ) (ScoreState, []db.AddFibbingItScoreParams, error) {
 	playerScoreMap := map[uuid.UUID]PlayerWithScoring{}
-	allVotesInRoundType, err := r.store.GetAllVotesForRoundByGameStateID(ctx, gameStateID)
-	if err != nil {
-		return ScoreState{}, nil, err
-	}
-
 	allPlayers, err := r.store.GetAllPlayersByGameStateID(ctx, gameStateID)
 	if err != nil {
 		return ScoreState{}, nil, err
 	}
 	round, err := r.store.GetLatestRoundByGameStateID(ctx, gameStateID)
+	if err != nil {
+		return ScoreState{}, nil, err
+	}
+
+	allVotesInRoundType, err := r.store.GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{
+		GameStateID: gameStateID,
+		RoundType:   round.RoundType,
+	})
 	if err != nil {
 		return ScoreState{}, nil, err
 	}
@@ -878,18 +909,17 @@ func (r *RoundService) getScoreState(
 		currentScoreMap[p.PlayerID] = int(p.TotalScore)
 	}
 
-	// INFO: This shouldn't happen.
-	if len(allVotesInRoundType) == 0 {
-		return ScoreState{}, nil, errors.New("no players in game")
-	}
-
-	fibberVotesThisRound := 0
-	totalVotesThisRound := 0
 	fibberCaught := false
+	typeRoundPoints := map[uuid.UUID]int{}
+	roundFibberVotes := map[uuid.UUID]int{}
+	roundFibber := map[uuid.UUID]uuid.UUID{}
 
-	// TODO: add score to previous rounds
-	fibberID := allVotesInRoundType[0].FibberID
 	for _, p := range allVotesInRoundType {
+		roundFibber[p.RoundID] = p.FibberID
+		if p.VoterID == p.FibberID {
+			continue // the fibber's own vote never counts toward catching them
+		}
+
 		player, ok := playerScoreMap[p.VoterID]
 		if !ok {
 			player = PlayerWithScoring{
@@ -900,63 +930,55 @@ func (r *RoundService) getScoreState(
 			}
 		}
 
-		// INFO: If user has an existing score add it on so we can show their total score.
-		// If this is the first round of scoring, then there won't be a score to show.
-		if currentScore, ok := currentScoreMap[p.VoterID]; ok {
-			player.Score += currentScore
-		}
-
-		playerScoreMap[p.VoterID] = player
-		if p.VotedForID == fibberID {
+		if p.VotedForID == p.FibberID {
 			player.Score += scoring.GuessedFibber
-
-			if p.RoundID == round.ID {
-				fibberVotesThisRound++
-			}
-		} else if p.VoterID != fibberID {
-			player.Score += scoring.FibberEvadeCapture
+			roundFibberVotes[p.RoundID]++
 		}
 
-		if p.RoundID == round.ID {
-			totalVotesThisRound++
-		}
-
+		typeRoundPoints[p.VoterID] = player.Score
 		playerScoreMap[p.VoterID] = player
 	}
 
-	if totalVotesThisRound > 0 && totalVotesThisRound == fibberVotesThisRound {
-		fibberCaught = true
+	nonFibberPlayers := len(allPlayers) - 1
+	fibberSurvivedByPlayer := map[uuid.UUID]int{}
+
+	if len(allVotesInRoundType) == 0 {
+		// Abandoned round with no votes: nobody caught the fibber, so the
+		// current round's fibber survives by default. Without this the scoring
+		// transition errors and recovery wedges the room forever.
+		fibber, err := r.store.GetFibberByRoundID(ctx, round.ID)
+		if err != nil {
+			return ScoreState{}, nil, err
+		}
+		fibberSurvivedByPlayer[fibber.PlayerID]++
+	} else {
+		for roundID, fibber := range roundFibber {
+			if roundFibberVotes[roundID]*2 > nonFibberPlayers {
+				if roundID == round.ID {
+					fibberCaught = true
+				}
+			} else {
+				fibberSurvivedByPlayer[fibber]++
+			}
+		}
 	}
 
-	// INFO: Some players may not have voted, so we want to give them a score of 0. Unless they are fibber,
-	// then they get a score for every round they evaded capture.
 	playersScore := []PlayerWithScoring{}
 	dbPlayerScores := []db.AddFibbingItScoreParams{}
 	for _, p := range allPlayers {
-		if player, ok := playerScoreMap[p.ID]; ok {
-			playersScore = append(playersScore, player)
-		} else {
-			score := PlayerWithScoring{
-				ID:       p.ID,
-				Avatar:   p.Avatar,
-				Nickname: p.Nickname,
-				Score:    0,
-			}
+		score := currentScoreMap[p.ID] + typeRoundPoints[p.ID]
 
-			if p.ID == fibberID {
-				roundNumber := round.Round
-				if fibberCaught && roundNumber > 0 {
-					roundNumber--
-				}
-
-				if roundNumber < 0 {
-					roundNumber = 0
-				}
-
-				score.Score = scoring.FibberEvadeCapture * int(roundNumber)
-			}
-			playersScore = append(playersScore, score)
+		if survived := fibberSurvivedByPlayer[p.ID]; survived > 0 {
+			score += scoring.FibberEvadeCapture * survived
 		}
+
+		player := PlayerWithScoring{
+			ID:       p.ID,
+			Avatar:   p.Avatar,
+			Nickname: p.Nickname,
+			Score:    score,
+		}
+		playersScore = append(playersScore, player)
 
 		scoreID, err := uuid.NewV7()
 		if err != nil {
@@ -968,11 +990,14 @@ func (r *RoundService) getScoreState(
 			RoundID:  round.ID,
 			PlayerID: p.ID,
 			//nolint:gosec // disable G115
-			Score: int32(playerScoreMap[p.ID].Score),
+			Score: int32(score),
 		})
 	}
 
-	sort.Slice(playersScore, func(i, j int) bool {
+	sort.SliceStable(playersScore, func(i, j int) bool {
+		if playersScore[i].Score == playersScore[j].Score {
+			return playersScore[i].Nickname < playersScore[j].Nickname
+		}
 		return playersScore[i].Score > playersScore[j].Score
 	})
 
@@ -1043,7 +1068,10 @@ func (r *RoundService) getWinnerState(ctx context.Context, gameStateID uuid.UUID
 		return WinnerState{}, err
 	}
 
-	sort.Slice(scoredByPlayerID, func(i, j int) bool {
+	sort.SliceStable(scoredByPlayerID, func(i, j int) bool {
+		if scoredByPlayerID[i].TotalScore == scoredByPlayerID[j].TotalScore {
+			return scoredByPlayerID[i].Nickname < scoredByPlayerID[j].Nickname
+		}
 		return scoredByPlayerID[i].TotalScore > scoredByPlayerID[j].TotalScore
 	})
 

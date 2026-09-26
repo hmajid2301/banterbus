@@ -64,9 +64,40 @@ func (q *Queries) GetAllPlayerAnswerIsReadyByPlayerID(ctx context.Context, playe
 	return all_players_ready, err
 }
 
+const getAnswerIsReadyByPlayerID = `-- name: GetAnswerIsReadyByPlayerID :one
+SELECT COALESCE(fa.is_ready, FALSE) AS is_ready
+FROM fibbing_it_answers fa
+WHERE fa.player_id = $1
+  AND fa.round_id = (
+    SELECT fir.id
+    FROM fibbing_it_rounds fir
+    JOIN game_state gs ON fir.game_state_id = gs.id
+    JOIN rooms_players rp ON gs.room_id = rp.room_id
+    WHERE rp.player_id = $1
+    ORDER BY fir.created_at DESC
+    LIMIT 1
+  )
+`
+
+func (q *Queries) GetAnswerIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, getAnswerIsReadyByPlayerID, playerID)
+	var is_ready bool
+	err := row.Scan(&is_ready)
+	return is_ready, err
+}
+
 const toggleAnswerIsReady = `-- name: ToggleAnswerIsReady :one
-UPDATE fibbing_it_answers SET is_ready = NOT is_ready
-WHERE player_id = $1 RETURNING id, created_at, updated_at, answer, player_id, round_id, is_ready
+UPDATE fibbing_it_answers AS fa SET is_ready = NOT is_ready
+WHERE fa.player_id = $1
+  AND fa.round_id = (
+    SELECT fir.id
+    FROM fibbing_it_rounds fir
+    JOIN game_state gs ON fir.game_state_id = gs.id
+    JOIN rooms_players rp ON gs.room_id = rp.room_id
+    WHERE rp.player_id = $1
+    ORDER BY fir.created_at DESC
+    LIMIT 1
+  ) RETURNING id, created_at, updated_at, answer, player_id, round_id, is_ready
 `
 
 func (q *Queries) ToggleAnswerIsReady(ctx context.Context, playerID uuid.UUID) (FibbingItAnswer, error) {

@@ -93,7 +93,7 @@ WHERE
         WHERE
             r_inner.room_code = $1
             AND (
-                r_inner.room_state = 'CREATED' OR r_inner.room_state = 'PLAYING'
+                r_inner.room_state = 'Created' OR r_inner.room_state = 'Playing'
             )
     )
 ORDER BY p.created_at;

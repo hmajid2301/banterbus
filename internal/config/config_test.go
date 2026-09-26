@@ -70,7 +70,7 @@ func TestLoadConfig(t *testing.T) {
 				AdminGroup: "",
 			},
 			Timings: config.Timings{
-				ShowQuestionScreenFor:   time.Second * 15,
+				ShowQuestionScreenFor:   time.Second * 45,
 				ShowVotingScreenFor:     time.Second * 60,
 				AllReadyToNextScreenFor: time.Second * 2,
 				ShowRevealScreenFor:     time.Second * 15,
@@ -144,7 +144,7 @@ func TestLoadConfig(t *testing.T) {
 				AdminGroup: "",
 			},
 			Timings: config.Timings{
-				ShowQuestionScreenFor:   time.Second * 15,
+				ShowQuestionScreenFor:   time.Second * 45,
 				ShowVotingScreenFor:     time.Second * 60,
 				AllReadyToNextScreenFor: time.Second * 2,
 				ShowRevealScreenFor:     time.Second * 15,

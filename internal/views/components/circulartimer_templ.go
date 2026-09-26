@@ -92,6 +92,9 @@ func CircularTimer(props CircularTimerProps) templ.Component {
 }
 
 func getTimerData(initialSeconds int) string {
+	if initialSeconds < 0 {
+		initialSeconds = 0
+	}
 	return `{
 		timer: ` + strconv.Itoa(initialSeconds) + `,
 		initialTimer: ` + strconv.Itoa(initialSeconds) + `,

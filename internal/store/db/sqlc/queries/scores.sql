@@ -5,14 +5,6 @@ INSERT INTO fibbing_it_scores (id, player_id, score, round_id) VALUES (
 
 
 -- name: GetAllVotesForRoundByGameStateID :many
-WITH latest_round_type AS (
-    SELECT round_type
-    FROM fibbing_it_rounds
-    WHERE game_state_id = $1
-    ORDER BY round DESC
-    LIMIT 1
-)
-
 SELECT
     v.player_id AS voter_id,
     p1.nickname AS voter_nickname,
@@ -28,8 +20,7 @@ JOIN players p2 ON v.voted_for_player_id = p2.id
 JOIN fibbing_it_rounds fr ON v.round_id = fr.id
 JOIN fibbing_it_player_roles r ON fr.id = r.round_id AND r.player_role = 'fibber'
 JOIN players p3 ON r.player_id = p3.id
-CROSS JOIN latest_round_type lrt
-WHERE fr.game_state_id = $1 AND fr.round_type = lrt.round_type
+WHERE fr.game_state_id = $1 AND fr.round_type = $2
 ORDER BY v.round_id DESC;
 
 
@@ -38,7 +29,7 @@ SELECT
     s.player_id,
     p.avatar,
     p.nickname,
-    SUM(s.score) AS total_score
+    MAX(s.score)::int AS total_score
 FROM
     fibbing_it_scores s
 JOIN

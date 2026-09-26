@@ -55,6 +55,7 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
 			ID:       u,
 			RoundID:  roundID,
@@ -107,6 +108,7 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
 			ID:       u,
 			RoundID:  roundID,
@@ -148,6 +150,7 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
 			ID:       u,
 			RoundID:  roundID,
@@ -258,6 +261,7 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			}, nil)
 
 		mockRandom.EXPECT().GetID().Return(defaultHostPlayerID, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
 			ID:       defaultHostPlayerID,
 			RoundID:  roundID,
@@ -814,6 +818,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetVoteIsReadyByPlayerID(ctx, defaultHostPlayerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
 			ID:               u,
 			RoundID:          roundID,
@@ -1072,6 +1077,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetVoteIsReadyByPlayerID(ctx, defaultHostPlayerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
 			ID:               u,
 			RoundID:          roundID,
@@ -1112,6 +1118,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		u, err := uuid.NewV7()
 		require.NoError(t, err)
 		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetVoteIsReadyByPlayerID(ctx, defaultHostPlayerID).Return(false, nil)
 		mockStore.EXPECT().UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
 			ID:               u,
 			RoundID:          roundID,
@@ -1732,16 +1739,13 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 				},
 			}, nil)
 
-			if tt.roundNumber == 3 {
-				mockRandom.EXPECT().GetFibberIndex(2).Return(1)
-			} else {
-				mockStore.EXPECT().GetFibberByRoundID(ctx, uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aff"))).Return(
-					db.FibbingItPlayerRole{
-						PlayerID: defaultOtherPlayerID,
-					},
-					nil,
-				)
-			}
+			mockStore.EXPECT().GetFibberByRoundID(ctx, uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aff"))).Return(
+				db.FibbingItPlayerRole{
+					PlayerID: defaultHostPlayerID,
+				},
+				nil,
+			)
+			mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 
 			mockStore.EXPECT().UpdateStateToQuestion(ctx, db.UpdateStateToQuestionArgs{
 				GameStateID:       gameStateID,
@@ -1855,6 +1859,8 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{
 			PlayerID: playerID,
 		}, nil)
+
+		mockRandom.EXPECT().GetFibberIndex(1).Return(0)
 
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
 			GameName:  "fibbing_it",
@@ -2042,6 +2048,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{
 				PlayerID: defaultOtherPlayerID,
 			}, nil)
+			mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 			mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
 				GameName:  gameName,
 				RoundType: "free_form",
@@ -2084,6 +2091,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{
 			PlayerID: defaultOtherPlayerID,
 		}, nil)
+		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
 			GameName:  gameName,
 			RoundType: "free_form",
@@ -2134,8 +2142,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			nil,
 		)
 		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{
-			PlayerID: defaultOtherPlayerID,
+			PlayerID: defaultHostPlayerID,
 		}, nil)
+		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
 			GameName:  "fibbing_it",
 			RoundType: "free_form",
@@ -2205,7 +2214,7 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		now := time.Now().Add(15 * time.Second)
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return([]db.GetAllVotesForRoundByGameStateIDRow{
 				{
 					VoterID:       defaultHostPlayerID,
@@ -2298,7 +2307,15 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		now := time.Now().Add(15 * time.Second)
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllPlayersByGameStateID(ctx, gameStateID).
+			Return([]db.GetAllPlayersByGameStateIDRow{
+				{ID: defaultHostPlayerID, Nickname: "Player 1"},
+			}, nil)
+		mockStore.EXPECT().
+			GetLatestRoundByGameStateID(ctx, gameStateID).
+			Return(db.GetLatestRoundByGameStateIDRow{RoundType: "free_form"}, nil)
+		mockStore.EXPECT().
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return(nil, errors.New("failed to get votes"))
 
 		_, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
@@ -2316,7 +2333,7 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		roundID := uuid.Must(uuid.NewV4())
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return([]db.GetAllVotesForRoundByGameStateIDRow{
 				{VoterID: defaultHostPlayerID, FibberID: defaultOtherPlayerID},
 			}, nil)
@@ -2328,7 +2345,8 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		mockStore.EXPECT().
 			GetLatestRoundByGameStateID(ctx, gameStateID).
 			Return(db.GetLatestRoundByGameStateIDRow{
-				ID: roundID,
+				ID:        roundID,
+				RoundType: "free_form",
 			}, nil)
 		mockStore.EXPECT().
 			CountTotalRoundsByGameStateID(ctx, gameStateID).
@@ -2359,7 +2377,7 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		now := time.Now().Add(15 * time.Second)
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return([]db.GetAllVotesForRoundByGameStateIDRow{
 				{FibberID: uuid.Must(uuid.NewV4())},
 			}, nil)
@@ -2368,7 +2386,7 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 			Return([]db.GetAllPlayersByGameStateIDRow{}, nil)
 		mockStore.EXPECT().
 			GetLatestRoundByGameStateID(ctx, gameStateID).
-			Return(db.GetLatestRoundByGameStateIDRow{}, nil)
+			Return(db.GetLatestRoundByGameStateIDRow{RoundType: "free_form"}, nil)
 		mockStore.EXPECT().
 			CountTotalRoundsByGameStateID(ctx, gameStateID).
 			Return(int64(1), nil)
@@ -2400,7 +2418,15 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		now := time.Now().Add(15 * time.Second)
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllPlayersByGameStateID(ctx, gameStateID).
+			Return([]db.GetAllPlayersByGameStateIDRow{
+				{ID: defaultHostPlayerID, Nickname: "Player 1"},
+			}, nil)
+		mockStore.EXPECT().
+			GetLatestRoundByGameStateID(ctx, gameStateID).
+			Return(db.GetLatestRoundByGameStateIDRow{RoundType: "free_form"}, nil)
+		mockStore.EXPECT().
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return(nil, errors.New("failed to get votes"))
 
 		_, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
@@ -2416,18 +2442,6 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		ctx := t.Context()
 		now := time.Now().Add(15 * time.Second)
 
-		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
-			Return([]db.GetAllVotesForRoundByGameStateIDRow{
-				{
-					VoterID:       defaultHostPlayerID,
-					VotedForID:    defaultOtherPlayerID,
-					VoterAvatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
-					VoterNickname: "Player 1",
-					FibberID:      defaultOtherPlayerID,
-					RoundID:       uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e")),
-				},
-			}, nil)
 		mockStore.EXPECT().
 			GetAllPlayersByGameStateID(ctx, gameStateID).
 			Return([]db.GetAllPlayersByGameStateIDRow{}, errors.New("failed to get all players by game state ID"))
@@ -2445,18 +2459,6 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		ctx := t.Context()
 		now := time.Now().Add(15 * time.Second)
 
-		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
-			Return([]db.GetAllVotesForRoundByGameStateIDRow{
-				{
-					VoterID:       defaultHostPlayerID,
-					VotedForID:    defaultOtherPlayerID,
-					VoterAvatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
-					VoterNickname: "Player 1",
-					FibberID:      defaultOtherPlayerID,
-					RoundID:       uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e")),
-				},
-			}, nil)
 		mockStore.EXPECT().
 			GetAllPlayersByGameStateID(ctx, gameStateID).
 			Return([]db.GetAllPlayersByGameStateIDRow{
@@ -2483,7 +2485,7 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		now := time.Now().Add(15 * time.Second)
 
 		mockStore.EXPECT().
-			GetAllVotesForRoundByGameStateID(ctx, gameStateID).
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
 			Return([]db.GetAllVotesForRoundByGameStateIDRow{
 				{
 					VoterID:       defaultHostPlayerID,
@@ -2511,8 +2513,9 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		mockStore.EXPECT().
 			GetLatestRoundByGameStateID(ctx, gameStateID).
 			Return(db.GetLatestRoundByGameStateIDRow{
-				ID:    uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e")),
-				Round: 1,
+				ID:        uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e")),
+				Round:     1,
+				RoundType: "free_form",
 			}, nil)
 		mockStore.EXPECT().
 			CountTotalRoundsByGameStateID(ctx, gameStateID).
@@ -2896,13 +2899,13 @@ func TestRoundServiceUpdateStateToWinning(t *testing.T) {
 		}).Return([]db.GetTotalScoresByGameStateIDRow{
 			{
 				PlayerID:   playerID,
-				TotalScore: int64(100),
+				TotalScore: int32(100),
 				Nickname:   "Player 1",
 				Avatar:     "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
 			},
 			{
 				PlayerID:   defaultOtherPlayerID,
-				TotalScore: int64(200),
+				TotalScore: int32(200),
 				Nickname:   "Player 2",
 				Avatar:     "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
 			},
@@ -3059,13 +3062,13 @@ func TestRoundServiceGetWinnerState(t *testing.T) {
 		}).Return([]db.GetTotalScoresByGameStateIDRow{
 			{
 				PlayerID:   playerID,
-				TotalScore: int64(100),
+				TotalScore: int32(100),
 				Nickname:   "Player 1",
 				Avatar:     "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
 			},
 			{
 				PlayerID:   defaultOtherPlayerID,
-				TotalScore: int64(200),
+				TotalScore: int32(200),
 				Nickname:   "Player 2",
 				Avatar:     "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
 			},
