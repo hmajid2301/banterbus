@@ -1,10 +1,14 @@
 otelcol.receiver.otlp "default" {
+  // Container ports must match docker-compose.yml, which publishes
+  // ${OTEL_GRPC_PORT:-14317}:4317 and ${OTEL_HTTP_PORT:-14318}:4318. Listening on
+  // 14317/14318 here meant the published ports had nothing behind them and every
+  // export from the app failed with connection reset / EOF.
   grpc {
-    endpoint = "0.0.0.0:14317"
+    endpoint = "0.0.0.0:4317"
   }
 
   http {
-    endpoint = "0.0.0.0:14318"
+    endpoint = "0.0.0.0:4318"
   }
 
   output {
