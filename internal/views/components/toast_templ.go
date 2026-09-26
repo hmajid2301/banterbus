@@ -31,46 +31,20 @@ func Toast() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"toast\" x-init=\"globalInit($el)\"><template x-teleport=\"body\"><div class=\"pointer-events-none fixed right-4 bottom-4 z-[999] w-full max-w-sm space-y-3\" @add-toast.window=\"add\"><template x-for=\"toast in toasts\" :key=\"toast.id\"><div :id=\"toast.id\" x-init=\"toastInit($el)\" x-show=\"toast.show\" x-transition:enter=\"transition ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-95 translate-y-2\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 translate-y-2\" role=\"alert\" class=\"bg-surface0/95 border-surface1 pointer-events-auto relative flex items-start gap-3 rounded-lg border p-4 shadow-lg backdrop-blur-sm\" :class=\"{\n\t\t\t\t\t\t\t'border-l-4 border-l-green': toast.type === 'success',\n\t\t\t\t\t\t\t'border-l-4 border-l-blue': toast.type === 'info', \n\t\t\t\t\t\t\t'border-l-4 border-l-yellow': toast.type === 'warning',\n\t\t\t\t\t\t\t'border-l-4 border-l-red': toast.type === 'failure'\n\t\t\t\t\t\t}\"><!-- Icon --><div class=\"mt-0.5 h-5 w-5 flex-shrink-0\"><template x-if=\"toast.type === 'success'\"><i class=\"hgi hgi-solid hgi-copy-01 text-green text-lg\"></i></template><template x-if=\"toast.type === 'info'\"><i class=\"hgi hgi-solid hgi-information-circle text-blue text-lg\"></i></template><template x-if=\"toast.type === 'warning'\"><i class=\"hgi hgi-solid hgi-alert-triangle text-yellow text-lg\"></i></template><template x-if=\"toast.type === 'failure'\"><i class=\"hgi hgi-solid hgi-cancel-circle text-red text-lg\"></i></template></div><!-- Message --><div class=\"min-w-0 flex-1\"><p class=\"text-text text-sm leading-relaxed font-medium\" x-text=\"toast.message\"></p></div><!-- Action Buttons --><div class=\"ml-2 flex gap-1\"><!-- Copy Button --><button @click=\"copyToClipboard(toast.message)\" class=\"text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"toast\" x-init=\"globalInit($el)\"><template x-teleport=\"body\"><div class=\"fixed right-4 top-4 z-[999] max-w-sm space-y-3 pointer-events-none\" @add-toast.window=\"add\"><template x-for=\"toast in toasts\" :key=\"toast.id\"><div :id=\"toast.id\" x-init=\"toastInit($el)\" x-show=\"toast.show\" x-transition:enter=\"transition ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-95 translate-y-2\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 translate-y-2\" role=\"alert\" class=\"bg-surface0/95 border-surface1 pointer-events-auto relative flex items-start gap-3 rounded-lg border p-4 shadow-lg backdrop-blur-sm\" :class=\"{\n\t\t\t\t\t\t\t'border-l-4 border-l-green': toast.type === 'success',\n\t\t\t\t\t\t\t'border-l-4 border-l-blue': toast.type === 'info', \n\t\t\t\t\t\t\t'border-l-4 border-l-yellow': toast.type === 'warning',\n\t\t\t\t\t\t\t'border-l-4 border-l-red': toast.type === 'failure'\n\t\t\t\t\t\t}\"><!-- Icon --><div class=\"mt-0.5 h-5 w-5 flex-shrink-0\"><template x-if=\"toast.type === 'success'\"><i class=\"hgi hgi-solid hgi-copy-01 text-green text-lg\"></i></template><template x-if=\"toast.type === 'info'\"><i class=\"hgi hgi-solid hgi-information-circle text-blue text-lg\"></i></template><template x-if=\"toast.type === 'warning'\"><i class=\"hgi hgi-solid hgi-alert-triangle text-yellow text-lg\"></i></template><template x-if=\"toast.type === 'failure'\"><i class=\"hgi hgi-solid hgi-cancel-circle text-red text-lg\"></i></template></div><!-- Message --><div class=\"min-w-0 flex-1\"><p class=\"text-text text-sm leading-relaxed font-medium\" x-text=\"toast.message\"></p></div><!-- Action Buttons --><div class=\"ml-2 flex gap-1\"><!-- Close Button --><button @click=\"dismiss(toast.id)\" class=\"text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-2.5 transition-colors duration-150 focus:ring-2 focus:outline-none\" aria-label=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "common.copy_message"))
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "common.close_notification"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/toast.templ`, Line: 60, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/toast.templ`, Line: 60, Col: 61}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" title=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var3 string
-		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "common.copy_to_clipboard"))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/toast.templ`, Line: 61, Col: 55}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"><i class=\"hgi hgi-solid hgi-copy-01 text-sm\"></i></button><!-- Close Button --><button @click=\"dismiss(toast.id)\" class=\"text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none\" aria-label=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "common.close_notification"))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/toast.templ`, Line: 69, Col: 61}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><i class=\"hgi hgi-solid hgi-cancel-01 text-sm\"></i></button></div></div></template></div></template></div><script type=\"text/javascript\" src=\"/static/js/toast.js\"></script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><i class=\"hgi hgi-solid hgi-cancel-01 text-sm\"></i></button></div></div></template></div></template></div><script type=\"text/javascript\" src=\"/static/js/toast.js\"></script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

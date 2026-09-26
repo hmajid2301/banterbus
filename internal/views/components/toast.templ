@@ -9,7 +9,7 @@ templ Toast() {
 	>
 		<template x-teleport="body">
 			<div
-				class="pointer-events-none fixed right-4 bottom-4 z-[999] w-full max-w-sm space-y-3"
+				class="fixed right-4 top-4 z-[999] max-w-sm space-y-3 pointer-events-none"
 				@add-toast.window="add"
 			>
 				<template x-for="toast in toasts" :key="toast.id">
@@ -53,19 +53,10 @@ templ Toast() {
 						</div>
 						<!-- Action Buttons -->
 						<div class="ml-2 flex gap-1">
-							<!-- Copy Button -->
-							<button
-								@click="copyToClipboard(toast.message)"
-								class="text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none"
-								aria-label={ i18n.T(ctx, "common.copy_message") }
-								title={ i18n.T(ctx, "common.copy_to_clipboard") }
-							>
-								<i class="hgi hgi-solid hgi-copy-01 text-sm"></i>
-							</button>
 							<!-- Close Button -->
 							<button
 								@click="dismiss(toast.id)"
-								class="text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-1 transition-colors duration-150 focus:ring-2 focus:outline-none"
+								class="text-subtext0 hover:text-text hover:bg-surface1 focus:ring-surface2 flex-shrink-0 rounded-md p-2.5 transition-colors duration-150 focus:ring-2 focus:outline-none"
 								aria-label={ i18n.T(ctx, "common.close_notification") }
 							>
 								<i class="hgi hgi-solid hgi-cancel-01 text-sm"></i>

@@ -1,6 +1,6 @@
 pt-PT:
   navbar:
-    language: "🇵🇹 Português"
+    language: "Português"
   common:
     ready_button: "Preparar"
     not_ready_button: "Não está pronto"

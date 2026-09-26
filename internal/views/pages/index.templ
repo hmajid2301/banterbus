@@ -29,7 +29,7 @@ templ Index(languages map[string]string, environment string) {
 					)
 					<div class="mt-12 flex w-full flex-col space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
 						<div class="w-full" @click="action = JSON.stringify({ message_type: 'create_room', game_name: 'fibbing_it' })">
-							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{}) {
+							@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{}) {
 								<i class="hgi hgi-solid hgi-play mr-2"></i>
 								<p>{ i18n.T(ctx, "home.start_button_label") }</p>
 							}

@@ -81,11 +81,6 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 						{ i18n.T(ctx, "common.ready_button") }
 					}
 				}
-				@components.PauseButton(components.PauseButtonProps{
-					IsHost:               currentPlayer.IsHost,
-					IsPaused:             state.IsPaused,
-					PauseTimeRemainingMs: state.PauseTimeRemainingMs,
-				})
 			</div>
 		</div>
 	</div>

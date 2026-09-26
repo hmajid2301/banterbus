@@ -68,11 +68,6 @@ templ Question(gameState service.QuestionState, currentPlayer service.PlayerWith
 						{ i18n.T(ctx, "common.ready_button") }
 					}
 				}
-				@components.PauseButton(components.PauseButtonProps{
-					IsHost:               currentPlayer.IsHost,
-					IsPaused:             gameState.IsPaused,
-					PauseTimeRemainingMs: gameState.PauseTimeRemainingMs,
-				})
 			</div>
 		</div>
 	</div>

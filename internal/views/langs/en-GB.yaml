@@ -1,6 +1,6 @@
 en-GB:
   navbar:
-    language: "🇬🇧 English (GB)"
+    language: "English (GB)"
   common:
     ready_button: "Ready"
     not_ready_button: "Not Ready"
@@ -22,7 +22,7 @@ en-GB:
   home:
     nickname_label: "Nickname"
     nickname_placeholder: "Enter your nickname"
-    roomcode_placeholder: "ABC12"
+    roomcode_placeholder: "e.g. ABC12"
     start_button_label: "Start"
     join_button_label: "Join"
     reconnect: "Reconnect"
