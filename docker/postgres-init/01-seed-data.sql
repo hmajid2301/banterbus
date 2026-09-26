@@ -49,7 +49,7 @@ INSERT INTO questions_i18n (id, question, locale, question_id) VALUES
     (gen_random_uuid(), 'What do you think about programmers', 'en-GB', '93dd56a8-c8a3-4c63-93dc-9d890c4d2b74'::uuid),
     (gen_random_uuid(), 'What don''t you like about programmers', 'en-GB', '066e7a8a-b0b7-44d4-b882-582a64151c15'::uuid),
     (gen_random_uuid(), 'what don''t you think about programmers', 'en-GB', '654327b9-36a2-4d75-b4bf-d68d19fcfe7c'::uuid),
-    (gen_random_uuid(), 'what dont you think about cats', 'en-GB', '281bc3c7-f55d-4a8a-88cf-4e0d67d2825e'::uuid),
+    (gen_random_uuid(), 'what don''t you think about cats', 'en-GB', '281bc3c7-f55d-4a8a-88cf-4e0d67d2825e'::uuid),
     (gen_random_uuid(), 'what don''t you like about cats', 'en-GB', 'fc1a3c9f-3d98-452e-b77e-c6c7f353176d'::uuid),
     (gen_random_uuid(), 'what do you like about cats', 'en-GB', '393dae17-84fe-449d-ba0f-8c9d320a46e6'::uuid),
     (gen_random_uuid(), 'what do you think about cats', 'en-GB', '393dae17-84fe-449d-ba0f-8c9d320a46e7'::uuid),

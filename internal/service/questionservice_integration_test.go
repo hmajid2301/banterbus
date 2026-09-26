@@ -216,7 +216,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 			},
 			{
 				ID:        "281bc3c7-f55d-4a8a-88cf-4e0d67d2825e",
-				Text:      "what dont you think about cats",
+				Text:      "what don't you think about cats",
 				GroupName: "cat",
 				Locale:    "en-GB",
 				RoundType: "free_form",
@@ -421,7 +421,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 			},
 			{
 				ID:        "281bc3c7-f55d-4a8a-88cf-4e0d67d2825e",
-				Text:      "what dont you think about cats",
+				Text:      "what don't you think about cats",
 				GroupName: "cat",
 				Locale:    "en-GB",
 				RoundType: "free_form",
@@ -530,7 +530,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 		expectedQuestions := []service.Question{
 			{
 				ID:        "281bc3c7-f55d-4a8a-88cf-4e0d67d2825e",
-				Text:      "what dont you think about cats",
+				Text:      "what don't you think about cats",
 				GroupName: "cat",
 				Locale:    "en-GB",
 				RoundType: "free_form",
