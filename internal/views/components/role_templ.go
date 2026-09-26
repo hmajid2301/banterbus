@@ -102,7 +102,7 @@ func Role(role string, showRole bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"p-2 cursor-pointer\" @click=\"showModal = true; setTimeout(() => showModal = false, 15000)\"><i class=\"hgi hgi-solid hgi-information-circle\"></i></button><div class=\"bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black\" role=\"dialog\" aria-modal=\"true\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"cursor-pointer p-2\" @click=\"showModal = true; setTimeout(() => showModal = false, 15000)\"><i class=\"hgi hgi-solid hgi-information-circle\"></i></button><div class=\"bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black\" role=\"dialog\" aria-modal=\"true\" aria-label=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

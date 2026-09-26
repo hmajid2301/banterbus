@@ -9,7 +9,7 @@ templ Toast() {
 	>
 		<template x-teleport="body">
 			<div
-				class="fixed right-4 top-4 z-[999] max-w-sm space-y-3 pointer-events-none"
+				class="pointer-events-none fixed top-4 right-4 z-[999] max-w-sm space-y-3"
 				@add-toast.window="add"
 			>
 				<template x-for="toast in toasts" :key="toast.id">
