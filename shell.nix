@@ -35,9 +35,10 @@ pkgs.mkShell {
     export BANTERBUS_DB_HOST=localhost
     export BANTERBUS_DB_USERNAME=postgres
     export BANTERBUS_DB_PASSWORD=postgres
-    export BANTERBUS_DB_PORT=15432
+    export BANTERBUS_DB_PORT="''${POSTGRES_PORT:-15432}"
     export BANTERBUS_DB_NAME=banterbus
-    export BANTERBUS_REDIS_ADDRESS="localhost:6379"
+    # Must match docker-compose.yml, which publishes redis on REDIS_PORT (16379).
+    export BANTERBUS_REDIS_ADDRESS="localhost:''${REDIS_PORT:-16379}"
     export BANTERBUS_ENVIRONMENT=local
     export BANTERBUS_AUTO_RECONNECT=true
     export BANTERBUS_JWKS_URL=http://localhost:9091/default/jwks
