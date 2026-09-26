@@ -20,8 +20,6 @@ JOIN fibbing_it_rounds AS fr ON fr.game_state_id = gs.id
 LEFT JOIN
     fibbing_it_player_roles AS fpr
     ON p.id = fpr.player_id AND fr.id = fpr.round_id
--- INFO: The fibber must see the fibber question; joining normal_question_id only used
--- to hand the fibber the normal question on every refresh.
 LEFT JOIN questions AS q ON q.id = CASE
     WHEN fpr.player_role = 'fibber' THEN fr.fibber_question_id
     ELSE fr.normal_question_id

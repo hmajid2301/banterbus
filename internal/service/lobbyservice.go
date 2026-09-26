@@ -42,15 +42,14 @@ type LobbyService struct {
 
 const MinimumPlayers = 2
 
-var ErrNotEnoughPlayers = errors.New("not enough players to start the game")
-var ErrNicknameExists = errors.New("nickname already exists in room")
-
 var (
-	ErrRoomNotFound       = errors.New("room not found")
-	ErrRoomAlreadyStarted = errors.New("game has already started")
+	ErrNotEnoughPlayers    = errors.New("not enough players to start the game")
+	ErrNicknameExists      = errors.New("nickname already exists in room")
+	ErrRoomNotFound        = errors.New("room not found")
+	ErrRoomAlreadyStarted  = errors.New("game has already started")
+	ErrPlayerAlreadyInRoom = errors.New("player is already in the room")
+	ErrPlayerNotInGame     = errors.New("player is not currently in any game")
 )
-var ErrPlayerAlreadyInRoom = errors.New("player is already in the room")
-var ErrPlayerNotInGame = errors.New("player is not currently in any game")
 
 func NewLobbyService(store LobbyStore, randomizer Randomizer, defaultLocale string) *LobbyService {
 	return &LobbyService{

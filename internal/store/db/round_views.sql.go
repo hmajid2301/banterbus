@@ -152,8 +152,6 @@ type GetCurrentQuestionByPlayerIDRow struct {
 	IsAnswerReady  bool
 }
 
-// INFO: The fibber must see the fibber question; joining normal_question_id only used
-// to hand the fibber the normal question on every refresh.
 // INFO: round restarts for every round type (free_form 1-3, then multiple_choice 1-3),
 // so only created_at identifies the current round.
 func (q *Queries) GetCurrentQuestionByPlayerID(ctx context.Context, id uuid.UUID) (GetCurrentQuestionByPlayerIDRow, error) {

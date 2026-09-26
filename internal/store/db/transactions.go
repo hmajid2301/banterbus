@@ -337,11 +337,7 @@ type UpdateStateToQuestionResult struct {
 	RoundType   string
 	RoundNumber int32
 	Players     []GetAllPlayersByGameStateIDRow
-	// INFO: AlreadyInQuestionState is true when the game was already in the
-	// question state, so no new round row was created and the questions drawn
-	// by the caller were not persisted. Callers must read the stored round
-	// instead of publishing their own draw, otherwise the screen and the round
-	// row diverge.
+	// INFO: set when the round already existed; callers must read the stored round, not their own draw.
 	AlreadyInQuestionState bool
 }
 
