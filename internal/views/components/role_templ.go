@@ -48,7 +48,7 @@ func Role(role string, showRole bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"setTimeout(() => showModal = false, 15000)\" @keydown.escape=\"showModal = false\"><div class=\"flex items-center space-x-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"setTimeout(() => showModal = false, 6000)\" @keydown.escape=\"showModal = false\"><div class=\"flex items-center space-x-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -89,7 +89,7 @@ func Role(role string, showRole bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></div><button type=\"button\" @click=\"showModal = true; setTimeout(() => showModal = false, 15000)\"><i class=\"hgi hgi-solid hgi-information-circle\"></i></button><div class=\"bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black\" x-show=\"showModal\"><div class=\"bg-surface0 mx-auto max-w-3xl rounded px-6 py-4 text-left shadow-lg\" @click.away=\"showModal = false\" x-transition:enter=\"motion-safe:ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\"><div class=\"flex items-center justify-between\"><button type=\"button\" aria-label=\"Close\" class=\"z-50 cursor-pointer\" @click=\"showModal = false\"><i class=\"hgi hgi-solid hgi-cancel-01\"></i></button></div><div class=\"text-text2\"><div class=\"flex items-center justify-between\"><div class=\"text-center text-2xl\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></div><button type=\"button\" @click=\"showModal = true; setTimeout(() => showModal = false, 15000)\"><i class=\"hgi hgi-solid hgi-information-circle\"></i></button><div class=\"bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black\" x-show=\"showModal\" x-cloak @click.self=\"showModal = false\"><div class=\"bg-surface0 mx-auto max-w-3xl rounded px-6 py-4 text-left shadow-lg\" @click.away=\"showModal = false\" x-transition:enter=\"motion-safe:ease-out duration-300\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\"><div class=\"flex items-center justify-between\"><button type=\"button\" aria-label=\"Close\" class=\"z-50 cursor-pointer\" @click=\"showModal = false\"><i class=\"hgi hgi-solid hgi-cancel-01\"></i></button></div><div class=\"text-text2\"><div class=\"flex items-center justify-between\"><div class=\"text-center text-2xl\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -111,7 +111,7 @@ func Role(role string, showRole bool) templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "role.sush"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 53, Col: 34}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 55, Col: 34}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -124,7 +124,7 @@ func Role(role string, showRole bool) templ.Component {
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "role.you_are"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 56, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 58, Col: 37}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
@@ -137,7 +137,7 @@ func Role(role string, showRole bool) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(toRoleI18N(ctx, role))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 56, Col: 63}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/role.templ`, Line: 58, Col: 63}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {

@@ -65,8 +65,12 @@ templ Base(languages map[string]string, environment string) {
 		<script src="/static/js/connection-status.js"></script>
 		<script>
 			htmx.on("htmx:wsBeforeMessage", (evt) => {
+				const raw = evt.detail.message;
+				if (typeof raw !== "string" || !raw.trimStart().startsWith("{")) {
+					return;
+				}
 				try {
-					const { message, type } = JSON.parse(evt.detail.message);
+					const { message, type } = JSON.parse(raw);
 					window.toast(message, type);
 					if (type === "failure") {
 						console.log(message);
@@ -75,7 +79,7 @@ templ Base(languages map[string]string, environment string) {
 					console.error(
 						"Failed to parse or handle message:",
 						err,
-						evt.detail.message,
+						raw,
 					);
 				}
 			});

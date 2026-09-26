@@ -10,29 +10,39 @@ import (
 templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-5xl">
-			<div class="text-text2 flex flex-col items-center justify-center space-y-3 sm:space-y-4 md:space-y-6">
+			<div class="flex flex-col justify-center items-center space-y-3 sm:space-y-4 md:space-y-6 text-text2">
 				@components.PauseBanner(components.PauseBannerProps{
 					IsPaused: state.IsPaused,
 					IsHost:   currentPlayer.IsHost,
 				})
-				<div class="text-base text-white sm:text-lg md:text-xl">{ strconv.Itoa(state.Round) } / 3</div>
+				<div class="text-base text-white sm:text-lg md:text-xl">{ i18n.T(ctx, "roundtype."+state.RoundType) } &middot; { i18n.T(ctx, "question.round") } { strconv.Itoa(state.Round) } / 3</div>
 				<div class="text-center">
 					@components.CircularTimer(components.CircularTimerProps{
 						InitialSeconds: int(state.Deadline.Seconds()),
 						Size:           "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16",
 					})
 				</div>
-				<div class="text-center text-base text-white sm:text-lg md:text-xl lg:text-2xl">{ state.Question }</div>
-				<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				if state.RoundType == service.RoundTypeMostLikely {
+					<div class="text-base text-center text-white sm:text-lg md:text-xl lg:text-2xl">{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }</div>
+				} else {
+					<div class="text-base text-center text-white sm:text-lg md:text-xl lg:text-2xl">{ state.Question }</div>
+				}
+				<div class="grid grid-cols-1 gap-4 w-full sm:grid-cols-2 lg:grid-cols-3">
 					// INFO: Render the current player first
 					for _, player := range state.Players {
 						if currentPlayer.ID.String() == player.ID.String() {
-							<div class="bg-surface1 flex flex-col items-center space-y-2 rounded-lg p-4">
+							<div class="flex flex-col items-center p-4 space-y-2 rounded-lg bg-surface1">
 								<p class="font-semibold text-white">{ player.Nickname }</p>
-								<div class="border-blue bg-overlay0 h-20 w-20 rounded-full border-2 sm:h-16 sm:w-16">
-									<img src={ player.Avatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
+								<div class="w-20 h-20 rounded-full border-2 sm:w-16 sm:h-16 border-blue bg-overlay0">
+									<img src={ player.Avatar } alt="avatar" class="object-cover w-full h-full rounded-full"/>
 								</div>
-								<p class="text-center text-sm text-white">{ i18n.T(ctx, "voting.answer_label") }: { player.Answer }</p>
+								<p class="text-sm text-center text-white">{ i18n.T(ctx, "voting.answer_label") }:
+									if player.Answer != "" {
+										{ player.Answer }
+									} else {
+										<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
+									}
+								</p>
 								<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
 							</div>
 						}
@@ -40,15 +50,20 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 					// INFO: Render the rest of the players that you can vote for
 					for _, player := range state.Players {
 						if currentPlayer.ID.String() != player.ID.String() {
-							<div class="bg-overlay0 border-text2 hover:border-blue hover:bg-surface1 flex flex-col items-center space-y-2 rounded-lg border p-4 transition-all">
-								<form id="vote_for_player" hx-vals='{"message_type": "submit_vote" }' ws-send class="w-full">
-									<button type="submit" hx-include="this" class="flex w-full cursor-pointer flex-col items-center space-y-2" aria-label={ i18n.T(ctx, "voting.submit_vote") }>
+							<div class={ voteCardClass(player.Answer != "") }>
+								<form hx-vals='{"message_type": "submit_vote" }' ws-send class="w-full">
+									<button type="submit" hx-include="this" class="flex flex-col items-center space-y-2 w-full cursor-pointer" aria-label={ i18n.T(ctx, "voting.vote_for") + " " + player.Nickname }>
 										<p class="font-semibold text-white">{ player.Nickname }</p>
-										<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
-											<img src={ player.Avatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
+										<div class="w-20 h-20 rounded-full sm:w-16 sm:h-16 bg-surface1">
+											<img src={ player.Avatar } alt="avatar" class="object-cover w-full h-full rounded-full"/>
 										</div>
-										<p class="text-center text-sm text-white">
-											{ i18n.T(ctx, "voting.answer_label") }: { player.Answer }
+										<p class="text-sm text-center text-white">
+											{ i18n.T(ctx, "voting.answer_label") }:
+											if player.Answer != "" {
+												{ player.Answer }
+											} else {
+												<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
+											}
 										</p>
 										<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
 										<input class="hidden" name="voted_player_nickname" value={ player.Nickname }/>
@@ -60,12 +75,12 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 				</div>
 				<form id="toggle_ready_form" hx-vals='{"message_type": "toggle_voting_is_ready" }' ws-send class="w-full">
 					if currentPlayer.IsReady {
-						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-							{ i18n.T(ctx, "common.ready_button") }
+						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+							{ i18n.T(ctx, "common.not_ready_button") }
 						}
 					} else {
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-							{ i18n.T(ctx, "common.not_ready_button") }
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+							{ i18n.T(ctx, "common.ready_button") }
 						}
 					}
 				</form>
@@ -89,4 +104,11 @@ templ VoteCounts(state service.VotingState) {
 			{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }
 		</p>
 	}
+}
+
+func voteCardClass(hasAnswer bool) string {
+	if hasAnswer {
+		return "flex flex-col items-center p-4 space-y-2 rounded-lg border transition-all bg-overlay0 border-text2 hover:border-blue hover:bg-surface1"
+	}
+	return "flex flex-col items-center p-4 space-y-2 rounded-lg border transition-all bg-overlay0 border-text2 hover:border-blue hover:bg-surface1 opacity-60"
 }

@@ -37,10 +37,11 @@ pt-PT:
     submit_answer_button: "Enviar Resposta"
   voting:
     votes: "Votos"
+    no_answer: "Sem resposta"
   reveal:
     voted_for: "Todos vocês votaram"
     they_were: "Eles eram"
-    you_failed: "Não conseguiu votar num único jogador ..."
+    you_failed: "O grupo não conseguiu chegar a um acordo sobre um único jogador ..."
   newround:
     title: "Nova Rodada!"
     type_label: "Tipo de Rodada:"

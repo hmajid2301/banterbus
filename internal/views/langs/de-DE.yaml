@@ -50,10 +50,11 @@ de-DE:
     votes: "Stimmen"
     answer_label: "Antwort"
     submit_vote: "Stimme abgeben"
+    no_answer: "Keine Antwort"
   reveal:
     voted_for: "Sie haben alle gestimmt für"
     they_were: "Sie waren"
-    you_failed: "Sie haben es versäumt, für einen einzigen Spieler zu stimmen ..."
+    you_failed: "Die Gruppe konnte sich nicht auf einen Spieler einigen ..."
     react: "Reagieren Sie mit einem Emoji:"
     waiting_for_reactions: "Tippen Sie auf ein Emoji, um zu reagieren!"
   newround:

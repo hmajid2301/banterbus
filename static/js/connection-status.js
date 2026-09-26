@@ -9,15 +9,6 @@
       lastConnectionState = 'open';
     }
   });
-  
-  // Show connection success on first load
-  htmx.on('htmx:load', () => {
-    setTimeout(() => {
-      if (lastConnectionState === 'open') {
-        window.toast('Connected', 'success');
-      }
-    }, 500);
-  });
 
   htmx.on('htmx:wsClose', () => {
     if (lastConnectionState !== 'closed') {
@@ -36,5 +27,12 @@
   htmx.on('htmx:wsError', () => {
     window.toast('Connection Error - Retrying...', 'failure');
     lastConnectionState = 'error';
+  });
+
+  // INFO: New screens are full-page OOB swaps, so jump back to the top.
+  htmx.on('htmx:afterSwap', (e) => {
+    if (e.detail.target && e.detail.target.id === 'page') {
+      window.scrollTo(0, 0);
+    }
   });
 })();

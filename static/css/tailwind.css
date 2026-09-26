@@ -167,3 +167,8 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* INFO: Hide Alpine x-cloak elements until Alpine hydrates */
+[x-cloak] {
+  display: none !important;
+}

@@ -9,7 +9,7 @@ import (
 templ Role(role string, showRole bool) {
 	<div
 		x-data={ toJSON(map[string]any{"showModal": showRole}) }
-		x-init="setTimeout(() => showModal = false, 15000)"
+		x-init="setTimeout(() => showModal = false, 6000)"
 		@keydown.escape="showModal = false"
 	>
 		<div class="flex items-center space-x-2">
@@ -28,6 +28,8 @@ templ Role(role string, showRole bool) {
 		<div
 			class="bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black"
 			x-show="showModal"
+			x-cloak
+			@click.self="showModal = false"
 		>
 			<div
 				class="bg-surface0 mx-auto max-w-3xl rounded px-6 py-4 text-left shadow-lg"

@@ -3,8 +3,9 @@ package sections
 import (
 	"context"
 	"fmt"
-	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
+
+	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
 	"strconv"
 )
@@ -12,40 +13,86 @@ import (
 templ Reveal(state service.RevealRoleState) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-3xl">
-			<div class="text-text2 flex flex-col items-center justify-center space-y-3 sm:space-y-4 md:space-y-6">
-				<div class="text-base text-white sm:text-lg md:text-xl">{ strconv.Itoa(state.Round) } / 3</div>
-				<div class="text-center">
+			<div class="flex flex-col justify-center items-center space-y-4 sm:space-y-5 md:space-y-6">
+				<div class="text-sm text-text2">
+					{ i18n.T(ctx, "roundtype."+state.RoundType) }
+					&middot; { i18n.T(ctx, "question.round") } { strconv.Itoa(state.Round) } / 3
+				</div>
+				<div class="flex flex-col items-center space-y-3 text-center">
+					if state.VotedForPlayerNickname != "" {
+						<h1 class="text-2xl font-bold text-white sm:text-3xl">
+							{ i18n.T(ctx, "reveal.voted_for") }
+							<span class="text-gold">{ state.VotedForPlayerNickname }</span>
+						</h1>
+						<div class="w-20 h-20 rounded-full border-2 border-gold sm:w-24 sm:h-24 bg-overlay0">
+							<img src={ state.VotedForPlayerAvatar } alt="avatar" class="object-cover w-full h-full rounded-full"/>
+						</div>
+						<div class="text-lg text-white">
+							{ i18n.T(ctx, "reveal.they_were") }
+							<span class="font-semibold text-gold">{ toRoleI18N(ctx, state.VotedForPlayerRole) }</span>
+						</div>
+					} else {
+						<h1 class="max-w-xl text-xl font-semibold text-white sm:text-2xl">
+							{ i18n.T(ctx, "reveal.you_failed") }
+						</h1>
+					}
+				</div>
+				<div class="flex items-center gap-2 text-sm text-text2">
+					{ i18n.T(ctx, "reveal.next_in") }
 					@components.CircularTimer(components.CircularTimerProps{
 						InitialSeconds: int(state.Deadline.Seconds()),
-						Size:           "w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16",
+						Size:           "w-8 h-8",
 					})
 				</div>
-				<div class="flex w-full flex-col items-center space-y-4">
-					<div class="flex flex-col items-center space-y-3">
-						if state.VotedForPlayerNickname != "" {
-							<div class="text-center text-white">{ i18n.T(ctx, "reveal.voted_for") }</div>
-							<div class="font-semibold text-white">{ state.VotedForPlayerNickname }</div>
-							<div class="bg-overlay0 h-20 w-20 rounded-full border-2 border-white sm:h-24 sm:w-24">
-								<img src={ state.VotedForPlayerAvatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
-							</div>
-							<div class="text-center text-white">{ i18n.T(ctx, "reveal.they_were") } { toRoleI18N(ctx, state.VotedForPlayerRole) }</div>
-						} else {
-							<div class="text-center text-lg text-white">
-								{ i18n.T(ctx, "reveal.you_failed") }
+				if len(state.Players) > 0 {
+					<div class="w-full max-w-2xl space-y-2">
+						if state.Question != "" {
+							<div class="p-4 rounded-lg bg-surface0">
+								<div class="mb-1 text-xs uppercase tracking-wide text-text2">{ i18n.T(ctx, "reveal.question") }</div>
+								if state.RoundType == service.RoundTypeMostLikely {
+									<div class="text-white">{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }</div>
+								} else {
+									<div class="text-white">{ state.Question }</div>
+								}
 							</div>
 						}
+						<div class="p-2 space-y-2 rounded-lg bg-surface0">
+							<div class="px-2 pt-1 text-xs uppercase tracking-wide text-text2">{ i18n.T(ctx, "reveal.answers") }</div>
+							for _, p := range state.Players {
+								<div class="flex items-center gap-3 p-2 rounded-lg bg-surface1">
+									<img src={ p.Avatar } alt={ i18n.T(ctx, "components.player_avatar_alt") } class="object-cover w-10 h-10 rounded-full"/>
+									<div class="flex-grow min-w-0">
+										<div class="flex items-center gap-2">
+											<span class="font-semibold text-white">{ p.Nickname }</span>
+											if p.Role == service.FibberRole {
+												<span class="px-2 py-0.5 text-xs font-bold text-black rounded-full bg-red">{ i18n.T(ctx, "reveal.fibber_tag") }</span>
+											}
+										</div>
+										if p.Answer != "" {
+											<div class="truncate text-sm text-text2">{ p.Answer }</div>
+										} else {
+											<div class="text-sm italic text-text2">{ i18n.T(ctx, "voting.no_answer") }</div>
+										}
+									</div>
+									<div class="shrink-0 text-sm text-text2">
+										<span class="font-bold text-white">{ strconv.Itoa(p.Votes) }</span>
+										{ " " }
+										{ i18n.T(ctx, "reveal.votes") }
+									</div>
+								</div>
+							}
+						</div>
 					</div>
-				</div>
+				}
 				<div class="w-full max-w-md">
-					@components.ReactionDisplay()
-					<div class="bg-surface0 mt-4 rounded-lg p-3">
-						<p class="mb-2 text-center text-sm text-white">{ i18n.T(ctx, "reveal.react") }</p>
+					<div class="p-3 space-y-3 rounded-lg bg-surface0">
+						@components.ReactionDisplay()
 						<div class="grid grid-cols-6 gap-2">
 							for _, emoji := range []string{"😂", "😱", "🤯", "💀", "👏", "🔥", "😭", "🤔", "😏", "❤️", "👎", "🎉"} {
 								<form ws-send hx-vals={ fmt.Sprintf(`{"message_type": "send_reaction", "emoji": "%s"}`, emoji) }>
 									<button
 										type="submit"
-										class="hover:bg-surface1 w-full rounded-lg p-2 text-3xl transition-transform hover:scale-125 active:scale-95"
+										class="p-2 w-full min-h-11 text-3xl rounded-lg bg-surface1 hover:bg-surface2 transition-transform hover:scale-110 active:scale-95"
 										aria-label={ fmt.Sprintf("React with %s", emoji) }
 										hx-indicator="none"
 									>

@@ -3,6 +3,18 @@ document.addEventListener("alpine:init", () => {
     toasts: [],
 
     add(event) {
+      // INFO: Don't stack duplicates: repeated identical messages (e.g. a
+      // connection toast per websocket swap) refresh the existing toast
+      // instead of piling up.
+      const duplicate = this.toasts.find(
+        (toast) => toast.message === event.detail.message && toast.type === event.detail.type,
+      );
+      if (duplicate) {
+        const index = this.toasts.indexOf(duplicate);
+        this.toasts.splice(index, 1, { ...duplicate, show: true });
+        return;
+      }
+
       this.toasts.push({
         id: `toast-${Math.random().toString(16).slice(2)}`,
         message: event.detail.message,
@@ -20,7 +32,16 @@ document.addEventListener("alpine:init", () => {
     remove(id) {
       const toast = this.toasts.find((toast) => toast.id === id);
       const index = this.toasts.findIndex((toast) => toast.id === id);
+      if (index === -1) {
+        return;
+      }
       this.toasts.splice(index, 1, { ...toast, show: false });
+      setTimeout(() => {
+        const idx = this.toasts.findIndex((toast) => toast.id === id);
+        if (idx !== -1) {
+          this.toasts.splice(idx, 1);
+        }
+      }, 300);
     },
 
     dismiss(id) {

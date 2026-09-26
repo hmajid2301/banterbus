@@ -39,23 +39,31 @@ en-GB:
     player_count_warning: "Warning"
     player_count_warning_message: "The game is best with at least 6 players for the optimal experience"
   role:
-    sush: "Sush don't tell anyone!"
+    sush: "Shh... don't tell anyone!"
     you_are: "You are"
     view_role: "View Role"
   question:
     round: "Round"
     answer_placeholder: "Enter your answer here ..."
     submit_answer_button: "Submit Answer"
+    most_likely_prefix: "Who is most likely"
   voting:
     votes: "Votes"
     answer_label: "Answer"
     submit_vote: "Submit Vote"
+    vote_for: "Vote for"
+    no_answer: "No answer"
   reveal:
     voted_for: "You all voted for"
     they_were: "They were"
-    you_failed: "You failed to vote for a single player ..."
+    you_failed: "The group could not agree on one player."
     react: "React with an emoji:"
     waiting_for_reactions: "Tap an emoji to react!"
+    fibber_tag: "FIBBER"
+    question: "The question"
+    answers: "Answers"
+    next_in: "Next round in"
+    votes: "votes"
   newround:
     title: "New Round!"
     type_label: "Round Type:"
@@ -66,8 +74,14 @@ en-GB:
     most_likely: "Most Likely"
   winner:
     the_winner_is: "The winner is"
+    tie: "It's a tie!"
+    play_again: "Play again"
   score:
     scoreboard: "Scoreboard"
+    fibber_caught: "The fibber was caught!"
+    fibber_escaped: "The fibber got away — nobody scored this round."
+    next_in: "Next round in"
+    game_over: "Game over"
   join:
     join_game_room: "Join Game Room"
     join_description: "Enter your nickname and the room code to join the game"
