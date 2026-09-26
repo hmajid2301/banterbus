@@ -11,30 +11,33 @@ RETURNING *;
 -- name: GetAnswerIsReadyByPlayerID :one
 SELECT COALESCE(fa.is_ready, FALSE) AS is_ready
 FROM fibbing_it_answers fa
-WHERE fa.player_id = $1
-  AND fa.round_id = (
-    SELECT fir.id
-    FROM fibbing_it_rounds fir
-    JOIN game_state gs ON fir.game_state_id = gs.id
-    JOIN rooms_players rp ON gs.room_id = rp.room_id
-    WHERE rp.player_id = $1
-    ORDER BY fir.created_at DESC
-    LIMIT 1
-  );
+WHERE
+    fa.player_id = $1
+    AND fa.round_id = (
+        SELECT fir.id
+        FROM fibbing_it_rounds fir
+        JOIN game_state gs ON fir.game_state_id = gs.id
+        JOIN rooms_players rp ON gs.room_id = rp.room_id
+        WHERE rp.player_id = $1
+        ORDER BY fir.created_at DESC
+        LIMIT 1
+    );
 
 
 -- name: ToggleAnswerIsReady :one
 UPDATE fibbing_it_answers AS fa SET is_ready = NOT is_ready
-WHERE fa.player_id = $1
-  AND fa.round_id = (
-    SELECT fir.id
-    FROM fibbing_it_rounds fir
-    JOIN game_state gs ON fir.game_state_id = gs.id
-    JOIN rooms_players rp ON gs.room_id = rp.room_id
-    WHERE rp.player_id = $1
-    ORDER BY fir.created_at DESC
-    LIMIT 1
-  ) RETURNING *;
+WHERE
+    fa.player_id = $1
+    AND fa.round_id = (
+        SELECT fir.id
+        FROM fibbing_it_rounds fir
+        JOIN game_state gs ON fir.game_state_id = gs.id
+        JOIN rooms_players rp ON gs.room_id = rp.room_id
+        WHERE rp.player_id = $1
+        ORDER BY fir.created_at DESC
+        LIMIT 1
+    )
+RETURNING *;
 
 
 -- name: GetAllPlayerAnswerIsReady :one

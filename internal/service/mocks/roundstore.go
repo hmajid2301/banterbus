@@ -18,10 +18,19 @@ func NewMockRoundStore(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockRoundStore {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockRoundStore{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -73,7 +82,7 @@ type MockRoundStore_CountTotalRoundsByGameStateID_Call struct {
 // CountTotalRoundsByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - gameStateID uuid.UUID
-func (_e *MockRoundStore_Expecter) CountTotalRoundsByGameStateID(ctx interface{}, gameStateID interface{}) *MockRoundStore_CountTotalRoundsByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) CountTotalRoundsByGameStateID(ctx any, gameStateID any) *MockRoundStore_CountTotalRoundsByGameStateID_Call {
 	return &MockRoundStore_CountTotalRoundsByGameStateID_Call{Call: _e.mock.On("CountTotalRoundsByGameStateID", ctx, gameStateID)}
 }
 
@@ -139,7 +148,7 @@ type MockRoundStore_GetAllPlayerAnswerIsReady_Call struct {
 // GetAllPlayerAnswerIsReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayerAnswerIsReady(ctx interface{}, id interface{}) *MockRoundStore_GetAllPlayerAnswerIsReady_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayerAnswerIsReady(ctx any, id any) *MockRoundStore_GetAllPlayerAnswerIsReady_Call {
 	return &MockRoundStore_GetAllPlayerAnswerIsReady_Call{Call: _e.mock.On("GetAllPlayerAnswerIsReady", ctx, id)}
 }
 
@@ -205,7 +214,7 @@ type MockRoundStore_GetAllPlayerAnswerIsReadyByPlayerID_Call struct {
 // GetAllPlayerAnswerIsReadyByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayerAnswerIsReadyByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetAllPlayerAnswerIsReadyByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayerAnswerIsReadyByPlayerID(ctx any, playerID any) *MockRoundStore_GetAllPlayerAnswerIsReadyByPlayerID_Call {
 	return &MockRoundStore_GetAllPlayerAnswerIsReadyByPlayerID_Call{Call: _e.mock.On("GetAllPlayerAnswerIsReadyByPlayerID", ctx, playerID)}
 }
 
@@ -273,7 +282,7 @@ type MockRoundStore_GetAllPlayersByGameStateID_Call struct {
 // GetAllPlayersByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayersByGameStateID(ctx interface{}, id interface{}) *MockRoundStore_GetAllPlayersByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayersByGameStateID(ctx any, id any) *MockRoundStore_GetAllPlayersByGameStateID_Call {
 	return &MockRoundStore_GetAllPlayersByGameStateID_Call{Call: _e.mock.On("GetAllPlayersByGameStateID", ctx, id)}
 }
 
@@ -341,7 +350,7 @@ type MockRoundStore_GetAllPlayersInRoom_Call struct {
 // GetAllPlayersInRoom is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayersInRoom(ctx interface{}, playerID interface{}) *MockRoundStore_GetAllPlayersInRoom_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayersInRoom(ctx any, playerID any) *MockRoundStore_GetAllPlayersInRoom_Call {
 	return &MockRoundStore_GetAllPlayersInRoom_Call{Call: _e.mock.On("GetAllPlayersInRoom", ctx, playerID)}
 }
 
@@ -409,7 +418,7 @@ type MockRoundStore_GetAllPlayersQuestionStateByGameStateID_Call struct {
 // GetAllPlayersQuestionStateByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayersQuestionStateByGameStateID(ctx interface{}, id interface{}) *MockRoundStore_GetAllPlayersQuestionStateByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayersQuestionStateByGameStateID(ctx any, id any) *MockRoundStore_GetAllPlayersQuestionStateByGameStateID_Call {
 	return &MockRoundStore_GetAllPlayersQuestionStateByGameStateID_Call{Call: _e.mock.On("GetAllPlayersQuestionStateByGameStateID", ctx, id)}
 }
 
@@ -475,7 +484,7 @@ type MockRoundStore_GetAllPlayersVotingIsReady_Call struct {
 // GetAllPlayersVotingIsReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayersVotingIsReady(ctx interface{}, id interface{}) *MockRoundStore_GetAllPlayersVotingIsReady_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayersVotingIsReady(ctx any, id any) *MockRoundStore_GetAllPlayersVotingIsReady_Call {
 	return &MockRoundStore_GetAllPlayersVotingIsReady_Call{Call: _e.mock.On("GetAllPlayersVotingIsReady", ctx, id)}
 }
 
@@ -541,7 +550,7 @@ type MockRoundStore_GetAllPlayersVotingIsReadyByPlayerID_Call struct {
 // GetAllPlayersVotingIsReadyByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAllPlayersVotingIsReadyByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetAllPlayersVotingIsReadyByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetAllPlayersVotingIsReadyByPlayerID(ctx any, playerID any) *MockRoundStore_GetAllPlayersVotingIsReadyByPlayerID_Call {
 	return &MockRoundStore_GetAllPlayersVotingIsReadyByPlayerID_Call{Call: _e.mock.On("GetAllPlayersVotingIsReadyByPlayerID", ctx, playerID)}
 }
 
@@ -609,7 +618,7 @@ type MockRoundStore_GetAllVotesForRoundByGameStateID_Call struct {
 // GetAllVotesForRoundByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetAllVotesForRoundByGameStateIDParams
-func (_e *MockRoundStore_Expecter) GetAllVotesForRoundByGameStateID(ctx interface{}, arg interface{}) *MockRoundStore_GetAllVotesForRoundByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) GetAllVotesForRoundByGameStateID(ctx any, arg any) *MockRoundStore_GetAllVotesForRoundByGameStateID_Call {
 	return &MockRoundStore_GetAllVotesForRoundByGameStateID_Call{Call: _e.mock.On("GetAllVotesForRoundByGameStateID", ctx, arg)}
 }
 
@@ -675,7 +684,7 @@ type MockRoundStore_GetAnswerIsReadyByPlayerID_Call struct {
 // GetAnswerIsReadyByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetAnswerIsReadyByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetAnswerIsReadyByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetAnswerIsReadyByPlayerID(ctx any, playerID any) *MockRoundStore_GetAnswerIsReadyByPlayerID_Call {
 	return &MockRoundStore_GetAnswerIsReadyByPlayerID_Call{Call: _e.mock.On("GetAnswerIsReadyByPlayerID", ctx, playerID)}
 }
 
@@ -741,7 +750,7 @@ type MockRoundStore_GetCurrentQuestionByPlayerID_Call struct {
 // GetCurrentQuestionByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetCurrentQuestionByPlayerID(ctx interface{}, id interface{}) *MockRoundStore_GetCurrentQuestionByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetCurrentQuestionByPlayerID(ctx any, id any) *MockRoundStore_GetCurrentQuestionByPlayerID_Call {
 	return &MockRoundStore_GetCurrentQuestionByPlayerID_Call{Call: _e.mock.On("GetCurrentQuestionByPlayerID", ctx, id)}
 }
 
@@ -807,7 +816,7 @@ type MockRoundStore_GetFibberByRoundID_Call struct {
 // GetFibberByRoundID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - roundID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetFibberByRoundID(ctx interface{}, roundID interface{}) *MockRoundStore_GetFibberByRoundID_Call {
+func (_e *MockRoundStore_Expecter) GetFibberByRoundID(ctx any, roundID any) *MockRoundStore_GetFibberByRoundID_Call {
 	return &MockRoundStore_GetFibberByRoundID_Call{Call: _e.mock.On("GetFibberByRoundID", ctx, roundID)}
 }
 
@@ -873,7 +882,7 @@ type MockRoundStore_GetGameState_Call struct {
 // GetGameState is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetGameState(ctx interface{}, id interface{}) *MockRoundStore_GetGameState_Call {
+func (_e *MockRoundStore_Expecter) GetGameState(ctx any, id any) *MockRoundStore_GetGameState_Call {
 	return &MockRoundStore_GetGameState_Call{Call: _e.mock.On("GetGameState", ctx, id)}
 }
 
@@ -939,7 +948,7 @@ type MockRoundStore_GetGameStateByPlayerID_Call struct {
 // GetGameStateByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetGameStateByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetGameStateByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetGameStateByPlayerID(ctx any, playerID any) *MockRoundStore_GetGameStateByPlayerID_Call {
 	return &MockRoundStore_GetGameStateByPlayerID_Call{Call: _e.mock.On("GetGameStateByPlayerID", ctx, playerID)}
 }
 
@@ -1005,7 +1014,7 @@ type MockRoundStore_GetLatestRoundByGameStateID_Call struct {
 // GetLatestRoundByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetLatestRoundByGameStateID(ctx interface{}, id interface{}) *MockRoundStore_GetLatestRoundByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) GetLatestRoundByGameStateID(ctx any, id any) *MockRoundStore_GetLatestRoundByGameStateID_Call {
 	return &MockRoundStore_GetLatestRoundByGameStateID_Call{Call: _e.mock.On("GetLatestRoundByGameStateID", ctx, id)}
 }
 
@@ -1071,7 +1080,7 @@ type MockRoundStore_GetLatestRoundByPlayerID_Call struct {
 // GetLatestRoundByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetLatestRoundByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetLatestRoundByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetLatestRoundByPlayerID(ctx any, playerID any) *MockRoundStore_GetLatestRoundByPlayerID_Call {
 	return &MockRoundStore_GetLatestRoundByPlayerID_Call{Call: _e.mock.On("GetLatestRoundByPlayerID", ctx, playerID)}
 }
 
@@ -1137,7 +1146,7 @@ type MockRoundStore_GetPauseStatus_Call struct {
 // GetPauseStatus is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetPauseStatus(ctx interface{}, id interface{}) *MockRoundStore_GetPauseStatus_Call {
+func (_e *MockRoundStore_Expecter) GetPauseStatus(ctx any, id any) *MockRoundStore_GetPauseStatus_Call {
 	return &MockRoundStore_GetPauseStatus_Call{Call: _e.mock.On("GetPauseStatus", ctx, id)}
 }
 
@@ -1205,7 +1214,7 @@ type MockRoundStore_GetQuestionWithLocalesById_Call struct {
 // GetQuestionWithLocalesById is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) GetQuestionWithLocalesById(ctx interface{}, id interface{}) *MockRoundStore_GetQuestionWithLocalesById_Call {
+func (_e *MockRoundStore_Expecter) GetQuestionWithLocalesById(ctx any, id any) *MockRoundStore_GetQuestionWithLocalesById_Call {
 	return &MockRoundStore_GetQuestionWithLocalesById_Call{Call: _e.mock.On("GetQuestionWithLocalesById", ctx, id)}
 }
 
@@ -1273,7 +1282,7 @@ type MockRoundStore_GetRandomQuestionByRound_Call struct {
 // GetRandomQuestionByRound is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetRandomQuestionByRoundParams
-func (_e *MockRoundStore_Expecter) GetRandomQuestionByRound(ctx interface{}, arg interface{}) *MockRoundStore_GetRandomQuestionByRound_Call {
+func (_e *MockRoundStore_Expecter) GetRandomQuestionByRound(ctx any, arg any) *MockRoundStore_GetRandomQuestionByRound_Call {
 	return &MockRoundStore_GetRandomQuestionByRound_Call{Call: _e.mock.On("GetRandomQuestionByRound", ctx, arg)}
 }
 
@@ -1341,7 +1350,7 @@ type MockRoundStore_GetRandomQuestionInGroup_Call struct {
 // GetRandomQuestionInGroup is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetRandomQuestionInGroupParams
-func (_e *MockRoundStore_Expecter) GetRandomQuestionInGroup(ctx interface{}, arg interface{}) *MockRoundStore_GetRandomQuestionInGroup_Call {
+func (_e *MockRoundStore_Expecter) GetRandomQuestionInGroup(ctx any, arg any) *MockRoundStore_GetRandomQuestionInGroup_Call {
 	return &MockRoundStore_GetRandomQuestionInGroup_Call{Call: _e.mock.On("GetRandomQuestionInGroup", ctx, arg)}
 }
 
@@ -1407,7 +1416,7 @@ type MockRoundStore_GetRoomByPlayerID_Call struct {
 // GetRoomByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetRoomByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetRoomByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetRoomByPlayerID(ctx any, playerID any) *MockRoundStore_GetRoomByPlayerID_Call {
 	return &MockRoundStore_GetRoomByPlayerID_Call{Call: _e.mock.On("GetRoomByPlayerID", ctx, playerID)}
 }
 
@@ -1475,7 +1484,7 @@ type MockRoundStore_GetTotalScoresByGameStateID_Call struct {
 // GetTotalScoresByGameStateID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.GetTotalScoresByGameStateIDParams
-func (_e *MockRoundStore_Expecter) GetTotalScoresByGameStateID(ctx interface{}, arg interface{}) *MockRoundStore_GetTotalScoresByGameStateID_Call {
+func (_e *MockRoundStore_Expecter) GetTotalScoresByGameStateID(ctx any, arg any) *MockRoundStore_GetTotalScoresByGameStateID_Call {
 	return &MockRoundStore_GetTotalScoresByGameStateID_Call{Call: _e.mock.On("GetTotalScoresByGameStateID", ctx, arg)}
 }
 
@@ -1541,7 +1550,7 @@ type MockRoundStore_GetVoteIsReadyByPlayerID_Call struct {
 // GetVoteIsReadyByPlayerID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetVoteIsReadyByPlayerID(ctx interface{}, playerID interface{}) *MockRoundStore_GetVoteIsReadyByPlayerID_Call {
+func (_e *MockRoundStore_Expecter) GetVoteIsReadyByPlayerID(ctx any, playerID any) *MockRoundStore_GetVoteIsReadyByPlayerID_Call {
 	return &MockRoundStore_GetVoteIsReadyByPlayerID_Call{Call: _e.mock.On("GetVoteIsReadyByPlayerID", ctx, playerID)}
 }
 
@@ -1609,7 +1618,7 @@ type MockRoundStore_GetVotingState_Call struct {
 // GetVotingState is a helper method to define mock.On call
 //   - ctx context.Context
 //   - roundID uuid.UUID
-func (_e *MockRoundStore_Expecter) GetVotingState(ctx interface{}, roundID interface{}) *MockRoundStore_GetVotingState_Call {
+func (_e *MockRoundStore_Expecter) GetVotingState(ctx any, roundID any) *MockRoundStore_GetVotingState_Call {
 	return &MockRoundStore_GetVotingState_Call{Call: _e.mock.On("GetVotingState", ctx, roundID)}
 }
 
@@ -1675,7 +1684,7 @@ type MockRoundStore_PauseGame_Call struct {
 // PauseGame is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.PauseGameParams
-func (_e *MockRoundStore_Expecter) PauseGame(ctx interface{}, arg interface{}) *MockRoundStore_PauseGame_Call {
+func (_e *MockRoundStore_Expecter) PauseGame(ctx any, arg any) *MockRoundStore_PauseGame_Call {
 	return &MockRoundStore_PauseGame_Call{Call: _e.mock.On("PauseGame", ctx, arg)}
 }
 
@@ -1741,7 +1750,7 @@ type MockRoundStore_ResumeGame_Call struct {
 // ResumeGame is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockRoundStore_Expecter) ResumeGame(ctx interface{}, id interface{}) *MockRoundStore_ResumeGame_Call {
+func (_e *MockRoundStore_Expecter) ResumeGame(ctx any, id any) *MockRoundStore_ResumeGame_Call {
 	return &MockRoundStore_ResumeGame_Call{Call: _e.mock.On("ResumeGame", ctx, id)}
 }
 
@@ -1807,7 +1816,7 @@ type MockRoundStore_ToggleAnswerIsReady_Call struct {
 // ToggleAnswerIsReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) ToggleAnswerIsReady(ctx interface{}, playerID interface{}) *MockRoundStore_ToggleAnswerIsReady_Call {
+func (_e *MockRoundStore_Expecter) ToggleAnswerIsReady(ctx any, playerID any) *MockRoundStore_ToggleAnswerIsReady_Call {
 	return &MockRoundStore_ToggleAnswerIsReady_Call{Call: _e.mock.On("ToggleAnswerIsReady", ctx, playerID)}
 }
 
@@ -1873,7 +1882,7 @@ type MockRoundStore_ToggleVotingIsReady_Call struct {
 // ToggleVotingIsReady is a helper method to define mock.On call
 //   - ctx context.Context
 //   - playerID uuid.UUID
-func (_e *MockRoundStore_Expecter) ToggleVotingIsReady(ctx interface{}, playerID interface{}) *MockRoundStore_ToggleVotingIsReady_Call {
+func (_e *MockRoundStore_Expecter) ToggleVotingIsReady(ctx any, playerID any) *MockRoundStore_ToggleVotingIsReady_Call {
 	return &MockRoundStore_ToggleVotingIsReady_Call{Call: _e.mock.On("ToggleVotingIsReady", ctx, playerID)}
 }
 
@@ -1939,7 +1948,7 @@ type MockRoundStore_UpdateGameState_Call struct {
 // UpdateGameState is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateGameStateParams
-func (_e *MockRoundStore_Expecter) UpdateGameState(ctx interface{}, arg interface{}) *MockRoundStore_UpdateGameState_Call {
+func (_e *MockRoundStore_Expecter) UpdateGameState(ctx any, arg any) *MockRoundStore_UpdateGameState_Call {
 	return &MockRoundStore_UpdateGameState_Call{Call: _e.mock.On("UpdateGameState", ctx, arg)}
 }
 
@@ -2005,7 +2014,7 @@ type MockRoundStore_UpdateRoomState_Call struct {
 // UpdateRoomState is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateRoomStateParams
-func (_e *MockRoundStore_Expecter) UpdateRoomState(ctx interface{}, arg interface{}) *MockRoundStore_UpdateRoomState_Call {
+func (_e *MockRoundStore_Expecter) UpdateRoomState(ctx any, arg any) *MockRoundStore_UpdateRoomState_Call {
 	return &MockRoundStore_UpdateRoomState_Call{Call: _e.mock.On("UpdateRoomState", ctx, arg)}
 }
 
@@ -2071,7 +2080,7 @@ type MockRoundStore_UpdateStateToQuestion_Call struct {
 // UpdateStateToQuestion is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateStateToQuestionArgs
-func (_e *MockRoundStore_Expecter) UpdateStateToQuestion(ctx interface{}, arg interface{}) *MockRoundStore_UpdateStateToQuestion_Call {
+func (_e *MockRoundStore_Expecter) UpdateStateToQuestion(ctx any, arg any) *MockRoundStore_UpdateStateToQuestion_Call {
 	return &MockRoundStore_UpdateStateToQuestion_Call{Call: _e.mock.On("UpdateStateToQuestion", ctx, arg)}
 }
 
@@ -2137,7 +2146,7 @@ type MockRoundStore_UpdateStateToReveal_Call struct {
 // UpdateStateToReveal is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateStateToRevealArgs
-func (_e *MockRoundStore_Expecter) UpdateStateToReveal(ctx interface{}, arg interface{}) *MockRoundStore_UpdateStateToReveal_Call {
+func (_e *MockRoundStore_Expecter) UpdateStateToReveal(ctx any, arg any) *MockRoundStore_UpdateStateToReveal_Call {
 	return &MockRoundStore_UpdateStateToReveal_Call{Call: _e.mock.On("UpdateStateToReveal", ctx, arg)}
 }
 
@@ -2203,7 +2212,7 @@ type MockRoundStore_UpdateStateToScore_Call struct {
 // UpdateStateToScore is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateStateToScoreArgs
-func (_e *MockRoundStore_Expecter) UpdateStateToScore(ctx interface{}, arg interface{}) *MockRoundStore_UpdateStateToScore_Call {
+func (_e *MockRoundStore_Expecter) UpdateStateToScore(ctx any, arg any) *MockRoundStore_UpdateStateToScore_Call {
 	return &MockRoundStore_UpdateStateToScore_Call{Call: _e.mock.On("UpdateStateToScore", ctx, arg)}
 }
 
@@ -2269,7 +2278,7 @@ type MockRoundStore_UpdateStateToVoting_Call struct {
 // UpdateStateToVoting is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateStateToVotingArgs
-func (_e *MockRoundStore_Expecter) UpdateStateToVoting(ctx interface{}, arg interface{}) *MockRoundStore_UpdateStateToVoting_Call {
+func (_e *MockRoundStore_Expecter) UpdateStateToVoting(ctx any, arg any) *MockRoundStore_UpdateStateToVoting_Call {
 	return &MockRoundStore_UpdateStateToVoting_Call{Call: _e.mock.On("UpdateStateToVoting", ctx, arg)}
 }
 
@@ -2335,7 +2344,7 @@ type MockRoundStore_UpsertFibbingItAnswer_Call struct {
 // UpsertFibbingItAnswer is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpsertFibbingItAnswerParams
-func (_e *MockRoundStore_Expecter) UpsertFibbingItAnswer(ctx interface{}, arg interface{}) *MockRoundStore_UpsertFibbingItAnswer_Call {
+func (_e *MockRoundStore_Expecter) UpsertFibbingItAnswer(ctx any, arg any) *MockRoundStore_UpsertFibbingItAnswer_Call {
 	return &MockRoundStore_UpsertFibbingItAnswer_Call{Call: _e.mock.On("UpsertFibbingItAnswer", ctx, arg)}
 }
 
@@ -2392,7 +2401,7 @@ type MockRoundStore_UpsertFibbingItVote_Call struct {
 // UpsertFibbingItVote is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpsertFibbingItVoteParams
-func (_e *MockRoundStore_Expecter) UpsertFibbingItVote(ctx interface{}, arg interface{}) *MockRoundStore_UpsertFibbingItVote_Call {
+func (_e *MockRoundStore_Expecter) UpsertFibbingItVote(ctx any, arg any) *MockRoundStore_UpsertFibbingItVote_Call {
 	return &MockRoundStore_UpsertFibbingItVote_Call{Call: _e.mock.On("UpsertFibbingItVote", ctx, arg)}
 }
 
