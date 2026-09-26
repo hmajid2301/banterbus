@@ -247,24 +247,7 @@ func (s *Subscriber) UpdateClientsAboutQuestion(
 ) error {
 	var publishErrors error
 	for _, player := range gameState.Players {
-		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
-
-		var buf bytes.Buffer
-		component := sections.Question(gameState, player, showModal)
-		err := component.Render(playerCtx, &buf)
-		if err != nil {
-			s.logger.ErrorContext(ctx, "failed to render question for player",
-				slog.String("player_id", player.ID.String()),
-				slog.Any("error", err))
-			publishErrors = errors.Join(publishErrors, err)
-			continue
-		}
-
-		err = s.websocket.Publish(ctx, player.ID, buf.Bytes())
-		if err != nil {
-			s.logger.ErrorContext(ctx, "failed to publish question update to player",
-				slog.String("player_id", player.ID.String()),
-				slog.Any("error", err))
+		if err := s.publishQuestion(ctx, player, gameState, showModal); err != nil {
 			publishErrors = errors.Join(publishErrors, err)
 		}
 	}
@@ -272,16 +255,113 @@ func (s *Subscriber) UpdateClientsAboutQuestion(
 	return publishErrors
 }
 
+func (s *Subscriber) UpdateClientAboutQuestion(
+	ctx context.Context,
+	playerID uuid.UUID,
+	gameState service.QuestionState,
+	showModal bool,
+) error {
+	for _, player := range gameState.Players {
+		if player.ID == playerID {
+			return s.publishQuestion(ctx, player, gameState, showModal)
+		}
+	}
+
+	return nil
+}
+
+func (s *Subscriber) publishQuestion(
+	ctx context.Context,
+	player service.PlayerWithRole,
+	gameState service.QuestionState,
+	showModal bool,
+) error {
+	playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
+
+	var buf bytes.Buffer
+	component := sections.Question(gameState, player, showModal)
+	err := component.Render(playerCtx, &buf)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to render question for player",
+			slog.String("player_id", player.ID.String()),
+			slog.Any("error", err))
+		return err
+	}
+
+	err = s.websocket.Publish(ctx, player.ID, buf.Bytes())
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to publish question update to player",
+			slog.String("player_id", player.ID.String()),
+			slog.Any("error", err))
+		return err
+	}
+
+	return nil
+}
+
 func (s *Subscriber) UpdateClientsAboutVoting(ctx context.Context, votingState service.VotingState) error {
+	var publishErrors error
+	for _, player := range votingState.Players {
+		if err := s.publishVoting(ctx, player, votingState); err != nil {
+			publishErrors = errors.Join(publishErrors, err)
+		}
+	}
+
+	return publishErrors
+}
+
+func (s *Subscriber) UpdateClientAboutVoting(
+	ctx context.Context,
+	playerID uuid.UUID,
+	votingState service.VotingState,
+) error {
+	for _, player := range votingState.Players {
+		if player.ID == playerID {
+			return s.publishVoting(ctx, player, votingState)
+		}
+	}
+
+	return nil
+}
+
+func (s *Subscriber) publishVoting(
+	ctx context.Context,
+	player service.PlayerWithVoting,
+	votingState service.VotingState,
+) error {
+	playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
+
+	var buf bytes.Buffer
+	component := sections.Voting(votingState, player)
+	err := component.Render(playerCtx, &buf)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to render voting for player",
+			slog.String("player_id", player.ID.String()),
+			slog.Any("error", err))
+		return err
+	}
+
+	err = s.websocket.Publish(ctx, player.ID, buf.Bytes())
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to publish voting update to player",
+			slog.String("player_id", player.ID.String()),
+			slog.Any("error", err))
+		return err
+	}
+
+	return nil
+}
+
+func (s *Subscriber) UpdateClientsAboutVoteCounts(ctx context.Context, votingState service.VotingState) error {
 	var publishErrors error
 	for _, player := range votingState.Players {
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
 
 		var buf bytes.Buffer
-		component := sections.Voting(votingState, player)
+		component := sections.VoteCounts(votingState)
 		err := component.Render(playerCtx, &buf)
 		if err != nil {
-			s.logger.ErrorContext(ctx, "failed to render voting for player",
+			s.logger.ErrorContext(ctx, "failed to render vote counts for player",
 				slog.String("player_id", player.ID.String()),
 				slog.Any("error", err))
 			publishErrors = errors.Join(publishErrors, err)
@@ -290,7 +370,7 @@ func (s *Subscriber) UpdateClientsAboutVoting(ctx context.Context, votingState s
 
 		err = s.websocket.Publish(ctx, player.ID, buf.Bytes())
 		if err != nil {
-			s.logger.ErrorContext(ctx, "failed to publish voting update to player",
+			s.logger.ErrorContext(ctx, "failed to publish vote counts to player",
 				slog.String("player_id", player.ID.String()),
 				slog.Any("error", err))
 			publishErrors = errors.Join(publishErrors, err)

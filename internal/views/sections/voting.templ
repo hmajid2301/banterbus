@@ -33,7 +33,7 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 									<img src={ player.Avatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
 								</div>
 								<p class="text-center text-sm text-white">{ i18n.T(ctx, "voting.answer_label") }: { player.Answer }</p>
-								<p class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
+								<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
 							</div>
 						}
 					}
@@ -50,7 +50,7 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 										<p class="text-center text-sm text-white">
 											{ i18n.T(ctx, "voting.answer_label") }: { player.Answer }
 										</p>
-										<p class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
+										<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
 										<input class="hidden" name="voted_player_nickname" value={ player.Nickname }/>
 									</button>
 								</form>
@@ -77,4 +77,16 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 			</div>
 		</div>
 	</div>
+}
+
+templ VoteCounts(state service.VotingState) {
+	for _, player := range state.Players {
+		<p
+			id={ "player-votes-" + player.ID.String() }
+			hx-swap-oob={ "outerHTML:#player-votes-" + player.ID.String() }
+			class="text-center text-sm text-white"
+		>
+			{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }
+		</p>
+	}
 }

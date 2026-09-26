@@ -116,9 +116,8 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return errors.Join(clientErr, err)
 		}
 
-		// INFO: Only updating individual player's ready status, not full state refresh
 		showRole := false
-		err = sub.UpdateClientsAboutQuestion(ctx, questionState, showRole)
+		err = sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState, showRole)
 		if err != nil {
 			return err
 		}
@@ -190,7 +189,7 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 		slog.String("player_id", client.playerID.String()),
 		slog.String("game_state_id", votingState.GameStateID.String()))
 
-	err = sub.UpdateClientsAboutVoting(ctx, votingState)
+	err = sub.UpdateClientsAboutVoteCounts(ctx, votingState)
 	if err != nil {
 		sub.logger.ErrorContext(ctx, "failed to update clients", slog.Any("error", err))
 	} else {
@@ -226,7 +225,7 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 		return errors.Join(clientErr, err)
 	}
 
-	err = sub.UpdateClientsAboutVoting(ctx, votingState)
+	err = sub.UpdateClientAboutVoting(ctx, client.playerID, votingState)
 	if err != nil {
 		return err
 	}
