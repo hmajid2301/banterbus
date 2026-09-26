@@ -24,7 +24,10 @@ type Toast struct {
 }
 
 // getPlayerLocales fetches all player locales in a single database query
-func (s *Subscriber) getPlayerLocales(ctx context.Context, playerIDs []uuid.UUID) (map[uuid.UUID]string, error) {
+func (s *Subscriber) getPlayerLocales(
+	ctx context.Context,
+	playerIDs []uuid.UUID,
+) (map[uuid.UUID]string, error) {
 	if len(playerIDs) == 0 {
 		return make(map[uuid.UUID]string), nil
 	}
@@ -53,7 +56,10 @@ func (s *Subscriber) getPlayerLocales(ctx context.Context, playerIDs []uuid.UUID
 	return localeMap, nil
 }
 
-func (s *Subscriber) getContextWithPlayerLocale(ctx context.Context, playerID uuid.UUID) context.Context {
+func (s *Subscriber) getContextWithPlayerLocale(
+	ctx context.Context,
+	playerID uuid.UUID,
+) context.Context {
 	player, err := s.playerService.GetPlayerByID(ctx, playerID)
 	if err != nil {
 		if !errors.Is(err, service.ErrPlayerNotFound) {
@@ -83,18 +89,26 @@ func (s *Subscriber) getContextWithPlayerLocale(ctx context.Context, playerID uu
 }
 
 func (s *Subscriber) updateClientsAboutLobby(ctx context.Context, lobby service.Lobby) error {
-	return s.broadcastToPlayers(ctx, lobby.Players, func(player service.LobbyPlayer, playerCtx context.Context) ([]byte, error) {
-		var buf bytes.Buffer
-		component := sections.Lobby(lobby.Code, lobby.Players, player, s.rules)
-		err := component.Render(playerCtx, &buf)
-		if err != nil {
-			return nil, err
-		}
-		return buf.Bytes(), nil
-	})
+	return s.broadcastToPlayers(
+		ctx,
+		lobby.Players,
+		func(player service.LobbyPlayer, playerCtx context.Context) ([]byte, error) {
+			var buf bytes.Buffer
+			component := sections.Lobby(lobby.Code, lobby.Players, player, s.rules)
+			err := component.Render(playerCtx, &buf)
+			if err != nil {
+				return nil, err
+			}
+			return buf.Bytes(), nil
+		},
+	)
 }
 
-func (s *Subscriber) broadcastToPlayers(ctx context.Context, players []service.LobbyPlayer, renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error)) error {
+func (s *Subscriber) broadcastToPlayers(
+	ctx context.Context,
+	players []service.LobbyPlayer,
+	renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error),
+) error {
 	if len(players) == 0 {
 		return nil
 	}
@@ -159,7 +173,11 @@ func (s *Subscriber) broadcastToPlayers(ctx context.Context, players []service.L
 	return publishErrors
 }
 
-func (s *Subscriber) broadcastToPlayersSequential(ctx context.Context, players []service.LobbyPlayer, renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error)) error {
+func (s *Subscriber) broadcastToPlayersSequential(
+	ctx context.Context,
+	players []service.LobbyPlayer,
+	renderFunc func(service.LobbyPlayer, context.Context) ([]byte, error),
+) error {
 	var publishErrors error
 	for _, player := range players {
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
@@ -186,7 +204,10 @@ func (s *Subscriber) broadcastToPlayersSequential(ctx context.Context, players [
 }
 
 // Fallback method using individual database calls
-func (s *Subscriber) updateClientsAboutLobbyFallback(ctx context.Context, lobby service.Lobby) error {
+func (s *Subscriber) updateClientsAboutLobbyFallback(
+	ctx context.Context,
+	lobby service.Lobby,
+) error {
 	var publishErrors error
 	for _, player := range lobby.Players {
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
@@ -214,7 +235,11 @@ func (s *Subscriber) updateClientsAboutLobbyFallback(ctx context.Context, lobby 
 	return publishErrors
 }
 
-func (s *Subscriber) updateClientsAboutErr(ctx context.Context, playerIDs []uuid.UUID, errStr string) error {
+func (s *Subscriber) updateClientsAboutErr(
+	ctx context.Context,
+	playerIDs []uuid.UUID,
+	errStr string,
+) error {
 	var err error
 	for _, playerID := range playerIDs {
 		clientErr := s.updateClientAboutErr(ctx, playerID, errStr)
@@ -224,13 +249,21 @@ func (s *Subscriber) updateClientsAboutErr(ctx context.Context, playerIDs []uuid
 	return err
 }
 
-func (s *Subscriber) updateClientAboutErr(ctx context.Context, playerID uuid.UUID, errStr string) error {
+func (s *Subscriber) updateClientAboutErr(
+	ctx context.Context,
+	playerID uuid.UUID,
+	errStr string,
+) error {
 	span := trace.SpanFromContext(ctx)
 	traceID := span.SpanContext().TraceID().String()
+	s.logger.InfoContext(
+		ctx,
+		"client error",
+		slog.String("error", errStr),
+		slog.String("trace_id", traceID),
+	)
 
-	errWithID := fmt.Sprintf("%s Correlation ID: %s", errStr, traceID)
-
-	t := Toast{Message: errWithID, Type: "failure"}
+	t := Toast{Message: errStr, Type: "failure"}
 	toastJSON, err := json.Marshal(t)
 	if err != nil {
 		return err
@@ -299,7 +332,10 @@ func (s *Subscriber) publishQuestion(
 	return nil
 }
 
-func (s *Subscriber) UpdateClientsAboutVoting(ctx context.Context, votingState service.VotingState) error {
+func (s *Subscriber) UpdateClientsAboutVoting(
+	ctx context.Context,
+	votingState service.VotingState,
+) error {
 	var publishErrors error
 	for _, player := range votingState.Players {
 		if err := s.publishVoting(ctx, player, votingState); err != nil {
@@ -352,7 +388,10 @@ func (s *Subscriber) publishVoting(
 	return nil
 }
 
-func (s *Subscriber) UpdateClientsAboutVoteCounts(ctx context.Context, votingState service.VotingState) error {
+func (s *Subscriber) UpdateClientsAboutVoteCounts(
+	ctx context.Context,
+	votingState service.VotingState,
+) error {
 	var publishErrors error
 	for _, player := range votingState.Players {
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
@@ -380,7 +419,10 @@ func (s *Subscriber) UpdateClientsAboutVoteCounts(ctx context.Context, votingSta
 	return publishErrors
 }
 
-func (s *Subscriber) UpdateClientsAboutReveal(ctx context.Context, revealState service.RevealRoleState) error {
+func (s *Subscriber) UpdateClientsAboutReveal(
+	ctx context.Context,
+	revealState service.RevealRoleState,
+) error {
 	var publishErrors error
 	for _, id := range revealState.PlayerIDs {
 		playerCtx := s.getContextWithPlayerLocale(ctx, id)
@@ -408,7 +450,10 @@ func (s *Subscriber) UpdateClientsAboutReveal(ctx context.Context, revealState s
 	return publishErrors
 }
 
-func (s *Subscriber) UpdateClientsAboutScore(ctx context.Context, scoreState service.ScoreState) error {
+func (s *Subscriber) UpdateClientsAboutScore(
+	ctx context.Context,
+	scoreState service.ScoreState,
+) error {
 	maxScore := 0
 	for _, player := range scoreState.Players {
 		if player.Score > maxScore {
@@ -443,7 +488,10 @@ func (s *Subscriber) UpdateClientsAboutScore(ctx context.Context, scoreState ser
 	return publishErrors
 }
 
-func (s *Subscriber) UpdateClientsAboutWinner(ctx context.Context, winnerState service.WinnerState) error {
+func (s *Subscriber) UpdateClientsAboutWinner(
+	ctx context.Context,
+	winnerState service.WinnerState,
+) error {
 	maxScore := 0
 	for _, player := range winnerState.Players {
 		if player.Score > maxScore {
@@ -478,7 +526,11 @@ func (s *Subscriber) UpdateClientsAboutWinner(ctx context.Context, winnerState s
 	return publishErrors
 }
 
-func (s *Subscriber) updateClientsAboutPause(ctx context.Context, pauseStatus service.PauseStatus, gameStateID uuid.UUID) error {
+func (s *Subscriber) updateClientsAboutPause(
+	ctx context.Context,
+	pauseStatus service.PauseStatus,
+	gameStateID uuid.UUID,
+) error {
 	players, err := s.roundService.GetAllPlayersByGameStateID(ctx, gameStateID)
 	if err != nil {
 		return err
@@ -497,7 +549,11 @@ func (s *Subscriber) updateClientsAboutPause(ctx context.Context, pauseStatus se
 	return nil
 }
 
-func (s *Subscriber) updateClientsAboutResume(ctx context.Context, pauseStatus service.PauseStatus, gameStateID uuid.UUID) error {
+func (s *Subscriber) updateClientsAboutResume(
+	ctx context.Context,
+	pauseStatus service.PauseStatus,
+	gameStateID uuid.UUID,
+) error {
 	players, err := s.roundService.GetAllPlayersByGameStateID(ctx, gameStateID)
 	if err != nil {
 		return err
@@ -516,7 +572,12 @@ func (s *Subscriber) updateClientsAboutResume(ctx context.Context, pauseStatus s
 	return nil
 }
 
-func (s *Subscriber) restartStateMachineAfterResume(ctx context.Context, gameStateID uuid.UUID, state string, submitDeadline time.Time) error {
+func (s *Subscriber) restartStateMachineAfterResume(
+	ctx context.Context,
+	gameStateID uuid.UUID,
+	state string,
+	submitDeadline time.Time,
+) error {
 	s.logger.InfoContext(ctx, "restarting state machine after resume",
 		slog.String("game_state_id", gameStateID.String()),
 		slog.String("state", state),
@@ -588,7 +649,12 @@ func (s *Subscriber) restartStateMachineAfterResume(ctx context.Context, gameSta
 }
 
 // TODO: Use HTML rendering for reactions instead of JSON toasts
-func (s *Subscriber) updateClientAboutReaction(ctx context.Context, playerID uuid.UUID, reaction service.Reaction, senderNickname string) error {
+func (s *Subscriber) updateClientAboutReaction(
+	ctx context.Context,
+	playerID uuid.UUID,
+	reaction service.Reaction,
+	senderNickname string,
+) error {
 	message := fmt.Sprintf("%s reacted with %s", senderNickname, reaction.Emoji)
 	t := Toast{Message: message, Type: "info"}
 	toastJSON, err := json.Marshal(t)

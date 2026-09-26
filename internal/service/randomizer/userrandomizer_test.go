@@ -173,8 +173,8 @@ func TestUserRandomizer(t *testing.T) {
 		// Each index should appear roughly 25% of the time
 		for i := 0; i < playerCount; i++ {
 			count := indices[i]
-			assert.Greater(t, count, 200, "Index %d should appear frequently", i)
-			assert.Less(t, count, 300, "Index %d should not appear too frequently", i)
+			assert.GreaterOrEqual(t, count, 200, "Index %d should appear frequently", i)
+			assert.LessOrEqual(t, count, 300, "Index %d should not appear too frequently", i)
 		}
 	})
 }

@@ -10,6 +10,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 
 	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
 type ScoringState struct {
@@ -52,10 +53,16 @@ func (r *ScoringState) Start(ctx context.Context) error {
 		return err
 	}
 
-	stateCtx.logger.InfoContext(stateCtx.ctx, "successfully updated to scoring state, updating clients",
-		slog.String("game_state_id", r.GameStateID.String()))
+	stateCtx.logger.InfoContext(
+		stateCtx.ctx,
+		"successfully updated to scoring state, updating clients",
+		slog.String("game_state_id", r.GameStateID.String()),
+	)
 
-	if err := r.Dependencies.ClientUpdater.UpdateClientsAboutScore(stateCtx.ctx, scoringState); err != nil {
+	if err := r.Dependencies.ClientUpdater.UpdateClientsAboutScore(
+		stateCtx.ctx,
+		scoringState,
+	); err != nil {
 		stateCtx.recordClientUpdateError(err)
 		stateCtx.logger.ErrorContext(stateCtx.ctx, "failed to update clients about score",
 			slog.Any("error", err),
@@ -71,8 +78,11 @@ func (r *ScoringState) Start(ctx context.Context) error {
 	select {
 	case <-timer.C:
 		if stateCtx.ctx.Err() != nil {
-			stateCtx.logger.InfoContext(stateCtx.ctx, "scoring timer fired after cancellation, ignoring",
-				slog.String("game_state_id", r.GameStateID.String()))
+			stateCtx.logger.InfoContext(
+				stateCtx.ctx,
+				"scoring timer fired after cancellation, ignoring",
+				slog.String("game_state_id", r.GameStateID.String()),
+			)
 			return nil
 		}
 		r.transitionToNextState(stateCtx, scoringState)
@@ -84,7 +94,33 @@ func (r *ScoringState) Start(ctx context.Context) error {
 	return nil
 }
 
-func (r *ScoringState) transitionToNextState(stateCtx *stateExecutionContext, scoringState service.ScoreState) {
+func (r *ScoringState) transitionToNextState(
+	stateCtx *stateExecutionContext,
+	scoringState service.ScoreState,
+) {
+	// A stale state machine must not start the next one: StartStateMachine cancels
+	// whatever is currently registered for this game state.
+	currentGameState, err := r.Dependencies.RoundService.GetGameStateByID(
+		stateCtx.ctx,
+		r.GameStateID,
+	)
+	if err != nil {
+		stateCtx.logger.ErrorContext(stateCtx.ctx,
+			"failed to get game state before scoring transition",
+			slog.Any("error", err),
+			slog.String("game_state_id", r.GameStateID.String()))
+		return
+	}
+
+	if currentGameState != db.FibbingItScoring {
+		stateCtx.logger.WarnContext(stateCtx.ctx,
+			"skipping scoring transition, game state already moved on",
+			slog.String("current_state", currentGameState.String()),
+			slog.String("expected_state", db.FibbingItScoring.String()),
+			slog.String("game_state_id", r.GameStateID.String()))
+		return
+	}
+
 	// The final round type ends the game; earlier round types continue to the next round.
 	// Gating on TotalRounds would end the game as soon as the first type's rounds are done.
 	shouldEndGame := scoringState.RoundType == service.RoundTypeMostLikely
@@ -120,8 +156,16 @@ func (r *ScoringState) transitionToNextState(stateCtx *stateExecutionContext, sc
 	}
 }
 
-func (r *ScoringState) updateToScoringWithRetry(stateCtx *stateExecutionContext, deadline time.Time) (service.ScoreState, error) {
-	scoringState, err := r.Dependencies.RoundService.UpdateStateToScore(stateCtx.ctx, r.GameStateID, deadline, r.Dependencies.Scoring)
+func (r *ScoringState) updateToScoringWithRetry(
+	stateCtx *stateExecutionContext,
+	deadline time.Time,
+) (service.ScoreState, error) {
+	scoringState, err := r.Dependencies.RoundService.UpdateStateToScore(
+		stateCtx.ctx,
+		r.GameStateID,
+		deadline,
+		r.Dependencies.Scoring,
+	)
 	if err != nil {
 		if errors.Is(err, service.ErrNotInRevealState) {
 			stateCtx.logger.WarnContext(stateCtx.ctx,
@@ -130,13 +174,21 @@ func (r *ScoringState) updateToScoringWithRetry(stateCtx *stateExecutionContext,
 				slog.String("game_state_id", r.GameStateID.String()))
 
 			// Retry the update - the DB layer should handle idempotency if already in scoring state
-			scoringState, err = r.Dependencies.RoundService.UpdateStateToScore(stateCtx.ctx, r.GameStateID, deadline, r.Dependencies.Scoring)
+			scoringState, err = r.Dependencies.RoundService.UpdateStateToScore(
+				stateCtx.ctx,
+				r.GameStateID,
+				deadline,
+				r.Dependencies.Scoring,
+			)
 			if err != nil {
 				stateCtx.recordStateUpdateError(err, "update_to_scoring_retry")
 				return service.ScoreState{}, err
 			}
-			stateCtx.logger.InfoContext(stateCtx.ctx, "successfully updated to scoring state after retry",
-				slog.String("game_state_id", r.GameStateID.String()))
+			stateCtx.logger.InfoContext(
+				stateCtx.ctx,
+				"successfully updated to scoring state after retry",
+				slog.String("game_state_id", r.GameStateID.String()),
+			)
 			return scoringState, nil
 		}
 		stateCtx.recordStateUpdateError(err, "update_to_scoring")

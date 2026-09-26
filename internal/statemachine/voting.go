@@ -9,6 +9,7 @@ import (
 	"github.com/gofrs/uuid/v5"
 
 	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
 type VotingState struct {
@@ -52,7 +53,10 @@ func (v *VotingState) Start(ctx context.Context) error {
 		slog.String("game_state_id", v.GameStateID.String()),
 		slog.Int("player_count", len(votingState.Players)))
 
-	if err := v.Dependencies.ClientUpdater.UpdateClientsAboutVoting(stateCtx.ctx, votingState); err != nil {
+	if err := v.Dependencies.ClientUpdater.UpdateClientsAboutVoting(
+		stateCtx.ctx,
+		votingState,
+	); err != nil {
 		stateCtx.recordClientUpdateError(err)
 	} else {
 		stateCtx.logger.DebugContext(stateCtx.ctx, "clients updated about voting state",
@@ -69,23 +73,14 @@ func (v *VotingState) Start(ctx context.Context) error {
 	select {
 	case <-timer.C:
 		if stateCtx.ctx.Err() != nil {
-			stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer fired after cancellation, ignoring",
-				slog.String("game_state_id", v.GameStateID.String()))
+			stateCtx.logger.InfoContext(
+				stateCtx.ctx,
+				"voting timer fired after cancellation, ignoring",
+				slog.String("game_state_id", v.GameStateID.String()),
+			)
 			return nil
 		}
-		stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer expired, transitioning to reveal",
-			slog.String("game_state_id", v.GameStateID.String()))
-		stateCtx.addTransition("reveal", "timeout_or_all_ready")
-		r, err := NewRevealState(v.GameStateID, v.Dependencies)
-		if err != nil {
-			stateCtx.logger.ErrorContext(stateCtx.ctx, "failed to create reveal state",
-				slog.Any("error", err),
-				slog.String("game_state_id", v.GameStateID.String()))
-			return nil
-		}
-		stateCtx.logger.DebugContext(stateCtx.ctx, "starting reveal state machine",
-			slog.String("game_state_id", v.GameStateID.String()))
-		v.Dependencies.Transitioner.StartStateMachine(stateCtx.ctx, v.GameStateID, r)
+		v.transitionToReveal(stateCtx)
 	case <-stateCtx.ctx.Done():
 		stateCtx.logger.InfoContext(stateCtx.ctx, "voting state cancelled",
 			slog.String("game_state_id", v.GameStateID.String()),
@@ -95,8 +90,56 @@ func (v *VotingState) Start(ctx context.Context) error {
 	return nil
 }
 
-func (v *VotingState) updateToVotingWithRetry(stateCtx *stateExecutionContext, deadline time.Time) (service.VotingState, error) {
-	votingState, err := v.Dependencies.RoundService.UpdateStateToVoting(stateCtx.ctx, v.GameStateID, deadline)
+// transitionToReveal only transitions if the game is still in the voting state:
+// a stale state machine would cancel the live one and wedge the game.
+func (v *VotingState) transitionToReveal(stateCtx *stateExecutionContext) {
+	stateCtx.addTransition("reveal", "timeout_or_all_ready")
+
+	currentGameState, err := v.Dependencies.RoundService.GetGameStateByID(
+		stateCtx.ctx,
+		v.GameStateID,
+	)
+	if err != nil {
+		stateCtx.logger.ErrorContext(stateCtx.ctx,
+			"failed to get game state before reveal transition",
+			slog.Any("error", err),
+			slog.String("game_state_id", v.GameStateID.String()))
+		return
+	}
+
+	if currentGameState != db.FibbingItVoting {
+		stateCtx.logger.WarnContext(stateCtx.ctx,
+			"skipping reveal transition, game state already moved on",
+			slog.String("current_state", currentGameState.String()),
+			slog.String("expected_state", db.FibbingItVoting.String()),
+			slog.String("game_state_id", v.GameStateID.String()))
+		return
+	}
+
+	r, err := NewRevealState(v.GameStateID, v.Dependencies)
+	if err != nil {
+		stateCtx.logger.ErrorContext(stateCtx.ctx, "failed to create reveal state",
+			slog.Any("error", err),
+			slog.String("game_state_id", v.GameStateID.String()))
+		return
+	}
+
+	stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer expired, transitioning to reveal",
+		slog.String("game_state_id", v.GameStateID.String()))
+	stateCtx.logger.DebugContext(stateCtx.ctx, "starting reveal state machine",
+		slog.String("game_state_id", v.GameStateID.String()))
+	v.Dependencies.Transitioner.StartStateMachine(stateCtx.ctx, v.GameStateID, r)
+}
+
+func (v *VotingState) updateToVotingWithRetry(
+	stateCtx *stateExecutionContext,
+	deadline time.Time,
+) (service.VotingState, error) {
+	votingState, err := v.Dependencies.RoundService.UpdateStateToVoting(
+		stateCtx.ctx,
+		v.GameStateID,
+		deadline,
+	)
 	if err != nil {
 		if errors.Is(err, service.ErrNotInQuestionState) {
 			stateCtx.logger.WarnContext(stateCtx.ctx,
