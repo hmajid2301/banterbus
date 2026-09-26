@@ -9,7 +9,7 @@ templ Toast() {
 	>
 		<template x-teleport="body">
 			<div
-				class="fixed right-4 bottom-4 z-[999] w-full max-w-sm space-y-3 pointer-events-none"
+				class="pointer-events-none fixed right-4 bottom-4 z-[999] w-full max-w-sm space-y-3"
 				@add-toast.window="add"
 			>
 				<template x-for="toast in toasts" :key="toast.id">
@@ -24,7 +24,7 @@ templ Toast() {
 						x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 						x-transition:leave-end="opacity-0 scale-95 translate-y-2"
 						role="alert"
-						class="bg-surface0/95 border-surface1 relative flex items-start gap-3 rounded-lg border p-4 shadow-lg backdrop-blur-sm pointer-events-auto"
+						class="bg-surface0/95 border-surface1 pointer-events-auto relative flex items-start gap-3 rounded-lg border p-4 shadow-lg backdrop-blur-sm"
 						:class="{
 							'border-l-4 border-l-green': toast.type === 'success',
 							'border-l-4 border-l-blue': toast.type === 'info', 

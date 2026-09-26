@@ -37,7 +37,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-5xl\"><div class=\"flex flex-col space-y-4 sm:space-y-6 md:space-y-8 text-text2\" data-player-role=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-5xl\"><div class=\"text-text2 flex flex-col space-y-4 sm:space-y-6 md:space-y-8\" data-player-role=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -61,7 +61,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"flex flex-col justify-between items-center space-y-3 sm:flex-row sm:space-y-0 sm:space-y-4\"><div class=\"order-1 sm:order-1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"flex flex-col items-center justify-between space-y-3 sm:flex-row sm:space-y-0 sm:space-y-4\"><div class=\"order-1 sm:order-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -69,7 +69,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><p class=\"order-2 text-base text-center text-white sm:order-2 sm:text-lg md:text-xl lg:text-2xl\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><p class=\"order-2 text-center text-base text-white sm:order-2 sm:text-lg md:text-xl lg:text-2xl\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -124,7 +124,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 			return templ_7745c5c3_Err
 		}
 		if gameState.RoundType == service.RoundTypeMostLikely {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p class=\"text-lg leading-tight text-center text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p class=\"text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -155,7 +155,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"text-lg leading-tight text-center text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -179,7 +179,7 @@ func Question(gameState service.QuestionState, currentPlayer service.PlayerWithR
 		}
 		if len(currentPlayer.PossibleAnswers) > 0 {
 			for _, answer := range currentPlayer.PossibleAnswers {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"flex justify-between items-center my-3 sm:my-5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"my-3 flex items-center justify-between sm:my-5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

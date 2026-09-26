@@ -35,12 +35,12 @@ func Winner(state service.WinnerState, maxScore int) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-3xl\"><div class=\"flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 text-text2\"><div class=\"flex flex-col items-center space-y-3 text-center sm:space-y-4\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-3xl\"><div class=\"text-text2 flex flex-col items-center justify-center space-y-4 sm:space-y-6 md:space-y-8\"><div class=\"flex flex-col items-center space-y-3 text-center sm:space-y-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(state.Players) > 1 && state.Players[0].Score == state.Players[1].Score {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<h2 class=\"text-xl sm:text-2xl md:text-3xl lg:text-4xl text-text2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<h2 class=\"text-text2 text-xl sm:text-2xl md:text-3xl lg:text-4xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -53,7 +53,7 @@ func Winner(state service.WinnerState, maxScore int) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</h2><p class=\"text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl text-gold\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</h2><p class=\"text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -84,7 +84,7 @@ func Winner(state service.WinnerState, maxScore int) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<h2 class=\"text-xl sm:text-2xl md:text-3xl lg:text-4xl text-text2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<h2 class=\"text-text2 text-xl sm:text-2xl md:text-3xl lg:text-4xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -97,7 +97,7 @@ func Winner(state service.WinnerState, maxScore int) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</h2><p class=\"text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl text-gold\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</h2><p class=\"text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -123,7 +123,7 @@ func Winner(state service.WinnerState, maxScore int) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><button type=\"button\" onclick=\"document.cookie = 'player_id=; Max-Age=0; path=/'; location.href = '/';\" class=\"px-6 py-3 rounded-lg bg-text2 text-black font-semibold hover:bg-white transition-colors cursor-pointer\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><button type=\"button\" onclick=\"document.cookie = 'player_id=; Max-Age=0; path=/'; location.href = '/';\" class=\"bg-text2 cursor-pointer rounded-lg px-6 py-3 font-semibold text-black transition-colors hover:bg-white\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

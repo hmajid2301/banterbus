@@ -10,13 +10,13 @@ import (
 templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore int) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-4xl">
-			<div class="flex flex-col justify-center items-center space-y-3 sm:space-y-4">
-				<div class="text-sm text-text2">
+			<div class="flex flex-col items-center justify-center space-y-3 sm:space-y-4">
+				<div class="text-text2 text-sm">
 					{ i18n.T(ctx, "question.round") } { strconv.Itoa(state.RoundNumber) } / 3
 					&middot; { i18n.T(ctx, "roundtype."+state.RoundType) }
 				</div>
 				<h2 class="text-lg text-white sm:text-xl md:text-2xl lg:text-3xl">{ i18n.T(ctx, "score.scoreboard") }</h2>
-				<div class="flex items-center gap-2 text-sm text-text2">
+				<div class="text-text2 flex items-center gap-2 text-sm">
 					if state.RoundType == service.RoundTypeMostLikely {
 						{ i18n.T(ctx, "score.game_over") }
 					} else {
@@ -28,9 +28,9 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 					})
 				</div>
 				if state.FibberCaught {
-					<div class="px-4 py-2 font-semibold text-green rounded-lg bg-surface0">{ i18n.T(ctx, "score.fibber_caught") }</div>
+					<div class="text-green bg-surface0 rounded-lg px-4 py-2 font-semibold">{ i18n.T(ctx, "score.fibber_caught") }</div>
 				} else {
-					<div class="px-4 py-2 text-red rounded-lg bg-surface0">{ i18n.T(ctx, "score.fibber_escaped") }</div>
+					<div class="text-red bg-surface0 rounded-lg px-4 py-2">{ i18n.T(ctx, "score.fibber_escaped") }</div>
 				}
 				<div class="w-full max-w-2xl">
 					@components.Scoreboard(state.Players, maxScore)

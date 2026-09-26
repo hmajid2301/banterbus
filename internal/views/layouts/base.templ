@@ -76,11 +76,7 @@ templ Base(languages map[string]string, environment string) {
 						console.log(message);
 					}
 				} catch (err) {
-					console.error(
-						"Failed to parse or handle message:",
-						err,
-						raw,
-					);
+					console.error("Failed to parse or handle message:", err, raw);
 				}
 			});
 		</script>

@@ -124,10 +124,11 @@ JOIN fibbing_it_rounds AS fr ON fr.game_state_id = gs.id
 LEFT JOIN
     fibbing_it_player_roles AS fpr
     ON p.id = fpr.player_id AND fr.id = fpr.round_id
-LEFT JOIN questions AS q ON q.id = CASE
-    WHEN fpr.player_role = 'fibber' THEN fr.fibber_question_id
-    ELSE fr.normal_question_id
-END
+LEFT JOIN questions AS q
+    ON q.id = CASE
+        WHEN fpr.player_role = 'fibber' THEN fr.fibber_question_id
+        ELSE fr.normal_question_id
+    END
 LEFT JOIN questions_i18n AS qi ON q.id = qi.question_id AND qi.locale = 'en-GB'
 LEFT JOIN
     fibbing_it_answers AS fia

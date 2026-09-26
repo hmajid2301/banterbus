@@ -9,14 +9,14 @@ import (
 templ Winner(state service.WinnerState, maxScore int) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-3xl">
-			<div class="flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 text-text2">
+			<div class="text-text2 flex flex-col items-center justify-center space-y-4 sm:space-y-6 md:space-y-8">
 				<div class="flex flex-col items-center space-y-3 text-center sm:space-y-4">
 					if len(state.Players) > 1 && state.Players[0].Score == state.Players[1].Score {
-						<h2 class="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-text2">{ i18n.T(ctx, "winner.tie") }</h2>
-						<p class="text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl text-gold">{ state.Players[0].Nickname } &amp; { state.Players[1].Nickname }</p>
+						<h2 class="text-text2 text-xl sm:text-2xl md:text-3xl lg:text-4xl">{ i18n.T(ctx, "winner.tie") }</h2>
+						<p class="text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl">{ state.Players[0].Nickname } &amp; { state.Players[1].Nickname }</p>
 					} else {
-						<h2 class="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-text2">{ i18n.T(ctx, "winner.the_winner_is") }</h2>
-						<p class="text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl text-gold">{ state.Players[0].Nickname }</p>
+						<h2 class="text-text2 text-xl sm:text-2xl md:text-3xl lg:text-4xl">{ i18n.T(ctx, "winner.the_winner_is") }</h2>
+						<p class="text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl">{ state.Players[0].Nickname }</p>
 					}
 				</div>
 				<div class="w-full">
@@ -25,7 +25,7 @@ templ Winner(state service.WinnerState, maxScore int) {
 				<button
 					type="button"
 					onclick="document.cookie = 'player_id=; Max-Age=0; path=/'; location.href = '/';"
-					class="px-6 py-3 rounded-lg bg-text2 text-black font-semibold hover:bg-white transition-colors cursor-pointer"
+					class="bg-text2 cursor-pointer rounded-lg px-6 py-3 font-semibold text-black transition-colors hover:bg-white"
 				>
 					{ i18n.T(ctx, "winner.play_again") }
 				</button>

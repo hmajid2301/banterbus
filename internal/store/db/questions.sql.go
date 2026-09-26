@@ -343,7 +343,8 @@ JOIN (
         AND q.round_type = $2
         AND q.enabled = TRUE
         AND q.id NOT IN (
-            SELECT normal_question_id FROM fibbing_it_rounds WHERE game_state_id = $3
+            SELECT normal_question_id FROM fibbing_it_rounds
+            WHERE game_state_id = $3
         )
     ORDER BY RANDOM()
     LIMIT 1
@@ -412,7 +413,8 @@ JOIN (
         AND q.id != $3
         AND q.round_type = $4
         AND q.id NOT IN (
-            SELECT fibber_question_id FROM fibbing_it_rounds WHERE game_state_id = $5
+            SELECT fibber_question_id FROM fibbing_it_rounds
+            WHERE game_state_id = $5
         )
     ORDER BY RANDOM()
     LIMIT 1
