@@ -107,6 +107,14 @@ func (m *Manager) Start(ctx context.Context, gameStateID uuid.UUID, state State)
 		return
 	}
 
+	if err := ctx.Err(); err != nil {
+		cancel()
+		m.logger.WarnContext(ctx, "refusing to start state machine from canceled context",
+			slog.Any("error", err),
+			slog.String("game_state_id", gameStateID.String()))
+		return
+	}
+
 	gen := m.generation.Add(1)
 
 	if existingInterface, loaded := m.active.Load(gameStateID); loaded {

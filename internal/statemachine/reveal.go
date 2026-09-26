@@ -79,6 +79,11 @@ func (r *RevealState) Start(ctx context.Context) error {
 
 	select {
 	case <-timer.C:
+		if stateCtx.ctx.Err() != nil {
+			stateCtx.logger.InfoContext(stateCtx.ctx, "reveal timer fired after cancellation, ignoring",
+				slog.String("game_state_id", r.GameStateID.String()))
+			return nil
+		}
 		stateCtx.logger.InfoContext(stateCtx.ctx, "reveal timer expired, transitioning to next state",
 			slog.String("game_state_id", r.GameStateID.String()),
 			slog.String("next_state", nextState.String()))
@@ -116,9 +121,6 @@ func (r *RevealState) determineNextState(stateCtx *stateExecutionContext, reveal
 
 	if finalRound || fibberFound {
 		nextState = db.FibbingItScoring
-		if revealState.RoundType == service.RoundTypeMostLikely {
-			nextState = db.FibbingItWinner
-		}
 	}
 
 	stateCtx.logger.InfoContext(stateCtx.ctx, "reveal state transition decision",

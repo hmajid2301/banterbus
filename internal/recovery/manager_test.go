@@ -34,6 +34,42 @@ func TestNewManager(t *testing.T) {
 	assert.NotNil(t, manager)
 }
 
+func TestRecoverExpiredActiveGames(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should skip active games before their deadline", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		mockStore := mockRecovery.NewMockRecoveryStore(t)
+		mockTransitioner := mockRecovery.NewMockStateTransitioner(t)
+		mockPublisher := mockRecovery.NewMockMessagePublisher(t)
+		mockRoundService := mockRecovery.NewMockRoundServicer(t)
+		logger := slog.Default()
+
+		manager := recovery.NewManager(mockStore, mockTransitioner, mockPublisher, mockRoundService, logger)
+
+		games := []db.GetActiveGamesRow{
+			{
+				GameStateID:    uuid.Must(uuid.NewV7()),
+				RoomID:         uuid.Must(uuid.NewV7()),
+				RoomCode:       "ABCD",
+				State:          db.FibbingITQuestion.String(),
+				SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(10 * time.Minute)},
+			},
+		}
+
+		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
+
+		err := manager.RecoverExpiredActiveGames(ctx)
+		assert.NoError(t, err)
+
+		recovered, failed := manager.GetRecoveryStats()
+		assert.Equal(t, int64(0), recovered)
+		assert.Equal(t, int64(0), failed)
+	})
+}
+
 func TestRecoverActiveGames(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +159,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		go func() {
@@ -254,7 +291,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		err := manager.RecoverActiveGames(ctx)
@@ -626,11 +664,72 @@ func TestRecoverActiveGames(t *testing.T) {
 			Return(service.ScoreState{
 				TotalRounds: 3,
 				RoundNumber: 3,
-				RoundType:   "free_form",
+				RoundType:   "most_likely",
 			}, nil)
 		mockRoundService.EXPECT().UpdateStateToWinner(ctx, gameStateID, mock.AnythingOfType("time.Time")).
 			Return(service.WinnerState{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.WinnerState"))
+		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
+
+		err := manager.RecoverActiveGames(ctx)
+		assert.NoError(t, err)
+
+		time.Sleep(100 * time.Millisecond)
+
+		recovered, failed := manager.GetRecoveryStats()
+		assert.Equal(t, int64(1), recovered)
+		assert.Equal(t, int64(0), failed)
+	})
+
+	t.Run("Should not end the game after the round limit when the round type is not the final one", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		mockStore := mockRecovery.NewMockRecoveryStore(t)
+		mockTransitioner := mockRecovery.NewMockStateTransitioner(t)
+		mockPublisher := mockRecovery.NewMockMessagePublisher(t)
+		mockRoundService := mockRecovery.NewMockRoundServicer(t)
+		logger := slog.Default()
+
+		manager := recovery.NewManager(mockStore, mockTransitioner, mockPublisher, mockRoundService, logger)
+
+		gameStateID := uuid.Must(uuid.NewV7())
+		roomID := uuid.Must(uuid.NewV7())
+
+		games := []db.GetActiveGamesRow{
+			{
+				GameStateID:    gameStateID,
+				RoomID:         roomID,
+				RoomCode:       "ABCD",
+				State:          db.FibbingItScoring.String(),
+				SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(-10 * time.Minute)},
+			},
+		}
+
+		deps := &statemachine.StateDependencies{
+			Timings: statemachine.Timings{
+				ShowQuestionScreenFor: 60 * time.Second,
+				ShowVotingScreenFor:   30 * time.Second,
+				ShowRevealScreenFor:   15 * time.Second,
+				ShowScoreScreenFor:    20 * time.Second,
+				ShowWinnerScreenFor:   30 * time.Second,
+			},
+			Scoring: service.Scoring{},
+		}
+
+		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
+		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
+		mockRoundService.EXPECT().UpdateStateToScore(ctx, gameStateID, mock.AnythingOfType("time.Time"), deps.Scoring).
+			Return(service.ScoreState{
+				TotalRounds: 3,
+				RoundNumber: 3,
+				RoundType:   "free_form",
+			}, nil)
+		mockRoundService.EXPECT().UpdateStateToQuestion(ctx, gameStateID, mock.AnythingOfType("time.Time"), true).
+			Return(service.QuestionState{}, nil)
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		err := manager.RecoverActiveGames(ctx)
@@ -690,7 +789,8 @@ func TestRecoverActiveGames(t *testing.T) {
 			}, nil)
 		mockRoundService.EXPECT().UpdateStateToQuestion(ctx, gameStateID, mock.AnythingOfType("time.Time"), true).
 			Return(service.QuestionState{}, nil)
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		err := manager.RecoverActiveGames(ctx)
@@ -844,7 +944,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return(nil, errors.New("player fetch error"))
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		err := manager.RecoverActiveGames(ctx)
@@ -905,7 +1006,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return(players, nil)
 		mockPublisher.EXPECT().Publish(ctx, playerID1, mock.AnythingOfType("[]uint8")).Return(nil)
 		mockPublisher.EXPECT().Publish(ctx, playerID2, mock.AnythingOfType("[]uint8")).Return(nil)
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
 
 		err := manager.RecoverActiveGames(ctx)
@@ -957,7 +1059,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
-		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
 		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(errors.New("lock release error"))
 
 		err := manager.RecoverActiveGames(ctx)

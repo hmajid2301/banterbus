@@ -56,6 +56,11 @@ func (r *WinnerState) Start(ctx context.Context) error {
 
 	select {
 	case <-timer.C:
+		if stateCtx.ctx.Err() != nil {
+			stateCtx.logger.InfoContext(stateCtx.ctx, "winner timer fired after cancellation, ignoring",
+				slog.String("game_state_id", r.GameStateID.String()))
+			return nil
+		}
 		stateCtx.span.AddEvent("game_completion", trace.WithAttributes(
 			attribute.String("completion_status", "success"),
 		))

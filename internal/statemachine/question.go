@@ -71,6 +71,11 @@ func (q *QuestionState) Start(ctx context.Context) error {
 
 	select {
 	case <-timer.C:
+		if stateCtx.ctx.Err() != nil {
+			stateCtx.logger.InfoContext(stateCtx.ctx, "question timer fired after cancellation, ignoring",
+				slog.String("game_state_id", q.GameStateID.String()))
+			return nil
+		}
 		q.transitionToVoting(stateCtx)
 	case <-stateCtx.ctx.Done():
 		stateCtx.logger.InfoContext(stateCtx.ctx, "question state cancelled",

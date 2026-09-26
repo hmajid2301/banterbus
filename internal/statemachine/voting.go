@@ -68,6 +68,11 @@ func (v *VotingState) Start(ctx context.Context) error {
 
 	select {
 	case <-timer.C:
+		if stateCtx.ctx.Err() != nil {
+			stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer fired after cancellation, ignoring",
+				slog.String("game_state_id", v.GameStateID.String()))
+			return nil
+		}
 		stateCtx.logger.InfoContext(stateCtx.ctx, "voting timer expired, transitioning to reveal",
 			slog.String("game_state_id", v.GameStateID.String()))
 		stateCtx.addTransition("reveal", "timeout_or_all_ready")

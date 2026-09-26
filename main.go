@@ -70,7 +70,6 @@ func mainLogic() error {
 		err = errors.Join(err, telemtryShtudown(ctx))
 	}()
 
-	// Initialize metrics
 	if err := telemetry.InitializeMetrics(ctx); err != nil {
 		return fmt.Errorf("failed to initialize metrics: %w", err)
 	}
@@ -111,12 +110,39 @@ func mainLogic() error {
 		return fmt.Errorf("failed to convert rules MD to HTML: %w", err)
 	}
 
-	subscriber := websockets.NewSubscriber(lobbyService, playerService, roundService, logger, &redisClient, conf, rules, shutdownCtx)
+	subscriber := websockets.NewSubscriber(
+		lobbyService,
+		playerService,
+		roundService,
+		logger,
+		&redisClient,
+		conf,
+		rules,
+		shutdownCtx,
+	)
 
 	recoveryManager := recovery.NewManager(database, subscriber, subscriber, roundService, logger)
 	go func() {
 		if err := recoveryManager.RecoverActiveGames(ctx); err != nil {
 			logger.WarnContext(ctx, "failed to recover active games", slog.Any("error", err))
+		}
+	}()
+
+	// INFO: recover games that wedged after startup (e.g. all players left and the
+	// state machine timer never advanced them). Only games past their deadline
+	// are touched so live games are never disturbed.
+	go func() {
+		ticker := time.NewTicker(1 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if err := recoveryManager.RecoverExpiredActiveGames(ctx); err != nil {
+					logger.WarnContext(ctx, "periodic recovery failed", slog.Any("error", err))
+				}
+			}
 		}
 	}()
 

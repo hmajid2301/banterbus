@@ -70,6 +70,11 @@ func (r *ScoringState) Start(ctx context.Context) error {
 
 	select {
 	case <-timer.C:
+		if stateCtx.ctx.Err() != nil {
+			stateCtx.logger.InfoContext(stateCtx.ctx, "scoring timer fired after cancellation, ignoring",
+				slog.String("game_state_id", r.GameStateID.String()))
+			return nil
+		}
 		r.transitionToNextState(stateCtx, scoringState)
 	case <-stateCtx.ctx.Done():
 		stateCtx.logger.InfoContext(stateCtx.ctx, "scoring state cancelled",
@@ -80,8 +85,9 @@ func (r *ScoringState) Start(ctx context.Context) error {
 }
 
 func (r *ScoringState) transitionToNextState(stateCtx *stateExecutionContext, scoringState service.ScoreState) {
-	shouldEndGame := scoringState.TotalRounds >= 3 ||
-		scoringState.RoundType == service.RoundTypeMostLikely
+	// The final round type ends the game; earlier round types continue to the next round.
+	// Gating on TotalRounds would end the game as soon as the first type's rounds are done.
+	shouldEndGame := scoringState.RoundType == service.RoundTypeMostLikely
 
 	stateCtx.logger.InfoContext(stateCtx.ctx, "scoring state transition decision",
 		slog.Int("round_number", scoringState.RoundNumber),

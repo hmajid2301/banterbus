@@ -39,10 +39,20 @@ type MessagePublisher interface {
 }
 
 type RoundServicer interface {
-	UpdateStateToQuestion(ctx context.Context, gameStateID uuid.UUID, deadline time.Time, nextRound bool) (service.QuestionState, error)
+	UpdateStateToQuestion(
+		ctx context.Context,
+		gameStateID uuid.UUID,
+		deadline time.Time,
+		nextRound bool,
+	) (service.QuestionState, error)
 	UpdateStateToVoting(ctx context.Context, gameStateID uuid.UUID, deadline time.Time) (service.VotingState, error)
 	UpdateStateToReveal(ctx context.Context, gameStateID uuid.UUID, deadline time.Time) (service.RevealRoleState, error)
-	UpdateStateToScore(ctx context.Context, gameStateID uuid.UUID, deadline time.Time, scoring service.Scoring) (service.ScoreState, error)
+	UpdateStateToScore(
+		ctx context.Context,
+		gameStateID uuid.UUID,
+		deadline time.Time,
+		scoring service.Scoring,
+	) (service.ScoreState, error)
 	UpdateStateToWinner(ctx context.Context, gameStateID uuid.UUID, deadline time.Time) (service.WinnerState, error)
 }
 
@@ -74,6 +84,14 @@ func NewManager(
 }
 
 func (m *Manager) RecoverActiveGames(ctx context.Context) error {
+	return m.recoverActiveGames(ctx, false)
+}
+
+func (m *Manager) RecoverExpiredActiveGames(ctx context.Context) error {
+	return m.recoverActiveGames(ctx, true)
+}
+
+func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool) error {
 	if !m.recoveryInProgress.CompareAndSwap(false, true) {
 		m.logger.WarnContext(ctx, "recovery already in progress, skipping")
 		return fmt.Errorf("recovery already in progress")
@@ -98,6 +116,11 @@ func (m *Manager) RecoverActiveGames(ctx context.Context) error {
 	skippedCount := 0
 
 	for _, game := range activeGames {
+		if onlyPastDeadline && game.SubmitDeadline.Time.After(time.Now()) {
+			skippedCount++
+			continue
+		}
+
 		acquired, err := m.store.TryAcquireGameLock(ctx, game.GameStateID.String())
 		if err != nil {
 			m.logger.WarnContext(ctx, "failed to acquire lock for game",
@@ -365,7 +388,8 @@ func (m *Manager) transitionAfterScoring(
 		return err
 	}
 
-	shouldEndGame := scoreState.TotalRounds >= 3 || scoreState.RoundType == service.RoundTypeMostLikely
+	// INFO: mirrors statemachine/scoring.go: only the final round type ends the game.
+	shouldEndGame := scoreState.RoundType == service.RoundTypeMostLikely
 
 	m.logger.InfoContext(ctx, "scoring recovery transition decision",
 		slog.Int("round_number", scoreState.RoundNumber),
