@@ -66,17 +66,15 @@ templ Question(gameState service.QuestionState, currentPlayer service.PlayerWith
 						}
 					}
 				</form>
-				<form id="toggle_ready_form" hx-vals='{"message_type": "toggle_answer_is_ready" }' ws-send class="w-full">
-					if currentPlayer.IsAnswerReady {
-						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-							{ i18n.T(ctx, "common.not_ready_button") }
-						}
-					} else {
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-							{ i18n.T(ctx, "common.ready_button") }
-						}
+				if currentPlayer.IsAnswerReady {
+					@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
+						{ i18n.T(ctx, "common.not_ready_button") }
 					}
-				</form>
+				} else {
+					@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
+						{ i18n.T(ctx, "common.ready_button") }
+					}
+				}
 				@components.PauseButton(components.PauseButtonProps{
 					IsHost:               currentPlayer.IsHost,
 					IsPaused:             gameState.IsPaused,
