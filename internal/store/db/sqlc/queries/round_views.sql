@@ -87,7 +87,8 @@ SELECT
     COALESCE(vote_counts.votes, 0) AS votes,
     fia.answer,
     COALESCE(voter_ready.is_ready, FALSE) AS is_ready,
-    fpr.player_role AS role
+    fpr.player_role AS role,
+    COALESCE(own_vote.voted_for_player_id, '00000000-0000-0000-0000-000000000000') AS voted_for_id
 FROM fibbing_it_rounds AS fir
 JOIN questions AS q ON fir.normal_question_id = q.id
 JOIN questions_i18n AS qi ON q.id = qi.question_id AND qi.locale = 'en-GB'
@@ -116,5 +117,8 @@ LEFT JOIN (
 LEFT JOIN
     fibbing_it_player_roles AS fpr
     ON p.id = fpr.player_id AND fir.id = fpr.round_id
+LEFT JOIN
+    fibbing_it_votes AS own_vote
+    ON own_vote.round_id = fir.id AND own_vote.player_id = p.id
 WHERE fir.id = $1
 ORDER BY p.created_at ASC;

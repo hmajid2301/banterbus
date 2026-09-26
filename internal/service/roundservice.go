@@ -354,14 +354,15 @@ func (r *RoundService) getVotingState(ctx context.Context, roundID uuid.UUID, ro
 		}
 
 		votingPlayers = append(votingPlayers, PlayerWithVoting{
-			ID:       p.PlayerID,
-			Nickname: p.Nickname,
-			Avatar:   p.Avatar,
-			Votes:    voteCount,
-			Answer:   p.Answer.String,
-			IsReady:  p.IsReady,
-			IsHost:   p.PlayerID == hostPlayerID,
-			Role:     p.Role.String,
+			ID:         p.PlayerID,
+			Nickname:   p.Nickname,
+			Avatar:     p.Avatar,
+			Votes:      voteCount,
+			Answer:     p.Answer.String,
+			IsReady:    p.IsReady,
+			IsHost:     p.PlayerID == hostPlayerID,
+			Role:       p.Role.String,
+			VotedForID: p.VotedForID,
 		})
 	}
 

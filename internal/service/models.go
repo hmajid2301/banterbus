@@ -83,14 +83,15 @@ type VotingState struct {
 }
 
 type PlayerWithVoting struct {
-	ID       uuid.UUID
-	Nickname string
-	Avatar   string
-	Votes    int
-	Answer   string
-	IsReady  bool
-	IsHost   bool
-	Role     string
+	ID         uuid.UUID
+	Nickname   string
+	Avatar     string
+	Votes      int
+	Answer     string
+	IsReady    bool
+	IsHost     bool
+	Role       string
+	VotedForID uuid.UUID
 }
 
 type RevealRoleState struct {

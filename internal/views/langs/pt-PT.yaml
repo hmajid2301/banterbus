@@ -37,6 +37,7 @@ pt-PT:
     submit_answer_button: "Enviar Resposta"
   voting:
     votes: "Votos"
+    your_vote: "Seu voto"
     no_answer: "Sem resposta"
   reveal:
     voted_for: "Todos vocês votaram"

@@ -50,6 +50,7 @@ de-DE:
     votes: "Stimmen"
     answer_label: "Antwort"
     submit_vote: "Stimme abgeben"
+    your_vote: "Deine Stimme"
     no_answer: "Keine Antwort"
   reveal:
     voted_for: "Sie haben alle gestimmt für"

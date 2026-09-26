@@ -52,6 +52,7 @@ en-GB:
     answer_label: "Answer"
     submit_vote: "Submit Vote"
     vote_for: "Vote for"
+    your_vote: "Your vote"
     no_answer: "No answer"
   reveal:
     voted_for: "You all voted for"
