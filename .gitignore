@@ -115,3 +115,12 @@ crash.*.log
 # Terraform plan files
 infra/tf/plan-default.cache
 infra/tf/plan-default.txt
+
+# Local tooling artefacts
+.codegraph/
+.playwright/
+.playwright-browsers/
+.playwright-cli/
+/bot
+
+.worktrees/

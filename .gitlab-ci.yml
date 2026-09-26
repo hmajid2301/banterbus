@@ -215,6 +215,8 @@ test:e2e:
   resource_group: e2e
   variables:
     BANTERBUS_LOG_LEVEL: INFO
+    REDIS_PORT: "6379"
+    OAUTH2_PORT: "9091"
     BANTERBUS_ENVIRONMENT: test
     BANTERBUS_REDIS_ADDRESS: docker:6379
     BANTERBUS_DB_HOST: docker
