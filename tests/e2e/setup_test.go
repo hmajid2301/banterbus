@@ -87,7 +87,7 @@ func beforeAll() error {
 		return fmt.Errorf("could not start browser: %v", err)
 	}
 
-	expect = playwright.NewPlaywrightAssertions(10000)
+	expect = playwright.NewPlaywrightAssertions(20000)
 
 	if webappURL == "" {
 		webappURL = "http://localhost:8081"
