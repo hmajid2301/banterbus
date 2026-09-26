@@ -287,36 +287,12 @@ func (r *RoundService) SubmitVote(
 		return VotingState{}, err
 	}
 
-	playersWithVoteAndAnswers, err := r.store.GetVotingState(ctx, round.ID)
-	if err != nil {
-		return VotingState{}, err
-	}
-
-	var votingPlayers []PlayerWithVoting
-	for _, p := range playersWithVoteAndAnswers {
-		voteCount := int(p.Votes)
-		votingPlayers = append(votingPlayers, PlayerWithVoting{
-			ID:       p.PlayerID,
-			Nickname: p.Nickname,
-			Avatar:   p.Avatar,
-			Votes:    voteCount,
-			Answer:   p.Answer.String,
-		})
-	}
-
-	if len(votingPlayers) == 0 {
-		return VotingState{}, errors.New("no players in room")
-	}
-
-	player := playersWithVoteAndAnswers[0]
-	votingState := VotingState{
-		Players:  votingPlayers,
-		Question: player.Question,
-		Round:    int(player.Round),
-		Deadline: time.Until(round.SubmitDeadline.Time),
-	}
-
-	return votingState, err
+	// INFO: Rebuild the full voting state through the same path used for the
+	// state machine publish so every broadcast renders identical data:
+	// deterministic card order, ready flags, host flags and game state ID.
+	// Hand-rolling the state here reshuffled the vote cards and reset
+	// ready badges for every player on each vote.
+	return r.getVotingState(ctx, round.ID, round.Round)
 }
 
 func (r *RoundService) GetVotingState(ctx context.Context, playerID uuid.UUID) (VotingState, error) {
@@ -396,6 +372,7 @@ func (r *RoundService) getVotingState(ctx context.Context, roundID uuid.UUID, ro
 	votingState := VotingState{
 		GameStateID:          votes[0].GameStateID,
 		Round:                int(round),
+		RoundType:            votes[0].RoundType,
 		Players:              votingPlayers,
 		Question:             normalQuestion,
 		Deadline:             time.Until(votes[0].SubmitDeadline.Time),
@@ -512,6 +489,8 @@ func (r *RoundService) getRevealState(
 		Round:        votingState.Round,
 		RoundType:    round.RoundType,
 		ShouldReveal: false,
+		Question:     votingState.Question,
+		Players:      votingState.Players,
 	}
 	playerIDs := []uuid.UUID{}
 	playersLen := len(votingState.Players)
@@ -586,7 +565,7 @@ func (r *RoundService) UpdateStateToQuestion(
 		}
 	}
 
-	normalsQuestions, fibberQuestions, err := getQuestions(ctx, r.store, "fibbing_it", roundType)
+	normalsQuestions, fibberQuestions, err := getQuestions(ctx, r.store, "fibbing_it", roundType, gameStateID)
 	if err != nil {
 		return QuestionState{}, errors.New(err.Error())
 	}
@@ -621,7 +600,7 @@ func (r *RoundService) UpdateStateToQuestion(
 		return QuestionState{}, err
 	}
 
-	if result.RoundID == round.ID {
+	if result.AlreadyInQuestionState {
 		return r.getQuestionStateByGameStateID(ctx, gameStateID)
 	}
 
@@ -1119,6 +1098,7 @@ func (r *RoundService) getValidAnswers(ctx context.Context, roundType string, pl
 		for _, player := range players {
 			answers = append(answers, player.Nickname)
 		}
+		slices.Sort(answers)
 	}
 	return answers, nil
 }

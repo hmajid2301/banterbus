@@ -17,16 +17,23 @@ JOIN rooms_players AS rp ON p.id = rp.player_id
 JOIN rooms AS r ON rp.room_id = r.id
 JOIN game_state AS gs ON gs.room_id = r.id
 JOIN fibbing_it_rounds AS fr ON fr.game_state_id = gs.id
-LEFT JOIN questions AS q ON fr.normal_question_id = q.id
-LEFT JOIN questions_i18n AS qi ON q.id = qi.question_id AND qi.locale = 'en-GB'
 LEFT JOIN
     fibbing_it_player_roles AS fpr
     ON p.id = fpr.player_id AND fr.id = fpr.round_id
+-- INFO: The fibber must see the fibber question; joining normal_question_id only used
+-- to hand the fibber the normal question on every refresh.
+LEFT JOIN questions AS q ON q.id = CASE
+    WHEN fpr.player_role = 'fibber' THEN fr.fibber_question_id
+    ELSE fr.normal_question_id
+END
+LEFT JOIN questions_i18n AS qi ON q.id = qi.question_id AND qi.locale = 'en-GB'
 LEFT JOIN
     fibbing_it_answers AS fia
     ON p.id = fia.player_id AND fr.id = fia.round_id
 WHERE p.id = $1
-ORDER BY fr.round DESC
+-- INFO: round restarts for every round type (free_form 1-3, then multiple_choice 1-3),
+-- so only created_at identifies the current round.
+ORDER BY fr.created_at DESC
 LIMIT 1;
 
 
@@ -53,7 +60,7 @@ JOIN fibbing_it_rounds AS fr
         AND fr.id = (
             SELECT id FROM fibbing_it_rounds
             WHERE game_state_id = gs.id
-            ORDER BY round DESC LIMIT 1
+            ORDER BY created_at DESC LIMIT 1
         )
 JOIN rooms AS r ON gs.room_id = r.id
 JOIN rooms_players AS rp ON rp.room_id = r.id
@@ -71,6 +78,7 @@ ORDER BY p.nickname ASC;
 -- name: GetVotingState :many
 SELECT
     fir.round AS round,
+    fir.round_type AS round_type,
     gs.id AS game_state_id,
     qi.question,
     gs.submit_deadline,

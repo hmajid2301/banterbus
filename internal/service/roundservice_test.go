@@ -810,8 +810,10 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 			},
 		}, nil)
 		deadline := time.Now().Add(5 * time.Second)
+		gameStateID := uuid.Must(uuid.FromString("fbb75599-9f7a-4392-b523-fd433b3208ea"))
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, defaultHostPlayerID).Return(db.GetLatestRoundByPlayerIDRow{
 			ID:             roundID,
+			Round:          1,
 			SubmitDeadline: pgtype.Timestamp{Time: deadline},
 		}, nil)
 
@@ -831,6 +833,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 				Nickname:       "Player 1",
 				Avatar:         "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
 				Votes:          int64(0),
+				GameStateID:    gameStateID,
 				Question:       "My question",
 				Round:          1,
 				SubmitDeadline: pgtype.Timestamp{Time: deadline},
@@ -841,11 +844,22 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 				Nickname:       "Player 2",
 				Avatar:         "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
 				Votes:          int64(1),
+				GameStateID:    gameStateID,
 				Question:       "My question",
 				Round:          1,
 				SubmitDeadline: pgtype.Timestamp{Time: deadline},
 				Answer:         pgtype.Text{String: "My other answer"},
 			},
+		}, nil)
+		mockStore.EXPECT().GetGameState(ctx, gameStateID).Return(db.GameState{
+			ID: gameStateID,
+		}, nil)
+		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return([]db.GetAllPlayersByGameStateIDRow{
+			{ID: defaultHostPlayerID, Nickname: "Player 1"},
+			{ID: defaultOtherPlayerID, Nickname: "Player 2"},
+		}, nil)
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, defaultHostPlayerID).Return(db.Room{
+			HostPlayer: defaultHostPlayerID,
 		}, nil)
 
 		now := time.Now()
@@ -853,22 +867,25 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		assert.NoError(t, err)
 
 		expectedVotingState := service.VotingState{
-			Question: "My question",
-			Round:    1,
+			GameStateID: gameStateID,
+			Question:    "My question",
+			Round:       1,
 			Players: []service.PlayerWithVoting{
-				{
-					ID:       defaultHostPlayerID,
-					Nickname: "Player 1",
-					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
-					Votes:    0,
-					Answer:   "My answer",
-				},
 				{
 					ID:       defaultOtherPlayerID,
 					Nickname: "Player 2",
 					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
 					Votes:    1,
 					Answer:   "My other answer",
+					IsHost:   false,
+				},
+				{
+					ID:       defaultHostPlayerID,
+					Nickname: "Player 1",
+					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+					Votes:    0,
+					Answer:   "My answer",
+					IsHost:   true,
 				},
 			},
 		}
@@ -1510,6 +1527,24 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 					defaultOtherPlayerID,
 					defaultHostPlayerID,
 				},
+				Question: "My question",
+				Players: []service.PlayerWithVoting{
+					{
+						ID:       defaultOtherPlayerID,
+						Nickname: "Player 2",
+						Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
+						Votes:    tt.votesPlayerTwo,
+						Role:     "normal",
+					},
+					{
+						ID:       defaultHostPlayerID,
+						Nickname: "Player 1",
+						Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+						Votes:    tt.votesPlayerOne,
+						Role:     "fibber",
+						IsHost:   true,
+					},
+				},
 			}
 
 			diffOpts := cmpopts.IgnoreFields(reveal, "Deadline")
@@ -1716,8 +1751,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			)
 
 			mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-				GameName:  gameName,
-				RoundType: tt.expectedType,
+				GameName:    gameName,
+				RoundType:   tt.expectedType,
+				GameStateID: gameStateID,
 			}).Return([]db.GetRandomQuestionByRoundRow{
 				{
 					ID:         uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aca")),
@@ -1732,6 +1768,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 				GroupID:            groupID,
 				ExcludedQuestionID: uuid.Must(uuid.FromString("0193a629-7dcc-78ad-822f-fd5d83c89ae7")),
 				RoundType:          tt.expectedType,
+				GameStateID:        gameStateID,
 			}).Return([]db.GetRandomQuestionInGroupRow{
 				{
 					QuestionID: uuid.Must(uuid.FromString("0193a629-a9ac-7fc4-828c-a1334c282e0f")),
@@ -1965,8 +2002,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		mockRandom.EXPECT().GetFibberIndex(1).Return(0)
 
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-			GameName:  "fibbing_it",
-			RoundType: "free_form",
+			GameName:    "fibbing_it",
+			RoundType:   "free_form",
+			GameStateID: gameStateID,
 		}).Return([]db.GetRandomQuestionByRoundRow{
 			{
 				ID:         uuid.Must(uuid.NewV4()),
@@ -1982,6 +2020,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			GroupID:            groupID,
 			ExcludedQuestionID: normalQuestionID,
 			RoundType:          "free_form",
+			GameStateID:        gameStateID,
 		}).Return([]db.GetRandomQuestionInGroupRow{
 			{
 				QuestionID: fibberQuestionID,
@@ -2152,8 +2191,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			}, nil)
 			mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 			mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-				GameName:  gameName,
-				RoundType: "free_form",
+				GameName:    gameName,
+				RoundType:   "free_form",
+				GameStateID: gameStateID,
 			}).Return([]db.GetRandomQuestionByRoundRow{}, errors.New("failed to get random question by round"))
 
 			_, err := srv.UpdateStateToQuestion(ctx, gameStateID, deadline, false)
@@ -2195,8 +2235,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		}, nil)
 		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-			GameName:  gameName,
-			RoundType: "free_form",
+			GameName:    gameName,
+			RoundType:   "free_form",
+			GameStateID: gameStateID,
 		}).Return([]db.GetRandomQuestionByRoundRow{
 			{
 				ID:         uuid.Must(uuid.NewV4()),
@@ -2248,8 +2289,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		}, nil)
 		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-			GameName:  "fibbing_it",
-			RoundType: "free_form",
+			GameName:    "fibbing_it",
+			RoundType:   "free_form",
+			GameStateID: gameStateID,
 		}).Return([]db.GetRandomQuestionByRoundRow{
 			{
 				ID:         uuid.Must(uuid.NewV4()),
@@ -2264,6 +2306,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			GroupID:            groupID,
 			ExcludedQuestionID: uuid.Must(uuid.FromString("0193a629-7dcc-78ad-822f-fd5d83c89ae7")),
 			RoundType:          "free_form",
+			GameStateID:        gameStateID,
 		}).Return([]db.GetRandomQuestionInGroupRow{
 			{
 				QuestionID: uuid.Must(uuid.FromString("0193a629-a9ac-7fc4-828c-a1334c282e0f")),

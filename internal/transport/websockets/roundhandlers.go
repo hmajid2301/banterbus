@@ -101,6 +101,9 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 	allReady, err := sub.roundService.ToggleAnswerIsReady(ctx, client.playerID, time.Now().UTC())
 	if err != nil {
 		errStr := "Failed to toggle you are ready."
+		if errors.Is(err, service.ErrMustSubmitAnswer) {
+			errStr = "You must submit an answer before readying up."
+		}
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
 	}

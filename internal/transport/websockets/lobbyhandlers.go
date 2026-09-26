@@ -115,7 +115,12 @@ func (j *JoinLobby) Handle(ctx context.Context, client *Client, sub *Subscriber)
 				RoomCode: j.RoomCode,
 			})
 			errStr := "Failed to join room"
-			if err == service.ErrNicknameExists {
+			switch {
+			case errors.Is(err, service.ErrRoomNotFound):
+				errStr = "Room not found"
+			case errors.Is(err, service.ErrRoomAlreadyStarted):
+				errStr = "This game has already started"
+			case errors.Is(err, service.ErrNicknameExists):
 				errStr = err.Error()
 			}
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)

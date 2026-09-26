@@ -44,6 +44,11 @@ const MinimumPlayers = 2
 
 var ErrNotEnoughPlayers = errors.New("not enough players to start the game")
 var ErrNicknameExists = errors.New("nickname already exists in room")
+
+var (
+	ErrRoomNotFound       = errors.New("room not found")
+	ErrRoomAlreadyStarted = errors.New("game has already started")
+)
 var ErrPlayerAlreadyInRoom = errors.New("player is already in the room")
 var ErrPlayerNotInGame = errors.New("player is not currently in any game")
 
@@ -211,7 +216,7 @@ func (r *LobbyService) Join(
 
 	if err != nil {
 		r.metrics.RecordLobbyOperation(ctx, "join", false)
-		return LobbyJoinResult{}, err
+		return LobbyJoinResult{}, mapJoinError(err)
 	}
 
 	lobby := getLobbyPlayers(result.Players, roomCode)
@@ -222,6 +227,19 @@ func (r *LobbyService) Join(
 		Lobby:       lobby,
 		NewPlayerID: newPlayerID,
 	}, nil
+}
+
+func mapJoinError(err error) error {
+	switch {
+	case errors.Is(err, db.ErrRoomNotFound):
+		return ErrRoomNotFound
+	case errors.Is(err, db.ErrRoomNotCreated):
+		return ErrRoomAlreadyStarted
+	case errors.Is(err, db.ErrNicknameTaken):
+		return ErrNicknameExists
+	default:
+		return err
+	}
 }
 
 func (r *LobbyService) HandlePlayerDisconnect(
@@ -365,7 +383,7 @@ func (r *LobbyService) Start(
 		}
 	}
 
-	normalsQuestions, fibberQuestions, err := getQuestions(ctx, r.store, room.GameName, RoundTypeFreeForm)
+	normalsQuestions, fibberQuestions, err := getQuestions(ctx, r.store, room.GameName, RoundTypeFreeForm, uuid.Nil)
 	if err != nil {
 		return QuestionState{}, errors.New(err.Error())
 	}
@@ -480,12 +498,14 @@ func getQuestions(
 	store questionFetcher,
 	gameName string,
 	roundType string,
+	gameStateID uuid.UUID,
 ) ([]db.GetRandomQuestionByRoundRow, []db.GetRandomQuestionInGroupRow, error) {
 	maxRetries := 3
 
 	normalsQuestions, err := store.GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-		GameName:  gameName,
-		RoundType: roundType,
+		GameName:    gameName,
+		RoundType:   roundType,
+		GameStateID: gameStateID,
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to get normal questions: %w", err)
@@ -500,13 +520,15 @@ func getQuestions(
 		GroupID:            normalsQuestions[0].GroupID,
 		ExcludedQuestionID: normalsQuestions[0].QuestionID,
 		RoundType:          roundType,
+		GameStateID:        gameStateID,
 	})
 
 	if err == sql.ErrNoRows {
 		for i := 0; i < maxRetries; i++ {
 			newNormals, err := store.GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-				GameName:  gameName,
-				RoundType: roundType,
+				GameName:    gameName,
+				RoundType:   roundType,
+				GameStateID: gameStateID,
 			})
 			if err != nil {
 				return nil, nil, fmt.Errorf("retry %d: failed to get normal questions: %w", i+1, err)
@@ -520,6 +542,7 @@ func getQuestions(
 				GroupID:            newNormals[0].GroupID,
 				ExcludedQuestionID: newNormals[0].QuestionID,
 				RoundType:          roundType,
+				GameStateID:        gameStateID,
 			})
 
 			if err == nil {

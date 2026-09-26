@@ -342,14 +342,18 @@ JOIN (
         q.game_name = $1
         AND q.round_type = $2
         AND q.enabled = TRUE
+        AND q.id NOT IN (
+            SELECT normal_question_id FROM fibbing_it_rounds WHERE game_state_id = $3
+        )
     ORDER BY RANDOM()
     LIMIT 1
 ) random_question ON qi.question_id = random_question.id
 `
 
 type GetRandomQuestionByRoundParams struct {
-	GameName  string
-	RoundType string
+	GameName    string
+	RoundType   string
+	GameStateID uuid.UUID
 }
 
 type GetRandomQuestionByRoundRow struct {
@@ -364,7 +368,7 @@ type GetRandomQuestionByRoundRow struct {
 }
 
 func (q *Queries) GetRandomQuestionByRound(ctx context.Context, arg GetRandomQuestionByRoundParams) ([]GetRandomQuestionByRoundRow, error) {
-	rows, err := q.db.Query(ctx, getRandomQuestionByRound, arg.GameName, arg.RoundType)
+	rows, err := q.db.Query(ctx, getRandomQuestionByRound, arg.GameName, arg.RoundType, arg.GameStateID)
 	if err != nil {
 		return nil, err
 	}
@@ -407,6 +411,9 @@ JOIN (
         AND q.enabled = TRUE
         AND q.id != $3
         AND q.round_type = $4
+        AND q.id NOT IN (
+            SELECT fibber_question_id FROM fibbing_it_rounds WHERE game_state_id = $5
+        )
     ORDER BY RANDOM()
     LIMIT 1
 ) random_question ON qi.question_id = random_question.id
@@ -417,6 +424,7 @@ type GetRandomQuestionInGroupParams struct {
 	GroupID            uuid.UUID
 	ExcludedQuestionID uuid.UUID
 	RoundType          string
+	GameStateID        uuid.UUID
 }
 
 type GetRandomQuestionInGroupRow struct {
@@ -435,6 +443,7 @@ func (q *Queries) GetRandomQuestionInGroup(ctx context.Context, arg GetRandomQue
 		arg.GroupID,
 		arg.ExcludedQuestionID,
 		arg.RoundType,
+		arg.GameStateID,
 	)
 	if err != nil {
 		return nil, err

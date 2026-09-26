@@ -11,6 +11,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+var (
+	ErrRoomNotFound   = errors.New("room not found")
+	ErrRoomNotCreated = errors.New("room is not in CREATED state")
+	ErrNicknameTaken  = errors.New("nickname already exists")
+)
+
 type CreateRoomArgs struct {
 	Player     AddPlayerParams
 	Room       AddRoomParams
@@ -331,9 +337,18 @@ type UpdateStateToQuestionResult struct {
 	RoundType   string
 	RoundNumber int32
 	Players     []GetAllPlayersByGameStateIDRow
+	// INFO: AlreadyInQuestionState is true when the game was already in the
+	// question state, so no new round row was created and the questions drawn
+	// by the caller were not persisted. Callers must read the stored round
+	// instead of publishing their own draw, otherwise the screen and the round
+	// row diverge.
+	AlreadyInQuestionState bool
 }
 
-func (s *DB) UpdateStateToQuestion(ctx context.Context, arg UpdateStateToQuestionArgs) (UpdateStateToQuestionResult, error) {
+func (s *DB) UpdateStateToQuestion(
+	ctx context.Context,
+	arg UpdateStateToQuestionArgs,
+) (UpdateStateToQuestionResult, error) {
 	var result UpdateStateToQuestionResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
@@ -361,6 +376,7 @@ func (s *DB) UpdateStateToQuestion(ctx context.Context, arg UpdateStateToQuestio
 					result.RoundType = round.RoundType
 					result.RoundNumber = round.Round
 					result.Players = players
+					result.AlreadyInQuestionState = true
 					return nil
 				}
 				return errors.New("game state is already in FIBBING_IT_QUESTION state")
@@ -386,6 +402,7 @@ func (s *DB) UpdateStateToQuestion(ctx context.Context, arg UpdateStateToQuestio
 			result.RoundType = round.RoundType
 			result.RoundNumber = round.Round
 			result.Players = players
+			result.AlreadyInQuestionState = true
 			return nil
 		}
 
@@ -458,7 +475,10 @@ type GenerateNewAvatarResult struct {
 	Players []GetAllPlayersInRoomRow
 }
 
-func (s *DB) GenerateNewAvatarWithPlayers(ctx context.Context, arg GenerateNewAvatarArgs) (GenerateNewAvatarResult, error) {
+func (s *DB) GenerateNewAvatarWithPlayers(
+	ctx context.Context,
+	arg GenerateNewAvatarArgs,
+) (GenerateNewAvatarResult, error) {
 	var result GenerateNewAvatarResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
@@ -506,7 +526,10 @@ type TogglePlayerIsReadyResult struct {
 	Players []GetAllPlayersInRoomRow
 }
 
-func (s *DB) TogglePlayerReadyWithPlayers(ctx context.Context, arg TogglePlayerIsReadyArgs) (TogglePlayerIsReadyResult, error) {
+func (s *DB) TogglePlayerReadyWithPlayers(
+	ctx context.Context,
+	arg TogglePlayerIsReadyArgs,
+) (TogglePlayerIsReadyResult, error) {
 	var result TogglePlayerIsReadyResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
@@ -560,11 +583,11 @@ func (s *DB) JoinRoom(ctx context.Context, arg JoinRoomArgs) (JoinRoomResult, er
 	err := s.TransactionWithRepeatableRead(ctx, func(q *Queries) error {
 		room, err := q.GetRoomByCode(ctx, arg.RoomCode)
 		if err != nil {
-			return err
+			return errors.Join(ErrRoomNotFound, err)
 		}
 
 		if room.RoomState != Created.String() {
-			return errors.New("room is not in CREATED state")
+			return ErrRoomNotCreated
 		}
 
 		playersInRoom, err := q.GetAllPlayerByRoomCode(ctx, arg.RoomCode)
@@ -574,7 +597,7 @@ func (s *DB) JoinRoom(ctx context.Context, arg JoinRoomArgs) (JoinRoomResult, er
 
 		for _, p := range playersInRoom {
 			if p.Nickname == arg.Nickname {
-				return errors.New("nickname already exists")
+				return ErrNicknameTaken
 			}
 		}
 

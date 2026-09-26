@@ -25,6 +25,9 @@ JOIN (
         q.game_name = $1
         AND q.round_type = $2
         AND q.enabled = TRUE
+        AND q.id NOT IN (
+            SELECT normal_question_id FROM fibbing_it_rounds WHERE game_state_id = $3
+        )
     ORDER BY RANDOM()
     LIMIT 1
 ) random_question ON qi.question_id = random_question.id;
@@ -45,6 +48,9 @@ JOIN (
         AND q.enabled = TRUE
         AND q.id != sqlc.arg(excluded_question_id)
         AND q.round_type = sqlc.arg(round_type)
+        AND q.id NOT IN (
+            SELECT fibber_question_id FROM fibbing_it_rounds WHERE game_state_id = sqlc.arg(game_state_id)
+        )
     ORDER BY RANDOM()
     LIMIT 1
 ) random_question ON qi.question_id = random_question.id;

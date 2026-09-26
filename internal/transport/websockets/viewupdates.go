@@ -228,7 +228,7 @@ func (s *Subscriber) updateClientAboutErr(ctx context.Context, playerID uuid.UUI
 	span := trace.SpanFromContext(ctx)
 	traceID := span.SpanContext().TraceID().String()
 
-	errWithID := fmt.Sprintf("%s. Correleation ID: %s", errStr, traceID)
+	errWithID := fmt.Sprintf("%s Correlation ID: %s", errStr, traceID)
 
 	t := Toast{Message: errWithID, Type: "failure"}
 	toastJSON, err := json.Marshal(t)

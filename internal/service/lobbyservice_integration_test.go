@@ -116,7 +116,7 @@ func TestIntegrationLobbyJoin(t *testing.T) {
 		assert.NoError(t, err)
 
 		_, err = srv.Join(ctx, lobby.Code, defaultOtherPlayerID, "nickname")
-		assert.ErrorContains(t, err, "room is not in CREATED state")
+		assert.ErrorContains(t, err, "game has already started")
 	})
 }
 
@@ -841,6 +841,6 @@ func TestIntegrationLobbyConstraintViolations(t *testing.T) {
 		player3ID := uuid.Must(uuid.NewV4())
 		_, err = srv.Join(ctx, createdLobby.Lobby.Code, player3ID, "Player3")
 		assert.Error(t, err)
-		assert.Contains(t, err.Error(), "not in CREATED state")
+		assert.Contains(t, err.Error(), "game has already started")
 	})
 }

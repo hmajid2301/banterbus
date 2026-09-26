@@ -75,6 +75,7 @@ type VotingState struct {
 	Players              []PlayerWithVoting
 	Question             string
 	Round                int
+	RoundType            string
 	GameStateID          uuid.UUID
 	Deadline             time.Duration
 	IsPaused             bool
@@ -102,6 +103,8 @@ type RevealRoleState struct {
 	RoundType              string
 	PlayerIDs              []uuid.UUID
 	Reactions              []Reaction
+	Question               string
+	Players                []PlayerWithVoting
 }
 
 type Reaction struct {

@@ -129,7 +129,10 @@ func (s Subscriber) reconnectOnRoomState(
 	case db.Abandoned:
 		return buf, errors.New("cannot reconnect game is abandoned")
 	case db.Finished:
-		return buf, errors.New("cannot reconnect game is finished")
+		component, err = s.reconnectToPlayingGame(ctx, playerID)
+		if err != nil {
+			return buf, err
+		}
 	default:
 		return buf, fmt.Errorf("unknown room state: %s", roomState)
 	}
