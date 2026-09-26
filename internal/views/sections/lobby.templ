@@ -135,7 +135,9 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 								if currentPlayer.IsHost && !player.IsHost {
 									<button
 										aria-label={ i18n.T(ctx, "common.kick_player") }
-										@click={ getKickModalClick(player.Nickname, code) }
+										data-kick-nickname={ player.Nickname }
+										data-kick-room-code={ code }
+										@click="window.kickData = { nickname: $el.dataset.kickNickname, roomCode: $el.dataset.kickRoomCode }; document.dispatchEvent(new CustomEvent('show-kick-modal'))"
 										class="absolute -top-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors hover:bg-red-600"
 									>
 										<i class="hgi hgi-solid hgi-delete-02 text-sm"></i>
@@ -202,10 +204,6 @@ func allPlayersReady(players []service.LobbyPlayer) bool {
 		}
 	}
 	return true
-}
-
-func getKickModalClick(nickname, roomCode string) string {
-	return fmt.Sprintf("window.kickData = { nickname: '%s', roomCode: '%s' }; document.dispatchEvent(new CustomEvent('show-kick-modal'))", nickname, roomCode)
 }
 
 func getClipboardString(code string) string {
