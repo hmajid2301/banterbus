@@ -19,19 +19,13 @@ import (
 func NewDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
-	originalWd, _ := os.Getwd()
 	projectRoot := findProjectRoot(t)
 	if projectRoot == "" {
 		t.Fatal("Could not find project root")
 	}
 
-	if err := os.Chdir(projectRoot); err != nil {
-		t.Fatalf("Failed to change to project root: %v", err)
-	}
-	t.Cleanup(func() { os.Chdir(originalWd) })
-
 	migrationsPath := "internal/store/db/sqlc/migrations"
-	if _, err := os.Stat(migrationsPath); os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(projectRoot, migrationsPath)); os.IsNotExist(err) {
 		t.Fatalf("Migrations directory not found: %s", migrationsPath)
 	}
 
@@ -45,7 +39,7 @@ func NewDB(t *testing.T) *pgxpool.Pool {
 		Options:    "sslmode=disable",
 	}
 
-	sqlDB := pgtestdb.New(t, cfg, goosemigrator.New(migrationsPath))
+	sqlDB := pgtestdb.New(t, cfg, goosemigrator.New(migrationsPath, goosemigrator.WithFS(os.DirFS(projectRoot))))
 
 	pgxConfig, err := pgxpool.ParseConfig(buildConnectionURL(sqlDB, cfg))
 	if err != nil {
@@ -63,7 +57,7 @@ func NewDB(t *testing.T) *pgxpool.Pool {
 	}
 
 	t.Cleanup(pool.Close)
-	loadSeedData(t, pool)
+	loadSeedData(t, pool, projectRoot)
 
 	return pool
 }
@@ -120,10 +114,10 @@ func buildConnectionURL(db *sql.DB, cfg pgtestdb.Config) string {
 	return "postgres://" + cfg.User + ":" + cfg.Password + "@" + cfg.Host + ":" + cfg.Port + "/" + dbName + "?sslmode=disable"
 }
 
-func loadSeedData(t *testing.T, pool *pgxpool.Pool) {
+func loadSeedData(t *testing.T, pool *pgxpool.Pool, projectRoot string) {
 	t.Helper()
 
-	seedPath := findSeedDataFile(t)
+	seedPath := findSeedDataFile(t, projectRoot)
 	if seedPath == "" {
 		return
 	}
@@ -164,17 +158,12 @@ func parseSQLStatements(content string) []string {
 	return statements
 }
 
-func findSeedDataFile(t *testing.T) string {
+func findSeedDataFile(t *testing.T, projectRoot string) string {
 	t.Helper()
 
-	for _, path := range []string{
-		"docker/postgres-init/01-seed-data.sql",
-		"../docker/postgres-init/01-seed-data.sql",
-		"../../docker/postgres-init/01-seed-data.sql",
-	} {
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
+	path := filepath.Join(projectRoot, "docker/postgres-init/01-seed-data.sql")
+	if _, err := os.Stat(path); err == nil {
+		return path
 	}
 	return ""
 }
