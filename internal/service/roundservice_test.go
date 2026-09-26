@@ -1873,8 +1873,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{PlayerID: defaultHostPlayerID}, nil)
 		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
-			GameName:  "fibbing_it",
-			RoundType: "free_form",
+			GameName:    "fibbing_it",
+			RoundType:   "free_form",
+			GameStateID: gameStateID,
 		}).Return([]db.GetRandomQuestionByRoundRow{{
 			QuestionID: normalQuestionID,
 			Question:   "normal question",
@@ -1886,6 +1887,7 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			GroupID:            groupID,
 			ExcludedQuestionID: normalQuestionID,
 			RoundType:          "free_form",
+			GameStateID:        gameStateID,
 		}).Return([]db.GetRandomQuestionInGroupRow{{
 			QuestionID: fibberQuestionID,
 			Question:   "fibber question",
@@ -1893,10 +1895,11 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		mockStore.EXPECT().UpdateStateToQuestion(ctx, mock.MatchedBy(func(args db.UpdateStateToQuestionArgs) bool {
 			return args.GameStateID == gameStateID && args.FibberLoc == 1
 		})).Return(db.UpdateStateToQuestionResult{
-			RoundID:     roundID,
-			RoundType:   "free_form",
-			RoundNumber: 1,
-			Players:     players,
+			RoundID:                roundID,
+			RoundType:              "free_form",
+			RoundNumber:            1,
+			Players:                players,
+			AlreadyInQuestionState: true,
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersQuestionStateByGameStateID(ctx, gameStateID).Return([]db.GetAllPlayersQuestionStateByGameStateIDRow{
 			{
