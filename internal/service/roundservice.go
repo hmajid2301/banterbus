@@ -621,6 +621,10 @@ func (r *RoundService) UpdateStateToQuestion(
 		return QuestionState{}, err
 	}
 
+	if result.RoundID == round.ID {
+		return r.getQuestionStateByGameStateID(ctx, gameStateID)
+	}
+
 	playersWithRole := []PlayerWithRole{}
 	for i, player := range result.Players {
 		role := NormalRole

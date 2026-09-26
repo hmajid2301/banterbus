@@ -1811,6 +1811,108 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 		})
 	}
 
+	t.Run("Should return persisted roles when state is already question", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+		deadline := time.Now().Add(5 * time.Second).UTC()
+		roundID := uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aff"))
+		normalQuestionID := uuid.Must(uuid.FromString("0193a629-7dcc-78ad-822f-fd5d83c89ae7"))
+		fibberQuestionID := uuid.Must(uuid.FromString("0193a629-a9ac-7fc4-828c-a1334c282e0f"))
+		players := []db.GetAllPlayersByGameStateIDRow{
+			{ID: defaultHostPlayerID, Nickname: "Player 1"},
+			{ID: defaultOtherPlayerID, Nickname: "Player 2"},
+		}
+
+		mockStore.EXPECT().GetLatestRoundByGameStateID(ctx, gameStateID).Return(db.GetLatestRoundByGameStateIDRow{
+			ID:        roundID,
+			RoundType: "free_form",
+			Round:     1,
+		}, nil)
+		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(players, nil)
+		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{PlayerID: defaultHostPlayerID}, nil)
+		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
+		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
+			GameName:  "fibbing_it",
+			RoundType: "free_form",
+		}).Return([]db.GetRandomQuestionByRoundRow{{
+			QuestionID: normalQuestionID,
+			Question:   "normal question",
+			Locale:     "en-GB",
+			GroupID:    groupID,
+		}}, nil)
+		mockStore.EXPECT().GetRandomQuestionInGroup(ctx, db.GetRandomQuestionInGroupParams{
+			GroupType:          "",
+			GroupID:            groupID,
+			ExcludedQuestionID: normalQuestionID,
+			RoundType:          "free_form",
+		}).Return([]db.GetRandomQuestionInGroupRow{{
+			QuestionID: fibberQuestionID,
+			Question:   "fibber question",
+		}}, nil)
+		mockStore.EXPECT().UpdateStateToQuestion(ctx, mock.MatchedBy(func(args db.UpdateStateToQuestionArgs) bool {
+			return args.GameStateID == gameStateID && args.FibberLoc == 1
+		})).Return(db.UpdateStateToQuestionResult{
+			RoundID:     roundID,
+			RoundType:   "free_form",
+			RoundNumber: 1,
+			Players:     players,
+		}, nil)
+		mockStore.EXPECT().GetAllPlayersQuestionStateByGameStateID(ctx, gameStateID).Return([]db.GetAllPlayersQuestionStateByGameStateIDRow{
+			{
+				GameStateID:      gameStateID,
+				RoundID:          roundID,
+				Round:            1,
+				RoundType:        "free_form",
+				SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
+				PlayerID:         defaultHostPlayerID,
+				Nickname:         "Player 1",
+				Locale:           pgtype.Text{String: "en-GB", Valid: true},
+				Role:             pgtype.Text{String: service.NormalRole, Valid: true},
+				NormalQuestionID: normalQuestionID,
+				FibberQuestionID: fibberQuestionID,
+			},
+			{
+				GameStateID:      gameStateID,
+				RoundID:          roundID,
+				Round:            1,
+				RoundType:        "free_form",
+				SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
+				PlayerID:         defaultOtherPlayerID,
+				Nickname:         "Player 2",
+				Locale:           pgtype.Text{String: "en-GB", Valid: true},
+				Role:             pgtype.Text{String: service.FibberRole, Valid: true},
+				NormalQuestionID: normalQuestionID,
+				FibberQuestionID: fibberQuestionID,
+			},
+		}, nil)
+		mockStore.EXPECT().GetGameState(ctx, gameStateID).Return(db.GameState{}, nil)
+		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(players, nil)
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, defaultHostPlayerID).Return(db.Room{HostPlayer: defaultHostPlayerID}, nil)
+		mockStore.EXPECT().GetQuestionWithLocalesById(ctx, normalQuestionID).Return([]db.GetQuestionWithLocalesByIdRow{{
+			QuestionID: normalQuestionID,
+			Question:   "persisted normal question",
+			Locale:     "en-GB",
+		}}, nil)
+		mockStore.EXPECT().GetQuestionWithLocalesById(ctx, fibberQuestionID).Return([]db.GetQuestionWithLocalesByIdRow{{
+			QuestionID: fibberQuestionID,
+			Question:   "persisted fibber question",
+			Locale:     "en-GB",
+		}}, nil)
+
+		gameState, err := srv.UpdateStateToQuestion(ctx, gameStateID, deadline, false)
+
+		require.NoError(t, err)
+		require.Len(t, gameState.Players, 2)
+		assert.Equal(t, service.NormalRole, gameState.Players[0].Role)
+		assert.Equal(t, "persisted normal question", gameState.Players[0].Question)
+		assert.Equal(t, service.FibberRole, gameState.Players[1].Role)
+		assert.Equal(t, "persisted fibber question", gameState.Players[1].Question)
+	})
+
 	t.Run("Should fail to update state to question because we fail to get game state", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
