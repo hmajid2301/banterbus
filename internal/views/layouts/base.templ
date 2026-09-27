@@ -64,7 +64,10 @@ templ Base(languages map[string]string, environment string) {
 		<script>
 			// The server treats any socket close as the player leaving the room, so do
 			// not let htmx pause (close) the connection when the tab is backgrounded.
-			htmx.config.ws = Object.assign({ pauseOnBackground: false }, htmx.config.ws);
+			htmx.config.ws = Object.assign(
+				{ pauseOnBackground: false },
+				htmx.config.ws,
+			);
 		</script>
 		<script src="/static/js/alpine.min.js" defer></script>
 		<script src="/static/js/connection-status.js"></script>
