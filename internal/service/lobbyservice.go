@@ -236,9 +236,9 @@ func mapJoinError(err error) error {
 		return ErrRoomNotFound
 	case errors.Is(err, db.ErrRoomNotCreated):
 		return ErrRoomAlreadyStarted
-	case errors.Is(err, db.ErrRoomFinished):
+	case errors.Is(err, db.ErrRoomStateFinished):
 		return ErrRoomFinished
-	case errors.Is(err, db.ErrRoomAbandoned):
+	case errors.Is(err, db.ErrRoomStateAbandoned):
 		return ErrRoomAbandoned
 	case errors.Is(err, db.ErrNicknameTaken):
 		return ErrNicknameExists

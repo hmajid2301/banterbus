@@ -434,59 +434,41 @@ func TestLobbyServiceJoin(t *testing.T) {
 		assert.ErrorContains(t, err, "room is not in CREATED state")
 	})
 
-	t.Run("Should fail to join room, game already finished", func(t *testing.T) {
-		t.Parallel()
-		mockStore := mockService.NewMockLobbyStore(t)
-		mockRandom := mockService.NewMockRandomizer(t)
-		srv := service.NewLobbyService(mockStore, mockRandom, "en-GB")
+	for _, tc := range []struct {
+		name     string
+		storeErr error
+		wantErr  error
+	}{
+		{name: "finished", storeErr: db.ErrRoomStateFinished, wantErr: service.ErrRoomFinished},
+		{name: "abandoned", storeErr: db.ErrRoomStateAbandoned, wantErr: service.ErrRoomAbandoned},
+	} {
+		t.Run("Should fail to join room that is "+tc.name, func(t *testing.T) {
+			t.Parallel()
+			mockStore := mockService.NewMockLobbyStore(t)
+			mockRandom := mockService.NewMockRandomizer(t)
+			srv := service.NewLobbyService(mockStore, mockRandom, "en-GB")
 
-		ctx := t.Context()
-		generatedPlayerID := uuid.Must(uuid.NewV4())
-		playerNickname := "TestPlayer"
-		generatedAvatar := "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=" + playerNickname
+			ctx := t.Context()
+			generatedPlayerID := uuid.Must(uuid.NewV4())
+			playerNickname := "TestPlayer"
+			generatedAvatar := "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=" + playerNickname
 
-		mockRandom.EXPECT().GetID().Return(generatedPlayerID, nil).Once()
-		mockStore.EXPECT().
-			GetRoomByPlayerID(ctx, generatedPlayerID).
-			Return(db.Room{}, sql.ErrNoRows)
-		mockRandom.EXPECT().GetAvatar(playerNickname).Return(generatedAvatar).Once()
-		mockStore.EXPECT().JoinRoom(ctx, db.JoinRoomArgs{
-			RoomCode: roomCode,
-			PlayerID: generatedPlayerID,
-			Nickname: playerNickname,
-			Avatar:   generatedAvatar,
-		}).Return(db.JoinRoomResult{}, db.ErrRoomFinished)
+			mockRandom.EXPECT().GetID().Return(generatedPlayerID, nil).Once()
+			mockStore.EXPECT().
+				GetRoomByPlayerID(ctx, generatedPlayerID).
+				Return(db.Room{}, sql.ErrNoRows)
+			mockRandom.EXPECT().GetAvatar(playerNickname).Return(generatedAvatar).Once()
+			mockStore.EXPECT().JoinRoom(ctx, db.JoinRoomArgs{
+				RoomCode: roomCode,
+				PlayerID: generatedPlayerID,
+				Nickname: playerNickname,
+				Avatar:   generatedAvatar,
+			}).Return(db.JoinRoomResult{}, tc.storeErr)
 
-		_, err := srv.Join(ctx, roomCode, uuid.Nil, playerNickname)
-		assert.ErrorIs(t, err, service.ErrRoomFinished)
-	})
-
-	t.Run("Should fail to join room, game abandoned", func(t *testing.T) {
-		t.Parallel()
-		mockStore := mockService.NewMockLobbyStore(t)
-		mockRandom := mockService.NewMockRandomizer(t)
-		srv := service.NewLobbyService(mockStore, mockRandom, "en-GB")
-
-		ctx := t.Context()
-		generatedPlayerID := uuid.Must(uuid.NewV4())
-		playerNickname := "TestPlayer"
-		generatedAvatar := "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=" + playerNickname
-
-		mockRandom.EXPECT().GetID().Return(generatedPlayerID, nil).Once()
-		mockStore.EXPECT().
-			GetRoomByPlayerID(ctx, generatedPlayerID).
-			Return(db.Room{}, sql.ErrNoRows)
-		mockRandom.EXPECT().GetAvatar(playerNickname).Return(generatedAvatar).Once()
-		mockStore.EXPECT().JoinRoom(ctx, db.JoinRoomArgs{
-			RoomCode: roomCode,
-			PlayerID: generatedPlayerID,
-			Nickname: playerNickname,
-			Avatar:   generatedAvatar,
-		}).Return(db.JoinRoomResult{}, db.ErrRoomAbandoned)
-
-		_, err := srv.Join(ctx, roomCode, uuid.Nil, playerNickname)
-		assert.ErrorIs(t, err, service.ErrRoomAbandoned)
-	})
+			_, err := srv.Join(ctx, roomCode, uuid.Nil, playerNickname)
+			assert.ErrorIs(t, err, tc.wantErr)
+		})
+	}
 
 	t.Run("Should fail to join room, nickname already exists", func(t *testing.T) {
 		t.Parallel()

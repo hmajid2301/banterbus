@@ -12,11 +12,11 @@ import (
 )
 
 var (
-	ErrRoomNotFound   = errors.New("room not found")
-	ErrRoomNotCreated = errors.New("room is not in CREATED state")
-	ErrRoomFinished   = errors.New("room is already finished")
-	ErrRoomAbandoned  = errors.New("room is abandoned")
-	ErrNicknameTaken  = errors.New("nickname already exists")
+	ErrRoomNotFound       = errors.New("room not found")
+	ErrRoomNotCreated     = errors.New("room is not in CREATED state")
+	ErrRoomStateFinished  = errors.New("room state is Finished")
+	ErrRoomStateAbandoned = errors.New("room state is Abandoned")
+	ErrNicknameTaken      = errors.New("nickname already exists")
 )
 
 type CreateRoomArgs struct {
@@ -587,9 +587,9 @@ func (s *DB) JoinRoom(ctx context.Context, arg JoinRoomArgs) (JoinRoomResult, er
 		if room.RoomState != Created.String() {
 			switch room.RoomState {
 			case Finished.String():
-				return ErrRoomFinished
+				return ErrRoomStateFinished
 			case Abandoned.String():
-				return ErrRoomAbandoned
+				return ErrRoomStateAbandoned
 			}
 			return ErrRoomNotCreated
 		}

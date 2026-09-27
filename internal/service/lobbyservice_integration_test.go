@@ -119,59 +119,42 @@ func TestIntegrationLobbyJoin(t *testing.T) {
 		assert.ErrorContains(t, err, "game has already started")
 	})
 
-	t.Run("Should fail to join room where game has finished", func(t *testing.T) {
-		t.Parallel()
-		pool, teardown := setupSubtest(t)
-		t.Cleanup(teardown)
+	for _, tc := range []struct {
+		name      string
+		roomState string
+		wantMsg   string
+	}{
+		{name: "finished", roomState: db.Finished.String(), wantMsg: "game has already finished"},
+		{name: "abandoned", roomState: db.Abandoned.String(), wantMsg: "room is no longer available"},
+	} {
+		t.Run("Should fail to join room where game is "+tc.name, func(t *testing.T) {
+			t.Parallel()
+			pool, teardown := setupSubtest(t)
+			t.Cleanup(teardown)
 
-		baseDelay := (time.Millisecond * 100)
-		str := db.NewDB(pool, 3, baseDelay)
-		randomizer := randomizer.NewUserRandomizer()
+			baseDelay := (time.Millisecond * 100)
+			str := db.NewDB(pool, 3, baseDelay)
+			randomizer := randomizer.NewUserRandomizer()
 
-		ctx, err := getI18nCtx(t.Context())
-		require.NoError(t, err)
+			ctx, err := getI18nCtx(t.Context())
+			require.NoError(t, err)
 
-		srv := service.NewLobbyService(str, randomizer, "en-GB")
-		lobby, err := createRoom(ctx, srv)
-		assert.NoError(t, err)
+			srv := service.NewLobbyService(str, randomizer, "en-GB")
+			lobby, err := createRoom(ctx, srv)
+			assert.NoError(t, err)
 
-		_, err = pool.Exec(
-			ctx,
-			"UPDATE rooms SET room_state = 'Finished' WHERE room_code = $1",
-			lobby.Code,
-		)
-		assert.NoError(t, err)
+			_, err = pool.Exec(
+				ctx,
+				"UPDATE rooms SET room_state = $1 WHERE room_code = $2",
+				tc.roomState,
+				lobby.Code,
+			)
+			assert.NoError(t, err)
 
-		_, err = srv.Join(ctx, lobby.Code, defaultOtherPlayerID, "nickname")
-		assert.ErrorContains(t, err, "game has already finished")
-	})
-
-	t.Run("Should fail to join room where game was abandoned", func(t *testing.T) {
-		t.Parallel()
-		pool, teardown := setupSubtest(t)
-		t.Cleanup(teardown)
-
-		baseDelay := (time.Millisecond * 100)
-		str := db.NewDB(pool, 3, baseDelay)
-		randomizer := randomizer.NewUserRandomizer()
-
-		ctx, err := getI18nCtx(t.Context())
-		require.NoError(t, err)
-
-		srv := service.NewLobbyService(str, randomizer, "en-GB")
-		lobby, err := createRoom(ctx, srv)
-		assert.NoError(t, err)
-
-		_, err = pool.Exec(
-			ctx,
-			"UPDATE rooms SET room_state = 'Abandoned' WHERE room_code = $1",
-			lobby.Code,
-		)
-		assert.NoError(t, err)
-
-		_, err = srv.Join(ctx, lobby.Code, defaultOtherPlayerID, "nickname")
-		assert.ErrorContains(t, err, "room is no longer available")
-	})
+			_, err = srv.Join(ctx, lobby.Code, defaultOtherPlayerID, "nickname")
+			assert.ErrorContains(t, err, tc.wantMsg)
+		})
+	}
 }
 
 func TestIntegrationLobbyKickPlayer(t *testing.T) {
