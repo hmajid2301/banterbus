@@ -14,6 +14,7 @@ import (
 
 	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/banterbustest"
+	"gitlab.com/hmajid2301/banterbus/internal/recovery"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/service/randomizer"
 	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
@@ -47,6 +48,28 @@ type noopTransitioner struct{}
 func (n *noopTransitioner) StartStateMachine(ctx context.Context, gameStateID uuid.UUID, state statemachine.State) {
 }
 
+type recoveryTransitioner struct {
+	deps *statemachine.StateDependencies
+}
+
+func (r *recoveryTransitioner) NewStateDependencies() (*statemachine.StateDependencies, error) {
+	return r.deps, nil
+}
+
+func (r *recoveryTransitioner) StartStateMachine(ctx context.Context, gameStateID uuid.UUID, state statemachine.State) {
+	go func() {
+		if err := state.Start(ctx); err != nil {
+			slog.Default().ErrorContext(ctx, "state machine failed in test", slog.Any("error", err))
+		}
+	}()
+}
+
+type noopPublisher struct{}
+
+func (n *noopPublisher) Publish(ctx context.Context, playerID uuid.UUID, message []byte) error {
+	return nil
+}
+
 type roundServiceAdapter struct {
 	*service.RoundService
 }
@@ -55,6 +78,7 @@ type testServices struct {
 	roundService  *service.RoundService
 	lobbyService  *service.LobbyService
 	playerService *service.PlayerService
+	storer        *db.DB
 }
 
 func setupIntegrationTest(t *testing.T) (*testServices, *statemachine.StateDependencies, func()) {
@@ -79,6 +103,7 @@ func setupIntegrationTest(t *testing.T) (*testServices, *statemachine.StateDepen
 		roundService:  roundService,
 		lobbyService:  lobbyService,
 		playerService: playerService,
+		storer:        storer,
 	}
 
 	timings := statemachine.Timings{
@@ -287,5 +312,47 @@ func TestIntegrationStateMachine(t *testing.T) {
 
 		err = winnerState.Start(ctx)
 		assert.NoError(t, err)
+
+		room, err := services.storer.GetRoomByPlayerID(ctx, hostID)
+		require.NoError(t, err)
+		assert.Equal(t, db.Finished.String(), room.RoomState)
+	})
+
+	t.Run("recovery finishes a room stuck in winner state", func(t *testing.T) {
+		t.Parallel()
+
+		services, deps, cleanup := setupIntegrationTest(t)
+		defer cleanup()
+
+		ctx := context.Background()
+		gameStateID, hostID, otherID := createTestGame(t, ctx, services)
+
+		err := services.roundService.SubmitAnswer(ctx, hostID, "Answer 1", time.Now())
+		require.NoError(t, err)
+		err = services.roundService.SubmitAnswer(ctx, otherID, "Answer 2", time.Now())
+		require.NoError(t, err)
+
+		votingState, err := services.roundService.UpdateStateToVoting(ctx, gameStateID, time.Now().Add(10*time.Second))
+		require.NoError(t, err)
+
+		_, err = services.roundService.SubmitVote(ctx, votingState.Players[0].ID, votingState.Players[1].Nickname, time.Now())
+		require.NoError(t, err)
+
+		_, err = services.roundService.UpdateStateToReveal(ctx, gameStateID, time.Now().Add(10*time.Second))
+		require.NoError(t, err)
+
+		// Stuck room: winner state with an expired deadline, as left behind by a crash.
+		_, err = services.roundService.UpdateStateToWinner(ctx, gameStateID, time.Now().Add(-time.Hour))
+		require.NoError(t, err)
+
+		transitioner := &recoveryTransitioner{deps: deps}
+		manager := recovery.NewManager(services.storer, transitioner, &noopPublisher{}, services.roundService, deps.Logger)
+
+		require.NoError(t, manager.RecoverActiveGames(ctx))
+
+		require.Eventually(t, func() bool {
+			room, err := services.storer.GetRoomByPlayerID(ctx, hostID)
+			return err == nil && room.RoomState == db.Finished.String()
+		}, 5*time.Second, 50*time.Millisecond)
 	})
 }

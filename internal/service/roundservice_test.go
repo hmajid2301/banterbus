@@ -3246,6 +3246,49 @@ func TestRoundServiceUpdateStateToWinning(t *testing.T) {
 		assert.Equal(t, expectedWinnerState, winnerState)
 	})
 
+	t.Run("Should re-enter winner state and refresh the deadline", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+
+		gameID, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockStore.EXPECT().GetGameState(ctx, gameID).Return(db.GameState{
+			State: db.FibbingItWinner.String(),
+			ID:    gameID,
+		}, nil)
+
+		u, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockRandom.EXPECT().GetID().Return(u, nil)
+
+		deadline := time.Now().UTC().Add(1 * time.Hour)
+		mockStore.EXPECT().UpdateGameState(ctx, db.UpdateGameStateParams{
+			ID:             gameID,
+			State:          db.FibbingItWinner.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: deadline, Valid: true},
+		}).Return(db.GameState{}, nil)
+
+		mockStore.EXPECT().GetTotalScoresByGameStateID(ctx, db.GetTotalScoresByGameStateIDParams{
+			ID:   gameID,
+			ID_2: u,
+		}).Return([]db.GetTotalScoresByGameStateIDRow{
+			{
+				PlayerID:   playerID,
+				TotalScore: int32(100),
+				Nickname:   "Player 1",
+				Avatar:     "avatar1",
+			},
+		}, nil)
+
+		winnerState, err := srv.UpdateStateToWinner(ctx, gameID, deadline)
+		require.NoError(t, err)
+		assert.Equal(t, 100, winnerState.Players[0].Score)
+	})
+
 	t.Run("Should fail to update state to winner state, fail to get game state", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
@@ -3282,7 +3325,7 @@ func TestRoundServiceUpdateStateToWinning(t *testing.T) {
 		deadline := time.Now().UTC().Add(1 * time.Hour)
 
 		_, err = srv.UpdateStateToWinner(ctx, gameID, deadline)
-		assert.ErrorContains(t, err, "game state must be in FIBBING_IT_REVEAL or FIBBING_IT_SCORING state")
+		assert.ErrorContains(t, err, "game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state")
 	})
 
 	t.Run("Should fail to update state to winner state, fail to update state in DB", func(t *testing.T) {

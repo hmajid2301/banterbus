@@ -1027,10 +1027,12 @@ func (r *RoundService) UpdateStateToWinner(
 	gameState, err := db.ParseFibbingItGameState(game.State)
 	if err != nil {
 		return WinnerState{}, err
-	} else if gameState != db.FibbingItReveal && gameState != db.FibbingItScoring {
-		return WinnerState{}, errors.New("game state must be in FIBBING_IT_REVEAL or FIBBING_IT_SCORING state")
+	} else if gameState != db.FibbingItReveal && gameState != db.FibbingItScoring && gameState != db.FibbingItWinner {
+		return WinnerState{}, errors.New("game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state")
 	}
 
+	// Re-entering the winner state (recovery or a duplicate start) refreshes the
+	// deadline so the finish timer runs again; it must not be rejected.
 	_, err = r.store.UpdateGameState(ctx, db.UpdateGameStateParams{
 		ID:             gameStateID,
 		SubmitDeadline: pgtype.Timestamp{Time: deadline, Valid: true},
