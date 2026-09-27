@@ -189,7 +189,7 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 									{ i18n.T(ctx, "lobby.start_game_button") }
 								}
 							} else {
-								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_waiting"), TextColor: "text-text2", BackgroundColor: "bg-surface1"}, templ.Attributes{"type": "button", "disabled": true}) {
+								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_waiting"), TextColor: "text-text2", BackgroundColor: "bg-surface1"}, templ.Attributes{"type": "button", "disabled": true, "id": "start_game_waiting_button"}) {
 									{ i18n.T(ctx, "lobby.start_game_waiting") }
 								}
 							}

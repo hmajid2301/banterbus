@@ -248,9 +248,7 @@ func TestE2ELobby(t *testing.T) {
 		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"}).Click()
 		require.NoError(t, err)
 
-		waitingButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{
-			Name: "Waiting for all players",
-		})
+		waitingButton := hostPlayerPage.Locator("#start_game_waiting_button")
 		err = expect.Locator(waitingButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})
