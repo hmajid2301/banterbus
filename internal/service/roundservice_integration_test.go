@@ -168,3 +168,121 @@ func TestIntegrationRoundServiceSubmitAnswer(t *testing.T) {
 		assert.Equal(t, budgetAfterFirstPause, pauseStatus2.PauseTimeRemainingMs)
 	})
 }
+
+// TestIntegrationScoreSurvivingFibber drives scoring against a real database. It
+// anchors the "the fibber got away and scored points" copy to the state and to
+// the stored score, which a mocked store cannot prove.
+func TestIntegrationScoreSurvivingFibber(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name      string
+		castVotes bool
+	}{
+		{name: "no votes cast", castVotes: false},
+		{name: "votes cast but the fibber is not caught", castVotes: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			pool, teardown := setupSubtest(t)
+			t.Cleanup(teardown)
+
+			baseDelay := (time.Millisecond * 100)
+			str := db.NewDB(pool, 3, baseDelay)
+			randomizer := randomizer.NewUserRandomizer()
+
+			ctx, err := getI18nCtx(t.Context())
+			require.NoError(t, err)
+
+			lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+			playerService := service.NewPlayerService(str, randomizer)
+			roundService := service.NewRoundService(str, randomizer, "en-GB")
+
+			questionState, err := startGame(ctx, lobbyService, playerService)
+			require.NoError(t, err)
+
+			gameStateID := questionState.GameStateID
+
+			// Scoring transitions out of the reveal phase, so put the game there.
+			_, err = pool.Exec(
+				ctx,
+				"UPDATE game_state SET state = $1 WHERE id = $2",
+				db.FibbingItReveal.String(),
+				gameStateID,
+			)
+			require.NoError(t, err)
+
+			var roundID uuid.UUID
+			err = pool.QueryRow(
+				ctx,
+				"SELECT id FROM fibbing_it_rounds WHERE game_state_id = $1 ORDER BY created_at DESC LIMIT 1",
+				gameStateID,
+			).Scan(&roundID)
+			require.NoError(t, err)
+
+			var fibberID uuid.UUID
+			err = pool.QueryRow(
+				ctx,
+				"SELECT player_id FROM fibbing_it_player_roles WHERE round_id = $1 AND player_role = $2",
+				roundID,
+				service.FibberRole,
+			).Scan(&fibberID)
+			require.NoError(t, err)
+
+			var otherID uuid.UUID
+			err = pool.QueryRow(
+				ctx,
+				`SELECT rp.player_id
+				 FROM rooms_players rp
+				 JOIN game_state gs ON gs.room_id = rp.room_id
+				 WHERE gs.id = $1 AND rp.player_id != $2
+				 LIMIT 1`,
+				gameStateID,
+				fibberID,
+			).Scan(&otherID)
+			require.NoError(t, err)
+
+			if tc.castVotes {
+				voteID, err := uuid.NewV4()
+				require.NoError(t, err)
+				_, err = pool.Exec(
+					ctx,
+					`INSERT INTO fibbing_it_votes (id, player_id, voted_for_player_id, round_id)
+					 VALUES ($1, $2, $2, $3)`,
+					voteID,
+					otherID,
+					roundID,
+				)
+				require.NoError(t, err)
+			}
+
+			scoring := service.Scoring{GuessedFibber: 100, FibberEvadeCapture: 150}
+			scoreState, err := roundService.UpdateStateToScore(
+				ctx,
+				gameStateID,
+				time.Now().UTC().Add(15*time.Second),
+				scoring,
+			)
+			require.NoError(t, err)
+
+			assert.False(t, scoreState.FibberCaught)
+
+			scores := map[uuid.UUID]int{}
+			for _, p := range scoreState.Players {
+				scores[p.ID] = p.Score
+			}
+			assert.Equal(t, 150, scores[fibberID], "the surviving fibber must be awarded FibberEvadeCapture")
+			assert.Equal(t, 0, scores[otherID])
+
+			var storedFibberScore int
+			err = pool.QueryRow(
+				ctx,
+				"SELECT score FROM fibbing_it_scores WHERE player_id = $1 AND round_id = $2",
+				fibberID,
+				roundID,
+			).Scan(&storedFibberScore)
+			require.NoError(t, err)
+			assert.Equal(t, 150, storedFibberScore, "the award must be persisted")
+		})
+	}
+}

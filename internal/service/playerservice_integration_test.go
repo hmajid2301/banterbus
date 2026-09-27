@@ -296,3 +296,51 @@ func TestIntegrationToggleIsReady(t *testing.T) {
 		assert.ErrorContains(t, err, "room is not in CREATED state")
 	})
 }
+
+// TestIntegrationToggleReadyRefreshesUpdatedAt guards the database contract that
+// toggling ready also refreshes players.updated_at. A mocked store cannot prove
+// the column moved, so this reads it back from Postgres.
+func TestIntegrationToggleReadyRefreshesUpdatedAt(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should move updated_at forward on ready toggle", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := (time.Millisecond * 100)
+		str := db.NewDB(pool, 3, baseDelay)
+		randomizer := randomizer.NewUserRandomizer()
+
+		id, err := uuid.NewV4()
+		require.NoError(t, err)
+		newPlayer := service.NewHostPlayer{ID: id}
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+		_, err = lobbyService.Create(ctx, "fibbing_it", newPlayer)
+		require.NoError(t, err)
+
+		var before time.Time
+		err = pool.QueryRow(ctx, "SELECT updated_at FROM players WHERE id = $1", id).Scan(&before)
+		require.NoError(t, err)
+
+		srv := service.NewPlayerService(str, randomizer)
+		_, err = srv.TogglePlayerIsReady(ctx, id)
+		require.NoError(t, err)
+
+		var after time.Time
+		err = pool.QueryRow(ctx, "SELECT updated_at FROM players WHERE id = $1", id).Scan(&after)
+		require.NoError(t, err)
+
+		assert.True(
+			t,
+			after.After(before),
+			"updated_at must move forward on ready toggle: before=%s after=%s",
+			before,
+			after,
+		)
+	})
+}
