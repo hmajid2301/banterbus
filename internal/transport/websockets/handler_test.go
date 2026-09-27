@@ -2,9 +2,17 @@ package websockets
 
 import (
 	"context"
+	"io"
+	"log/slog"
+	"net"
 	"testing"
+	"time"
 
+	"github.com/gobwas/ws/wsutil"
 	"github.com/gofrs/uuid/v5"
+	"github.com/redis/go-redis/v9"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestHandlerChain(t *testing.T) {
@@ -132,4 +140,99 @@ func TestMiddlewareOrder(t *testing.T) {
 			t.Errorf("expected order[%d] to be %s, got %s", i, item, order[i])
 		}
 	}
+}
+
+// INFO: A closed subscription channel must end the pump, not panic on a nil message.
+func TestPumpMessages(t *testing.T) {
+	t.Parallel()
+
+	t.Run("ends on a closed channel", func(t *testing.T) {
+		t.Parallel()
+
+		server, _ := newPumpTestPipe(t)
+		messages := make(chan *redis.Message)
+		close(messages)
+
+		err := newPumpTestSubscriber().pumpMessages(
+			t.Context(),
+			func() {},
+			server,
+			messages,
+			uuid.Must(uuid.NewV7()),
+		)
+
+		require.NoError(t, err)
+	})
+
+	t.Run("forwards payloads", func(t *testing.T) {
+		t.Parallel()
+
+		server, client := newPumpTestPipe(t)
+
+		messages := make(chan *redis.Message, 1)
+		messages <- &redis.Message{Payload: "hello from redis"}
+		close(messages)
+
+		received := make(chan []byte, 1)
+		go func() {
+			data, err := wsutil.ReadServerText(client)
+			if err != nil {
+				return
+			}
+
+			received <- data
+		}()
+
+		err := newPumpTestSubscriber().pumpMessages(
+			t.Context(),
+			func() {},
+			server,
+			messages,
+			uuid.Must(uuid.NewV7()),
+		)
+		require.NoError(t, err)
+
+		select {
+		case data := <-received:
+			assert.Equal(t, "hello from redis", string(data))
+		case <-time.After(2 * time.Second):
+			t.Fatal("pump did not forward the redis payload")
+		}
+	})
+
+	t.Run("stops on context cancel", func(t *testing.T) {
+		t.Parallel()
+
+		server, _ := newPumpTestPipe(t)
+		messages := make(chan *redis.Message)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		err := newPumpTestSubscriber().pumpMessages(
+			ctx,
+			func() {},
+			server,
+			messages,
+			uuid.Must(uuid.NewV7()),
+		)
+
+		require.ErrorIs(t, err, context.Canceled)
+	})
+}
+
+func newPumpTestSubscriber() *Subscriber {
+	return &Subscriber{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+}
+
+func newPumpTestPipe(t *testing.T) (net.Conn, net.Conn) {
+	t.Helper()
+
+	server, client := net.Pipe()
+	t.Cleanup(func() {
+		_ = server.Close()
+		_ = client.Close()
+	})
+
+	return server, client
 }

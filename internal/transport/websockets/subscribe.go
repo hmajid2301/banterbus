@@ -380,12 +380,29 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		s.handleMessages(ctx, cancel, client)
 	}()
 
+	return s.pumpMessages(ctx, cancel, connection, client.messagesCh, playerID)
+}
+
+// INFO: Ends when the context is done or the subscription channel is closed.
+func (s *Subscriber) pumpMessages(
+	ctx context.Context,
+	cancel context.CancelFunc,
+	connection net.Conn,
+	messagesCh <-chan *redis.Message,
+	playerID uuid.UUID,
+) error {
 	for {
 		select {
+		case msg, ok := <-messagesCh:
+			if !ok {
+				s.logger.DebugContext(ctx, "pubsub subscription closed, stopping message pump",
+					slog.String("player_id", playerID.String()))
+				cancel()
+				return nil
+			}
 
-		case msg := <-client.messagesCh:
 			start := time.Now()
-			err = s.sendMessageWithRetry(ctx, connection, []byte(msg.Payload), playerID, 3)
+			err := s.sendMessageWithRetry(ctx, connection, []byte(msg.Payload), playerID, 3)
 			if err != nil {
 				if isConnectionError(err) {
 					s.logger.DebugContext(ctx, "client connection closed, stopping message loop",
