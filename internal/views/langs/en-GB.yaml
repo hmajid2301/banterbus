@@ -80,7 +80,7 @@ en-GB:
   score:
     scoreboard: "Scoreboard"
     fibber_caught: "The fibber was caught!"
-    fibber_escaped: "The fibber got away — nobody scored this round."
+    fibber_escaped: "The fibber got away and scored points!"
     next_in: "Next round in"
     game_over: "Game over"
   join:

@@ -2445,6 +2445,100 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		assert.LessOrEqual(t, int(scoreState.Deadline.Seconds()), 15)
 	})
 
+	t.Run("Should successfully update score state, fibber escaped", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+		now := time.Now().Add(15 * time.Second)
+		roundID := uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e"))
+
+		mockStore.EXPECT().
+			GetAllVotesForRoundByGameStateID(ctx, db.GetAllVotesForRoundByGameStateIDParams{GameStateID: gameStateID, RoundType: "free_form"}).
+			Return([]db.GetAllVotesForRoundByGameStateIDRow{
+				{
+					VoterID:       defaultHostPlayerID,
+					VotedForID:    defaultHostPlayerID,
+					VoterAvatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+					VoterNickname: "Player 1",
+					FibberID:      defaultOtherPlayerID,
+					RoundID:       roundID,
+				},
+			}, nil)
+		mockStore.EXPECT().
+			GetAllPlayersByGameStateID(ctx, gameStateID).
+			Return([]db.GetAllPlayersByGameStateIDRow{
+				{
+					ID:       defaultHostPlayerID,
+					Nickname: "Player 1",
+					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+				},
+				{
+					ID:       defaultOtherPlayerID,
+					Nickname: "Player 2",
+					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
+				},
+			}, nil)
+		mockStore.EXPECT().
+			GetLatestRoundByGameStateID(ctx, gameStateID).
+			Return(db.GetLatestRoundByGameStateIDRow{
+				ID:        roundID,
+				Round:     1,
+				RoundType: "free_form",
+			}, nil)
+		mockStore.EXPECT().
+			CountTotalRoundsByGameStateID(ctx, gameStateID).
+			Return(int64(1), nil)
+		mockStore.EXPECT().
+			GetTotalScoresByGameStateID(ctx, db.GetTotalScoresByGameStateIDParams{
+				ID:   gameStateID,
+				ID_2: roundID,
+			}).
+			Return([]db.GetTotalScoresByGameStateIDRow{}, nil)
+		mockStore.EXPECT().
+			UpdateStateToScore(ctx, mock.MatchedBy(func(args db.UpdateStateToScoreArgs) bool {
+				return args.GameStateID == gameStateID &&
+					args.Deadline == now &&
+					len(args.Scores) == 2 &&
+					args.Scores[0].PlayerID == defaultHostPlayerID &&
+					args.Scores[0].Score == 0 &&
+					args.Scores[1].PlayerID == defaultOtherPlayerID &&
+					args.Scores[1].Score == 150
+			})).Return(db.UpdateStateToScoreResult{}, nil)
+
+		scoreState, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
+		assert.NoError(t, err)
+
+		expectedScoreState := service.ScoreState{
+			GameStateID:  gameStateID,
+			RoundNumber:  1,
+			RoundType:    "free_form",
+			TotalRounds:  1,
+			FibberCaught: false,
+			Deadline:     time.Until(now),
+			Players: []service.PlayerWithScoring{
+				{
+					ID:       defaultOtherPlayerID,
+					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
+					Nickname: "Player 2",
+					Score:    150,
+				},
+				{
+					ID:       defaultHostPlayerID,
+					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+					Nickname: "Player 1",
+					Score:    0,
+				},
+			},
+		}
+
+		diffOpts := cmpopts.IgnoreFields(scoreState, "Deadline")
+		PartialEqual(t, expectedScoreState, scoreState, diffOpts)
+		assert.LessOrEqual(t, int(scoreState.Deadline.Seconds()), 15)
+	})
+
 	t.Run("Should fail to update score state, fail to get game state", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
