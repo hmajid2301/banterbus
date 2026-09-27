@@ -61,6 +61,11 @@ templ Base(languages map[string]string, environment string) {
 		<script src="/static/js/htmx.min.js"></script>
 		<script src="/static/js/hx-ws.min.js"></script>
 		<script src="/static/js/hx-alpine-compat.min.js"></script>
+		<script>
+			// The server treats any socket close as the player leaving the room, so do
+			// not let htmx pause (close) the connection when the tab is backgrounded.
+			htmx.config.ws = Object.assign({ pauseOnBackground: false }, htmx.config.ws);
+		</script>
 		<script src="/static/js/alpine.min.js" defer></script>
 		<script src="/static/js/connection-status.js"></script>
 		<script>
