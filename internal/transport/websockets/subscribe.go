@@ -54,7 +54,7 @@ type Websocketer interface {
 
 type message struct {
 	MessageType string            `json:"message_type"`
-	Headers     map[string]string `json:"HEADERS,omitempty"`
+	Headers     map[string]string `json:"headers,omitempty"`
 	Trace       *TraceContext     `json:"_trace,omitempty"`
 	TestContext *TestContext      `json:"test_context,omitempty"`
 }
