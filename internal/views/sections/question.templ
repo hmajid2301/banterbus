@@ -26,7 +26,7 @@ templ Question(gameState service.QuestionState, currentPlayer service.PlayerWith
 				} else {
 					<p class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ currentPlayer.Question }</p>
 				}
-				<form id="submit_answer_form" ws-send hx-vals='{"message_type": "submit_answer"}'>
+				<form id="submit_answer_form" hx-ws:send hx-vals='{"message_type": "submit_answer"}'>
 					if len(currentPlayer.PossibleAnswers) > 0 {
 						for _, answer := range currentPlayer.PossibleAnswers {
 							<div class="my-3 flex items-center justify-between sm:my-5">
@@ -60,11 +60,11 @@ templ Question(gameState service.QuestionState, currentPlayer service.PlayerWith
 					}
 				</form>
 				if currentPlayer.IsAnswerReady {
-					@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
+					@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
 						{ i18n.T(ctx, "common.not_ready_button") }
 					}
 				} else {
-					@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
+					@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
 						{ i18n.T(ctx, "common.ready_button") }
 					}
 				}

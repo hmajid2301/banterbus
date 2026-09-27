@@ -89,7 +89,7 @@ func Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lob
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</button> <button class=\"bg-red focus:ring-red rounded-md px-4 py-2 text-sm font-medium text-black hover:bg-red-600 focus:ring-2 focus:ring-offset-2 focus:outline-none\" ws-send x-bind:hx-vals=\"JSON.stringify({message_type: 'kick_player', room_code: kickRoomCode, player_nickname_to_kick: kickNickname})\" @click=\"show = false\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</button> <button class=\"bg-red focus:ring-red rounded-md px-4 py-2 text-sm font-medium text-black hover:bg-red-600 focus:ring-2 focus:ring-offset-2 focus:outline-none\" hx-ws:send x-bind:hx-vals=\"JSON.stringify({message_type: 'kick_player', room_code: kickRoomCode, player_nickname_to_kick: kickNickname})\" @click=\"show = false\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -319,7 +319,7 @@ func Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lob
 				return templ_7745c5c3_Err
 			}
 			if currentPlayer == player {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<form id=\"update_avatar_form\" hx-vals='{\"message_type\": \"generate_new_avatar\" }' ws-send><button class=\"bg-surface0 hover:bg-blue absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg transition-colors\" aria-label=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<form id=\"update_avatar_form\" hx-vals='{\"message_type\": \"generate_new_avatar\" }' hx-ws:send><button class=\"bg-surface0 hover:bg-blue absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg transition-colors\" aria-label=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -342,7 +342,7 @@ func Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lob
 				return templ_7745c5c3_Err
 			}
 			if currentPlayer == player {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<form id=\"update_nickname_form\" hx-vals='{\"message_type\": \"update_player_nickname\" }' ws-send><div class=\"flex flex-row items-center space-x-2\"><input type=\"text\" name=\"player_nickname\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<form id=\"update_nickname_form\" hx-vals='{\"message_type\": \"update_player_nickname\" }' hx-ws:send><div class=\"flex flex-row items-center space-x-2\"><input type=\"text\" name=\"player_nickname\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -465,7 +465,7 @@ func Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lob
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -493,13 +493,13 @@ func Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lob
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if currentPlayer.IsHost && allPlayersReady(players) {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<form id=\"start_game_form\" hx-vals='{\"message_type\": \"start_game\" }' ws-send class=\"w-full\"><input class=\"hidden\" name=\"room_code\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<form id=\"start_game_form\" hx-vals='{\"message_type\": \"start_game\" }' hx-ws:send class=\"w-full\"><input class=\"hidden\" name=\"room_code\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

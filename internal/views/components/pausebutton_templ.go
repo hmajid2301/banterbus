@@ -46,7 +46,7 @@ func PauseButton(props PauseButtonProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if props.IsPaused {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form hx-vals='{\"message_type\": \"resume_game\"}' ws-send class=\"w-full\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form hx-vals='{\"message_type\": \"resume_game\"}' hx-ws:send class=\"w-full\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -86,7 +86,7 @@ func PauseButton(props PauseButtonProps) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<form hx-vals='{\"message_type\": \"pause_game\"}' ws-send class=\"w-full\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<form hx-vals='{\"message_type\": \"pause_game\"}' hx-ws:send class=\"w-full\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

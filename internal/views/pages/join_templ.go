@@ -73,7 +73,7 @@ func Join(languages map[string]string, environment string, roomCode string) temp
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p></div><div><form ws-send hx-vals='{ \"message_type\": \"join_lobby\" }' class=\"space-y-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p></div><div><form hx-ws:send hx-vals='{ \"message_type\": \"join_lobby\" }' class=\"space-y-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

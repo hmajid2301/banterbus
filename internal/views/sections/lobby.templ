@@ -72,7 +72,7 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 							</button>
 							<button
 								class="bg-red focus:ring-red rounded-md px-4 py-2 text-sm font-medium text-black hover:bg-red-600 focus:ring-2 focus:ring-offset-2 focus:outline-none"
-								ws-send
+								hx-ws:send
 								x-bind:hx-vals="JSON.stringify({message_type: 'kick_player', room_code: kickRoomCode, player_nickname_to_kick: kickNickname})"
 								@click="show = false"
 							>
@@ -145,7 +145,7 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 								}
 								<img src={ player.Avatar } alt="avatar" class="h-full w-full rounded-full object-cover"/>
 								if currentPlayer == player {
-									<form id="update_avatar_form" hx-vals='{"message_type": "generate_new_avatar" }' ws-send>
+									<form id="update_avatar_form" hx-vals='{"message_type": "generate_new_avatar" }' hx-ws:send>
 										<button class="bg-surface0 hover:bg-blue absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg transition-colors" aria-label={ i18n.T(ctx, "common.update_avatar") }>
 											<i class="hgi hgi-solid hgi-redo-02 text-sm"></i>
 										</button>
@@ -153,7 +153,7 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 								}
 							</div>
 							if currentPlayer == player {
-								<form id="update_nickname_form" hx-vals='{"message_type": "update_player_nickname" }' ws-send>
+								<form id="update_nickname_form" hx-vals='{"message_type": "update_player_nickname" }' hx-ws:send>
 									<div class="flex flex-row items-center space-x-2">
 										<input type="text" name="player_nickname" value={ player.Nickname } class="bg-overlay0 placeholder-surface0 border-text2 rounded-xl border-1 px-4 py-2 text-center font-semibold text-white" placeholder={ i18n.T(ctx, "common.your_nickname_placeholder") }/>
 									</div>
@@ -173,16 +173,16 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 				}
 				<div class="flex w-full flex-col items-center space-y-2 sm:flex-row sm:space-y-0 sm:space-x-2">
 					if currentPlayer.IsReady {
-						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
+						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
 							{ i18n.T(ctx, "common.not_ready_button") }
 						}
 					} else {
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "ws-send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
 							{ i18n.T(ctx, "common.ready_button") }
 						}
 					}
 					if currentPlayer.IsHost && allPlayersReady(players) {
-						<form id="start_game_form" hx-vals='{"message_type": "start_game" }' ws-send class="w-full">
+						<form id="start_game_form" hx-vals='{"message_type": "start_game" }' hx-ws:send class="w-full">
 							<input class="hidden" name="room_code" value={ code }/>
 							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
 								{ i18n.T(ctx, "lobby.start_game_button") }

@@ -15,7 +15,7 @@ templ PauseButton(props PauseButtonProps) {
 	if props.IsHost && props.PauseTimeRemainingMs > 0 {
 		<div id="pause-button-container" class="w-full">
 			if props.IsPaused {
-				<form hx-vals='{"message_type": "resume_game"}' ws-send class="w-full">
+				<form hx-vals='{"message_type": "resume_game"}' hx-ws:send class="w-full">
 					@Button(ButtonProps{
 						Label:           i18n.T(ctx, "pause.resume_button"),
 						BackgroundColor: "bg-green",
@@ -25,7 +25,7 @@ templ PauseButton(props PauseButtonProps) {
 					}
 				</form>
 			} else {
-				<form hx-vals='{"message_type": "pause_game"}' ws-send class="w-full">
+				<form hx-vals='{"message_type": "pause_game"}' hx-ws:send class="w-full">
 					@Button(ButtonProps{
 						Label:           i18n.T(ctx, "pause.pause_button"),
 						BackgroundColor: "bg-yellow",

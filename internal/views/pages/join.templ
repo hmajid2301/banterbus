@@ -14,7 +14,7 @@ templ Join(languages map[string]string, environment string, roomCode string) {
 				<p class="text-text2">{ i18n.T(ctx, "join.join_description") }</p>
 			</div>
 			<div>
-				<form ws-send hx-vals='{ "message_type": "join_lobby" }' class="space-y-4">
+				<form hx-ws:send hx-vals='{ "message_type": "join_lobby" }' class="space-y-4">
 					@components.TextInput(
 						components.TextInputProps{
 							LabelName:   i18n.T(ctx, "home.nickname_label"),

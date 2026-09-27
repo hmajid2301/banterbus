@@ -39,8 +39,7 @@ templ Base(languages map[string]string, environment string) {
 			@components.Toast()
 			<div
 				class="bg-mantle bg-background min-h-screen w-full bg-cover bg-center bg-no-repeat text-base sm:text-lg"
-				hx-ext="ws"
-				ws-connect="/ws"
+				hx-ws:connect="/ws"
 			>
 				@components.Header(languages)
 				<section class="flex min-h-screen flex-col items-center justify-center px-3 sm:px-6 md:px-16 lg:px-20">
@@ -60,21 +59,27 @@ templ Base(languages map[string]string, environment string) {
 			</div>
 		</body>
 		<script src="/static/js/htmx.min.js"></script>
-		<script src="/static/js/htmx.ws.js"></script>
+		<script src="/static/js/hx-ws.min.js"></script>
+		<script src="/static/js/hx-alpine-compat.min.js"></script>
 		<script src="/static/js/alpine.min.js" defer></script>
 		<script src="/static/js/connection-status.js"></script>
 		<script>
-			htmx.on("htmx:wsBeforeMessage", (evt) => {
-				const raw = evt.detail.message;
+			htmx.on("htmx:ws:before:message:incoming", (evt) => {
+				const raw = evt.detail.message.data;
 				if (typeof raw !== "string" || !raw.trimStart().startsWith("{")) {
 					return;
 				}
 				try {
 					const { message, type } = JSON.parse(raw);
+					if (typeof message !== "string" || typeof type !== "string") {
+						return;
+					}
 					window.toast(message, type);
 					if (type === "failure") {
 						console.log(message);
 					}
+					// Data-only message (e.g. toast): skip the built-in swap.
+					evt.preventDefault();
 				} catch (err) {
 					console.error("Failed to parse or handle message:", err, raw);
 				}

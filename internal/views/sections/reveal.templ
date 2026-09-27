@@ -82,7 +82,7 @@ templ Reveal(state service.RevealRoleState) {
 						@components.ReactionDisplay()
 						<div class="grid grid-cols-6 gap-2">
 							for _, emoji := range []string{"😂", "😱", "🤯", "💀", "👏", "🔥", "😭", "🤔", "😏", "❤️", "👎", "🎉"} {
-								<form ws-send hx-vals={ fmt.Sprintf(`{"message_type": "send_reaction", "emoji": "%s"}`, emoji) }>
+								<form hx-ws:send hx-vals={ fmt.Sprintf(`{"message_type": "send_reaction", "emoji": "%s"}`, emoji) }>
 									<button
 										type="submit"
 										class="bg-surface1 hover:bg-surface2 min-h-11 w-full rounded-lg p-2 text-3xl transition-transform hover:scale-110 active:scale-95"

@@ -47,7 +47,7 @@ func Index(languages map[string]string, environment string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col space-y-2\"><div x-data=\"{ action: '' }\"><form ws-send x-bind:hx-vals=\"action\" class=\"space-y-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-col space-y-2\"><div x-data=\"{ action: '' }\"><form hx-ws:send x-bind:hx-vals=\"action\" class=\"space-y-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
