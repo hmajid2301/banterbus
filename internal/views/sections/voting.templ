@@ -56,10 +56,10 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 										hx-include="this"
 										class="flex w-full cursor-pointer flex-col items-center space-y-2"
 										aria-labelledby={ "vote-nickname-" + player.ID.String() }
-										aria-describedby={ "vote-answer-" + player.ID.String() }
+										aria-describedby={ voteCardDescribedBy(player.ID.String(), player.ID == currentPlayer.VotedForID) }
 									>
 										if player.ID == currentPlayer.VotedForID {
-											<span class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
+											<span id={ "vote-yours-" + player.ID.String() } class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
 										}
 										<p id={ "vote-nickname-" + player.ID.String() } class="font-semibold text-white">{ player.Nickname }</p>
 										<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
@@ -105,6 +105,16 @@ templ VoteCounts(state service.VotingState) {
 			{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }
 		</p>
 	}
+}
+
+// INFO: Keep the vote marker, answer and tally in the button description so the
+// accessible name stays the nickname without hiding the rest.
+func voteCardDescribedBy(playerID string, isVoted bool) string {
+	ids := "vote-answer-" + playerID + " player-votes-" + playerID
+	if isVoted {
+		ids = "vote-yours-" + playerID + " " + ids
+	}
+	return ids
 }
 
 // INFO: Highlight the persisted choice so a voter can see their selection.
