@@ -15,8 +15,7 @@ templ Reveal(state service.RevealRoleState) {
 		<div class="mx-auto w-full max-w-3xl">
 			<div class="flex flex-col items-center justify-center space-y-4 sm:space-y-5 md:space-y-6">
 				<div class="text-text2 text-sm">
-					{ i18n.T(ctx, "question.round") } { strconv.Itoa(state.Round) } / 3
-					&middot; { i18n.T(ctx, "roundtype."+state.RoundType) }
+					@components.RoundLabel(components.RoundLabelProps{Round: state.Round, RoundType: state.RoundType})
 				</div>
 				<div class="flex flex-col items-center space-y-3 text-center">
 					if state.VotedForPlayerNickname != "" {

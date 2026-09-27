@@ -1,0 +1,19 @@
+package components
+
+import (
+	"strconv"
+
+	"github.com/invopop/ctxi18n/i18n"
+)
+
+type RoundLabelProps struct {
+	Round     int
+	RoundType string
+}
+
+// RoundLabel renders the "Round N / 3 · <type>" line. The order is the round
+// number first, then the type. Question, voting, reveal and score all render it
+// through here, because hand-rolled copies previously drifted apart.
+templ RoundLabel(props RoundLabelProps) {
+	{ i18n.T(ctx, "question.round") } { strconv.Itoa(props.Round) } / 3 &middot; { i18n.T(ctx, "roundtype."+props.RoundType) }
+}

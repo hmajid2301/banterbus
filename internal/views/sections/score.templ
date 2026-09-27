@@ -4,7 +4,6 @@ import (
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
-	"strconv"
 )
 
 templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore int) {
@@ -12,8 +11,7 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 		<div class="mx-auto w-full max-w-4xl">
 			<div class="flex flex-col items-center justify-center space-y-3 sm:space-y-4">
 				<div class="text-text2 text-sm">
-					{ i18n.T(ctx, "question.round") } { strconv.Itoa(state.RoundNumber) } / 3
-					&middot; { i18n.T(ctx, "roundtype."+state.RoundType) }
+					@components.RoundLabel(components.RoundLabelProps{Round: state.RoundNumber, RoundType: state.RoundType})
 				</div>
 				<h2 class="text-lg text-white sm:text-xl md:text-2xl lg:text-3xl">{ i18n.T(ctx, "score.scoreboard") }</h2>
 				<div class="text-text2 flex items-center gap-2 text-sm">
