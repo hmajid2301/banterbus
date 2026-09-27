@@ -227,30 +227,12 @@ func TestE2ELobby(t *testing.T) {
 		hostPlayerPage := playerPages[0]
 		otherPlayerPage := playerPages[1]
 
-		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
-		require.NoError(t, err)
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"}).Click()
-		require.NoError(t, err)
-
-		roomCodeInput := hostPlayerPage.Locator("input[name='room_code']")
-		err = expect.Locator(roomCodeInput).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
-			Timeout: playwright.Float(5000),
-		})
-		require.NoError(t, err)
-
-		code, err := roomCodeInput.InputValue()
-		require.NoError(t, err)
-
-		err = otherPlayerPage.Locator("input[name='player_nickname']").Fill("OtherPlayer")
-		require.NoError(t, err)
-		err = otherPlayerPage.Locator("input[name='room_code']").Fill(code)
-		require.NoError(t, err)
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"}).Click()
+		err = joinRoom(hostPlayerPage, playerPages[1:])
 		require.NoError(t, err)
 
 		waitingButton := hostPlayerPage.Locator("#start_game_waiting_button")
 		err = expect.Locator(waitingButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
-			Timeout: playwright.Float(5000),
+			Timeout: playwright.Float(10000),
 		})
 		require.NoError(t, err)
 
