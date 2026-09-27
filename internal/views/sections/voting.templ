@@ -51,15 +51,21 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 						if currentPlayer.ID.String() != player.ID.String() {
 							<div class={ voteCardClass(player.Answer != "", player.ID == currentPlayer.VotedForID) }>
 								<form hx-vals='{"message_type": "submit_vote" }' hx-ws:send class="w-full">
-									<button type="submit" hx-include="this" class="flex w-full cursor-pointer flex-col items-center space-y-2">
+									<button
+										type="submit"
+										hx-include="this"
+										class="flex w-full cursor-pointer flex-col items-center space-y-2"
+										aria-labelledby={ "vote-nickname-" + player.ID.String() }
+										aria-describedby={ "vote-answer-" + player.ID.String() }
+									>
 										if player.ID == currentPlayer.VotedForID {
 											<span class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
 										}
-										<p class="font-semibold text-white">{ player.Nickname }</p>
+										<p id={ "vote-nickname-" + player.ID.String() } class="font-semibold text-white">{ player.Nickname }</p>
 										<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
 											<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
 										</div>
-										<p class="text-center text-sm text-white">
+										<p id={ "vote-answer-" + player.ID.String() } class="text-center text-sm text-white">
 											{ i18n.T(ctx, "voting.answer_label") }:
 											if player.Answer != "" {
 												{ player.Answer }
