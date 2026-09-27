@@ -3523,9 +3523,35 @@ func TestRoundServiceFinishGame(t *testing.T) {
 			{ID: uuid.Must(uuid.NewV7()), Nickname: "player2", Avatar: "avatar2"},
 		}, nil)
 
-		mockStore.EXPECT().
-			UpdateRoomState(ctx, db.UpdateRoomStateParams{RoomState: db.Finished.String(), ID: roomID}).
-			Return(db.Room{}, nil)
+		mockStore.EXPECT().FinishRoom(ctx, roomID).Return(int64(1), nil)
+
+		err = srv.FinishGame(ctx, gameID)
+		assert.NoError(t, err)
+	})
+
+	t.Run("Should be a no-op when the room is already finished", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+
+		gameID, err := uuid.NewV7()
+		require.NoError(t, err)
+		roomID, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockStore.EXPECT().GetGameState(ctx, gameID).Return(db.GameState{
+			State:  db.FibbingItWinner.String(),
+			ID:     gameID,
+			RoomID: roomID,
+		}, nil)
+
+		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameID).Return([]db.GetAllPlayersByGameStateIDRow{
+			{ID: uuid.Must(uuid.NewV7()), Nickname: "player1", Avatar: "avatar1"},
+		}, nil)
+
+		mockStore.EXPECT().FinishRoom(ctx, roomID).Return(int64(0), nil)
 
 		err = srv.FinishGame(ctx, gameID)
 		assert.NoError(t, err)
@@ -3569,9 +3595,7 @@ func TestRoundServiceFinishGame(t *testing.T) {
 			{ID: uuid.Must(uuid.NewV7()), Nickname: "player1", Avatar: "avatar1"},
 		}, nil)
 
-		mockStore.EXPECT().
-			UpdateRoomState(ctx, db.UpdateRoomStateParams{RoomState: db.Finished.String(), ID: roomID}).
-			Return(db.Room{}, fmt.Errorf("fail to update room state"))
+		mockStore.EXPECT().FinishRoom(ctx, roomID).Return(int64(0), fmt.Errorf("fail to finish room"))
 
 		err = srv.FinishGame(ctx, gameID)
 		assert.Error(t, err)

@@ -47,6 +47,19 @@ func (q *Queries) AddRoom(ctx context.Context, arg AddRoomParams) (Room, error) 
 	return i, err
 }
 
+const finishRoom = `-- name: FinishRoom :execrows
+UPDATE rooms SET room_state = 'Finished'
+WHERE id = $1 AND room_state = 'Playing'
+`
+
+func (q *Queries) FinishRoom(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, finishRoom, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getActiveGames = `-- name: GetActiveGames :many
 SELECT DISTINCT
     gs.id AS game_state_id,

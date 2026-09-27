@@ -8,6 +8,10 @@ INSERT INTO rooms (id, game_name, host_player, room_code, room_state) VALUES (
 UPDATE rooms SET room_state = $1
 WHERE id = $2 RETURNING *;
 
+-- name: FinishRoom :execrows
+UPDATE rooms SET room_state = 'Finished'
+WHERE id = $1 AND room_state = 'Playing';
+
 
 -- name: GetRoomByPlayerID :one
 SELECT r.*

@@ -114,6 +114,72 @@ func (_c *MockRoundStore_CountTotalRoundsByGameStateID_Call) RunAndReturn(run fu
 	return _c
 }
 
+// FinishRoom provides a mock function for the type MockRoundStore
+func (_mock *MockRoundStore) FinishRoom(ctx context.Context, roomID uuid.UUID) (int64, error) {
+	ret := _mock.Called(ctx, roomID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FinishRoom")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (int64, error)); ok {
+		return returnFunc(ctx, roomID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) int64); ok {
+		r0 = returnFunc(ctx, roomID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, roomID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRoundStore_FinishRoom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FinishRoom'
+type MockRoundStore_FinishRoom_Call struct {
+	*mock.Call
+}
+
+// FinishRoom is a helper method to define mock.On call
+//   - ctx context.Context
+//   - roomID uuid.UUID
+func (_e *MockRoundStore_Expecter) FinishRoom(ctx any, roomID any) *MockRoundStore_FinishRoom_Call {
+	return &MockRoundStore_FinishRoom_Call{Call: _e.mock.On("FinishRoom", ctx, roomID)}
+}
+
+func (_c *MockRoundStore_FinishRoom_Call) Run(run func(ctx context.Context, roomID uuid.UUID)) *MockRoundStore_FinishRoom_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRoundStore_FinishRoom_Call) Return(n int64, err error) *MockRoundStore_FinishRoom_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockRoundStore_FinishRoom_Call) RunAndReturn(run func(ctx context.Context, roomID uuid.UUID) (int64, error)) *MockRoundStore_FinishRoom_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetAllPlayerAnswerIsReady provides a mock function for the type MockRoundStore
 func (_mock *MockRoundStore) GetAllPlayerAnswerIsReady(ctx context.Context, id uuid.UUID) (bool, error) {
 	ret := _mock.Called(ctx, id)

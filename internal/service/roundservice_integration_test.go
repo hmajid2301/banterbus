@@ -340,3 +340,36 @@ func TestIntegrationSubmitAnswerRejectedOutsideQuestionPhase(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, answerCount, "the late answer must not be persisted")
 }
+
+func TestIntegrationFinishGameIdempotent(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should finish once and ignore a second call", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := time.Millisecond * 100
+		str := db.NewDB(pool, 3, baseDelay)
+		rand := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		lobbyService := service.NewLobbyService(str, rand, "en-GB")
+		playerService := service.NewPlayerService(str, rand)
+		roundService := service.NewRoundService(str, rand, "en-GB")
+
+		questionState, err := startGame(ctx, lobbyService, playerService)
+		require.NoError(t, err)
+
+		hostID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+		require.NoError(t, roundService.FinishGame(ctx, questionState.GameStateID))
+		require.NoError(t, roundService.FinishGame(ctx, questionState.GameStateID))
+
+		room, err := str.GetRoomByPlayerID(ctx, hostID)
+		require.NoError(t, err)
+		assert.Equal(t, db.Finished.String(), room.RoomState)
+	})
+}

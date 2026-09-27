@@ -53,6 +53,7 @@ type RoundStore interface {
 	GetTotalScoresByGameStateID(ctx context.Context, arg db.GetTotalScoresByGameStateIDParams) ([]db.GetTotalScoresByGameStateIDRow, error)
 	GetRoomByPlayerID(ctx context.Context, playerID uuid.UUID) (db.Room, error)
 	UpdateRoomState(ctx context.Context, arg db.UpdateRoomStateParams) (db.Room, error)
+	FinishRoom(ctx context.Context, roomID uuid.UUID) (int64, error)
 	UpdateStateToVoting(ctx context.Context, arg db.UpdateStateToVotingArgs) (db.UpdateStateToVotingResult, error)
 	UpdateStateToReveal(ctx context.Context, arg db.UpdateStateToRevealArgs) (db.UpdateStateToRevealResult, error)
 	UpdateStateToScore(ctx context.Context, arg db.UpdateStateToScoreArgs) (db.UpdateStateToScoreResult, error)
@@ -1136,12 +1137,16 @@ func (r *RoundService) FinishGame(ctx context.Context, gameStateID uuid.UUID) er
 		return err
 	}
 
-	// TODO: check current room state
-
-	_, err = r.store.UpdateRoomState(ctx, db.UpdateRoomStateParams{RoomState: db.Finished.String(), ID: game.RoomID})
+	// Only the first caller flips the room out of Playing; a re-entry after the
+	// game finished is a no-op so finish stays idempotent across retries.
+	finished, err := r.store.FinishRoom(ctx, game.RoomID)
 	if err != nil {
 		r.metrics.RecordGameCompletion(ctx, false, time.Since(start).Seconds(), len(players))
 		return err
+	}
+
+	if finished == 0 {
+		return nil
 	}
 
 	r.metrics.RecordGameCompletion(ctx, true, time.Since(start).Seconds(), len(players))
