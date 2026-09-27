@@ -61,19 +61,19 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 										if player.ID == currentPlayer.VotedForID {
 											<span id={ "vote-yours-" + player.ID.String() } class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
 										}
-										<p id={ "vote-nickname-" + player.ID.String() } class="font-semibold text-white">{ player.Nickname }</p>
+										<span id={ "vote-nickname-" + player.ID.String() } class="block font-semibold text-white">{ player.Nickname }</span>
 										<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
 											<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
 										</div>
-										<p id={ "vote-answer-" + player.ID.String() } class="text-center text-sm text-white">
+										<span id={ "vote-answer-" + player.ID.String() } class="block text-center text-sm text-white">
 											{ i18n.T(ctx, "voting.answer_label") }:
 											if player.Answer != "" {
 												{ player.Answer }
 											} else {
 												<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
 											}
-										</p>
-										<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
+										</span>
+										<span id={ "player-votes-" + player.ID.String() } class="block text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</span>
 										<input class="hidden" name="voted_player_nickname" value={ player.Nickname }/>
 									</button>
 								</form>
