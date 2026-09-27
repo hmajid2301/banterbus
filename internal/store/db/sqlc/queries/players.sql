@@ -39,7 +39,10 @@ WHERE id = $2 RETURNING *;
 
 
 -- name: TogglePlayerIsReady :one
-UPDATE players SET is_ready = NOT is_ready
+UPDATE players
+SET
+    is_ready = NOT is_ready,
+    updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 RETURNING *;
 
 

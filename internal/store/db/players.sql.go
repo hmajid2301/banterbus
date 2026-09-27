@@ -303,7 +303,10 @@ func (q *Queries) RemovePlayerFromRoom(ctx context.Context, playerID uuid.UUID) 
 }
 
 const togglePlayerIsReady = `-- name: TogglePlayerIsReady :one
-UPDATE players SET is_ready = NOT is_ready
+UPDATE players
+SET
+    is_ready = NOT is_ready,
+    updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 RETURNING id, created_at, updated_at, avatar, nickname, is_ready, locale
 `
 
