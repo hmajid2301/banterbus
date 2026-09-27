@@ -156,17 +156,10 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return errors.Join(clientErr, err)
 		}
 
-		sub.logger.DebugContext(ctx, "voting state machine created, starting goroutine",
+		sub.logger.DebugContext(ctx, "voting state machine created, starting via manager",
 			slog.String("game_state_id", questionState.GameStateID.String()))
 
-		go func() {
-			if err := votingState.Start(ctx); err != nil {
-				sub.logger.ErrorContext(ctx, "voting state machine failed",
-					slog.Any("error", err),
-					slog.String("game_state_id", questionState.GameStateID.String()))
-				_ = sub.updateClientAboutErr(ctx, client.playerID, "Game state error occurred. Please contact support.")
-			}
-		}()
+		sub.StartStateMachine(ctx, questionState.GameStateID, votingState)
 	}
 
 	return nil
@@ -251,14 +244,8 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create reveal state")
 			return errors.Join(clientErr, err)
 		}
-		go func() {
-			if err := revealState.Start(ctx); err != nil {
-				sub.logger.ErrorContext(ctx, "reveal state machine failed",
-					slog.Any("error", err),
-					slog.String("game_state_id", votingState.GameStateID.String()))
-				_ = sub.updateClientAboutErr(ctx, client.playerID, "Game state error occurred. Please contact support.")
-			}
-		}()
+
+		sub.StartStateMachine(ctx, votingState.GameStateID, revealState)
 	}
 
 	return nil

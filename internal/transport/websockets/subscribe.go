@@ -43,7 +43,15 @@ type Subscriber struct {
 	websocket       Websocketer
 	config          config.Config
 	rules           templ.Component
-	stateMachines   *statemachine.Manager
+	stateMachines   stateMachineController
+}
+
+// stateMachineController narrows statemachine.Manager so handler tests can fake starts.
+type stateMachineController interface {
+	Start(ctx context.Context, gameStateID uuid.UUID, state statemachine.State)
+	Stop(ctx context.Context, gameStateID uuid.UUID)
+	CancelAll(ctx context.Context)
+	Wait(ctx context.Context, timeout time.Duration) bool
 }
 
 type Websocketer interface {

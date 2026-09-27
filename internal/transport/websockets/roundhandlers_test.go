@@ -1,0 +1,164 @@
+package websockets
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/gofrs/uuid/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"gitlab.com/hmajid2301/banterbus/internal/config"
+	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
+	"gitlab.com/hmajid2301/banterbus/internal/store/db"
+)
+
+type stubRoundServicer struct {
+	RoundServicer
+
+	gameState     db.FibbingItGameState
+	questionState service.QuestionState
+	votingState   service.VotingState
+
+	allAnswersReady bool
+	allVotesReady   bool
+}
+
+func (s *stubRoundServicer) ToggleAnswerIsReady(
+	context.Context, uuid.UUID, time.Time,
+) (bool, error) {
+	return s.allAnswersReady, nil
+}
+
+func (s *stubRoundServicer) ToggleVotingIsReady(
+	context.Context, uuid.UUID, time.Time,
+) (bool, error) {
+	return s.allVotesReady, nil
+}
+
+func (s *stubRoundServicer) GetGameState(context.Context, uuid.UUID) (db.FibbingItGameState, error) {
+	return s.gameState, nil
+}
+
+func (s *stubRoundServicer) GetQuestionState(context.Context, uuid.UUID) (service.QuestionState, error) {
+	return s.questionState, nil
+}
+
+func (s *stubRoundServicer) GetVotingState(context.Context, uuid.UUID) (service.VotingState, error) {
+	return s.votingState, nil
+}
+
+// A started state machine calls these before parking on its timer.
+func (s *stubRoundServicer) UpdateStateToVoting(
+	context.Context, uuid.UUID, time.Time,
+) (service.VotingState, error) {
+	return service.VotingState{}, nil
+}
+
+func (s *stubRoundServicer) UpdateStateToReveal(
+	context.Context, uuid.UUID, time.Time,
+) (service.RevealRoleState, error) {
+	return service.RevealRoleState{}, nil
+}
+
+func (s *stubRoundServicer) GetGameStateByID(context.Context, uuid.UUID) (db.FibbingItGameState, error) {
+	return s.gameState, nil
+}
+
+type startedStateMachine struct {
+	gameStateID uuid.UUID
+	state       statemachine.State
+}
+
+type fakeStateMachineController struct {
+	mu     sync.Mutex
+	starts []startedStateMachine
+}
+
+func (f *fakeStateMachineController) Start(
+	_ context.Context, gameStateID uuid.UUID, state statemachine.State,
+) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.starts = append(f.starts, startedStateMachine{gameStateID: gameStateID, state: state})
+}
+
+func (f *fakeStateMachineController) Stop(context.Context, uuid.UUID) {}
+
+func (f *fakeStateMachineController) CancelAll(context.Context) {}
+
+func (f *fakeStateMachineController) Wait(context.Context, time.Duration) bool { return true }
+
+func (f *fakeStateMachineController) snapshotStarts() []startedStateMachine {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]startedStateMachine, len(f.starts))
+	copy(out, f.starts)
+	return out
+}
+
+func newRoundHandlerTestSubscriber(
+	t *testing.T, roundService RoundServicer,
+) (*Subscriber, *fakeStateMachineController) {
+	t.Helper()
+
+	cfg := config.Config{
+		Timings: config.Timings{
+			// Long enough that started state machines park instead of racing assertions.
+			ShowVotingScreenFor: time.Hour,
+			ShowRevealScreenFor: time.Hour,
+		},
+	}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	sub := NewSubscriber(nil, nil, roundService, logger, nil, cfg, nil, context.Background())
+
+	fake := &fakeStateMachineController{}
+	sub.stateMachines = fake
+	return sub, fake
+}
+
+func TestToggleAnswerIsReadyAllReadyRoutesThroughManager(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allAnswersReady: true,
+		gameState:       db.FibbingItVoting,
+		questionState:   service.QuestionState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	err := (&ToggleAnswerIsReady{}).Handle(context.Background(), &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	starts := fake.snapshotStarts()
+	require.Len(t, starts, 1, "fast path must start exactly one state machine")
+	assert.Equal(t, gameStateID, starts[0].gameStateID)
+	assert.IsType(t, &statemachine.VotingState{}, starts[0].state,
+		"fast path must start VotingState through sub.StartStateMachine")
+}
+
+func TestToggleVotingIsReadyAllReadyRoutesThroughManager(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allVotesReady: true,
+		votingState:   service.VotingState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	err := (&ToggleVotingIsReady{}).Handle(context.Background(), &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	starts := fake.snapshotStarts()
+	require.Len(t, starts, 1, "fast path must start exactly one state machine")
+	assert.Equal(t, gameStateID, starts[0].gameStateID)
+	assert.IsType(t, &statemachine.RevealState{}, starts[0].state,
+		"fast path must start RevealState through sub.StartStateMachine")
+}
