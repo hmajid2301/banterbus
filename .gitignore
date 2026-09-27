@@ -124,3 +124,6 @@ infra/tf/plan-default.txt
 /bot
 
 .worktrees/
+
+# Wayfinder planning artifacts (kept out of git)
+.wayfinder/
