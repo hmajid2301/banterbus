@@ -105,3 +105,7 @@ en-GB:
     waiting_for_host: "Waiting for host to resume..."
     no_pause_time: "No pause time remaining"
     auto_resume_toast: "Pause time expired - Game resumed automatically"
+  toasts:
+    answer_submitted: "Answer Submitted"
+    failed_to_submit_answer: "Failed to submit answer"
+    answer_not_in_question_phase: "Answers can only be submitted during the question phase."

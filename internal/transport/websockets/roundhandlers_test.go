@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid/v5"
+	"github.com/invopop/ctxi18n"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/config"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
@@ -198,7 +200,9 @@ func TestToggleVotingIsReadyAllReadyRoutesThroughManager(t *testing.T) {
 func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
 	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
 
 	roundService := &stubRoundServicer{
@@ -212,7 +216,7 @@ func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
 	client := &Client{playerID: playerID}
 	handler := &SubmitAnswer{Answer: "Too late"}
 
-	err := handler.Handle(ctx, client, sub)
+	err = handler.Handle(ctx, client, sub)
 
 	require.ErrorIs(t, err, service.ErrNotInQuestionState)
 
@@ -226,7 +230,9 @@ func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
 func TestSubmitAnswerHandlerAcceptedAnswerEmitsSuccessToast(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
 	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
 
 	roundService := &stubRoundServicer{
@@ -240,7 +246,7 @@ func TestSubmitAnswerHandlerAcceptedAnswerEmitsSuccessToast(t *testing.T) {
 	client := &Client{playerID: playerID}
 	handler := &SubmitAnswer{Answer: "My answer"}
 
-	err := handler.Handle(ctx, client, sub)
+	err = handler.Handle(ctx, client, sub)
 
 	require.NoError(t, err)
 
@@ -249,4 +255,63 @@ func TestSubmitAnswerHandlerAcceptedAnswerEmitsSuccessToast(t *testing.T) {
 	require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
 	assert.Equal(t, "success", toast.Type)
 	assert.Equal(t, "Answer Submitted", toast.Message)
+}
+
+func TestSubmitAnswerHandlerFeedbackHonoursPlayerLocale(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "de-DE")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	for _, tc := range []struct {
+		name     string
+		svcErr   error
+		wantType string
+		wantMsg  string
+	}{
+		{
+			name:     "off phase",
+			svcErr:   service.ErrNotInQuestionState,
+			wantType: "failure",
+			wantMsg:  "Antworten können nur während der Fragenphase eingereicht werden.",
+		},
+		{
+			name:     "accepted",
+			svcErr:   nil,
+			wantType: "success",
+			wantMsg:  "Antwort eingereicht",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, err := ctxi18n.WithLocale(ctx, "de-DE")
+			require.NoError(t, err)
+			roundService := &stubRoundServicer{
+				submitAnswer: func(context.Context, uuid.UUID, string, time.Time) error {
+					return tc.svcErr
+				},
+			}
+			websocket := &captureWebsocketer{}
+
+			sub := newTestSubscriber(roundService, websocket)
+			client := &Client{playerID: playerID}
+			handler := &SubmitAnswer{Answer: "Meine Antwort"}
+
+			if tc.svcErr != nil {
+				err = handler.Handle(ctx, client, sub)
+				require.ErrorIs(t, err, tc.svcErr)
+			} else {
+				require.NoError(t, handler.Handle(ctx, client, sub))
+			}
+
+			require.Len(t, websocket.published, 1)
+			var toast Toast
+			require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+			assert.Equal(t, tc.wantType, toast.Type)
+			assert.Equal(t, tc.wantMsg, toast.Message)
+		})
+	}
 }

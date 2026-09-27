@@ -92,3 +92,7 @@ de-DE:
     waiting_for_host: "Warte auf Host zum Fortsetzen..."
     no_pause_time: "Keine Pausenzeit mehr verfügbar"
     auto_resume_toast: "Pausenzeit abgelaufen - Spiel automatisch fortgesetzt"
+  toasts:
+    answer_submitted: "Antwort eingereicht"
+    failed_to_submit_answer: "Antwort konnte nicht eingereicht werden"
+    answer_not_in_question_phase: "Antworten können nur während der Fragenphase eingereicht werden."

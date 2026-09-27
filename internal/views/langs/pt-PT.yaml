@@ -67,3 +67,7 @@ pt-PT:
     waiting_for_host: "Aguardando o anfitrião retomar..."
     no_pause_time: "Sem tempo de pausa restante"
     auto_resume_toast: "Tempo de pausa expirou - Jogo retomado automaticamente"
+  toasts:
+    answer_submitted: "Resposta submetida"
+    failed_to_submit_answer: "Falha ao submeter a resposta"
+    answer_not_in_question_phase: "As respostas só podem ser submetidas durante a fase das perguntas."

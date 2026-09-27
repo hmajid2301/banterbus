@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid/v5"
+	"github.com/invopop/ctxi18n/i18n"
 
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
@@ -72,15 +73,15 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 		telemetry.RecordBusinessLogicError(ctx, "submit_answer", err.Error(), telemetry.GameContext{
 			PlayerID: &client.playerID,
 		})
-		errStr := "Failed to submit answer"
+		errStr := i18n.T(ctx, "toasts.failed_to_submit_answer")
 		if errors.Is(err, service.ErrNotInQuestionState) {
-			errStr = "Answers can only be submitted during the question phase."
+			errStr = i18n.T(ctx, "toasts.answer_not_in_question_phase")
 		}
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
 	}
 
-	t := Toast{Message: "Answer Submitted", Type: "success"}
+	t := Toast{Message: i18n.T(ctx, "toasts.answer_submitted"), Type: "success"}
 	toastJSON, err := json.Marshal(t)
 	if err != nil {
 		return err
