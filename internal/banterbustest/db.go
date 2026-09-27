@@ -3,6 +3,7 @@ package banterbustest
 import (
 	"context"
 	"database/sql"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -173,4 +174,14 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+// INFO: Mirrors the app's Redis env configuration so integration tests hit the
+// same Redis as the app (CI sets BANTERBUS_REDIS_HOST/PORT).
+func RedisAddress() string {
+	if address := os.Getenv("BANTERBUS_REDIS_ADDRESS"); address != "" {
+		return address
+	}
+
+	return net.JoinHostPort(getEnv("BANTERBUS_REDIS_HOST", "localhost"), getEnv("BANTERBUS_REDIS_PORT", "6379"))
 }

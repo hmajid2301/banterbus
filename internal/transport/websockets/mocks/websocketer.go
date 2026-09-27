@@ -48,60 +48,9 @@ func (_m *MockWebsocketer) EXPECT() *MockWebsocketer_Expecter {
 	return &MockWebsocketer_Expecter{mock: &_m.Mock}
 }
 
-// Close provides a mock function for the type MockWebsocketer
-func (_mock *MockWebsocketer) Close(id uuid.UUID) error {
-	ret := _mock.Called(id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Close")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(uuid.UUID) error); ok {
-		r0 = returnFunc(id)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockWebsocketer_Close_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Close'
-type MockWebsocketer_Close_Call struct {
-	*mock.Call
-}
-
-// Close is a helper method to define mock.On call
-//   - id uuid.UUID
-func (_e *MockWebsocketer_Expecter) Close(id any) *MockWebsocketer_Close_Call {
-	return &MockWebsocketer_Close_Call{Call: _e.mock.On("Close", id)}
-}
-
-func (_c *MockWebsocketer_Close_Call) Run(run func(id uuid.UUID)) *MockWebsocketer_Close_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 uuid.UUID
-		if args[0] != nil {
-			arg0 = args[0].(uuid.UUID)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockWebsocketer_Close_Call) Return(err error) *MockWebsocketer_Close_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockWebsocketer_Close_Call) RunAndReturn(run func(id uuid.UUID) error) *MockWebsocketer_Close_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // Publish provides a mock function for the type MockWebsocketer
-func (_mock *MockWebsocketer) Publish(ctx context.Context, id uuid.UUID, msg []byte) error {
-	ret := _mock.Called(ctx, id, msg)
+func (_mock *MockWebsocketer) Publish(ctx context.Context, playerID uuid.UUID, msg []byte) error {
+	ret := _mock.Called(ctx, playerID, msg)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Publish")
@@ -109,7 +58,7 @@ func (_mock *MockWebsocketer) Publish(ctx context.Context, id uuid.UUID, msg []b
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, []byte) error); ok {
-		r0 = returnFunc(ctx, id, msg)
+		r0 = returnFunc(ctx, playerID, msg)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -123,13 +72,13 @@ type MockWebsocketer_Publish_Call struct {
 
 // Publish is a helper method to define mock.On call
 //   - ctx context.Context
-//   - id uuid.UUID
+//   - playerID uuid.UUID
 //   - msg []byte
-func (_e *MockWebsocketer_Expecter) Publish(ctx any, id any, msg any) *MockWebsocketer_Publish_Call {
-	return &MockWebsocketer_Publish_Call{Call: _e.mock.On("Publish", ctx, id, msg)}
+func (_e *MockWebsocketer_Expecter) Publish(ctx any, playerID any, msg any) *MockWebsocketer_Publish_Call {
+	return &MockWebsocketer_Publish_Call{Call: _e.mock.On("Publish", ctx, playerID, msg)}
 }
 
-func (_c *MockWebsocketer_Publish_Call) Run(run func(ctx context.Context, id uuid.UUID, msg []byte)) *MockWebsocketer_Publish_Call {
+func (_c *MockWebsocketer_Publish_Call) Run(run func(ctx context.Context, playerID uuid.UUID, msg []byte)) *MockWebsocketer_Publish_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -157,22 +106,22 @@ func (_c *MockWebsocketer_Publish_Call) Return(err error) *MockWebsocketer_Publi
 	return _c
 }
 
-func (_c *MockWebsocketer_Publish_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID, msg []byte) error) *MockWebsocketer_Publish_Call {
+func (_c *MockWebsocketer_Publish_Call) RunAndReturn(run func(ctx context.Context, playerID uuid.UUID, msg []byte) error) *MockWebsocketer_Publish_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Subscribe provides a mock function for the type MockWebsocketer
-func (_mock *MockWebsocketer) Subscribe(ctx context.Context, id uuid.UUID) <-chan *redis.Message {
-	ret := _mock.Called(ctx, id)
+func (_mock *MockWebsocketer) Subscribe(ctx context.Context, playerID uuid.UUID, subscriptionID string) <-chan *redis.Message {
+	ret := _mock.Called(ctx, playerID, subscriptionID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Subscribe")
 	}
 
 	var r0 <-chan *redis.Message
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) <-chan *redis.Message); ok {
-		r0 = returnFunc(ctx, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string) <-chan *redis.Message); ok {
+		r0 = returnFunc(ctx, playerID, subscriptionID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(<-chan *redis.Message)
@@ -188,12 +137,13 @@ type MockWebsocketer_Subscribe_Call struct {
 
 // Subscribe is a helper method to define mock.On call
 //   - ctx context.Context
-//   - id uuid.UUID
-func (_e *MockWebsocketer_Expecter) Subscribe(ctx any, id any) *MockWebsocketer_Subscribe_Call {
-	return &MockWebsocketer_Subscribe_Call{Call: _e.mock.On("Subscribe", ctx, id)}
+//   - playerID uuid.UUID
+//   - subscriptionID string
+func (_e *MockWebsocketer_Expecter) Subscribe(ctx any, playerID any, subscriptionID any) *MockWebsocketer_Subscribe_Call {
+	return &MockWebsocketer_Subscribe_Call{Call: _e.mock.On("Subscribe", ctx, playerID, subscriptionID)}
 }
 
-func (_c *MockWebsocketer_Subscribe_Call) Run(run func(ctx context.Context, id uuid.UUID)) *MockWebsocketer_Subscribe_Call {
+func (_c *MockWebsocketer_Subscribe_Call) Run(run func(ctx context.Context, playerID uuid.UUID, subscriptionID string)) *MockWebsocketer_Subscribe_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -203,9 +153,14 @@ func (_c *MockWebsocketer_Subscribe_Call) Run(run func(ctx context.Context, id u
 		if args[1] != nil {
 			arg1 = args[1].(uuid.UUID)
 		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -216,7 +171,67 @@ func (_c *MockWebsocketer_Subscribe_Call) Return(messageCh <-chan *redis.Message
 	return _c
 }
 
-func (_c *MockWebsocketer_Subscribe_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) <-chan *redis.Message) *MockWebsocketer_Subscribe_Call {
+func (_c *MockWebsocketer_Subscribe_Call) RunAndReturn(run func(ctx context.Context, playerID uuid.UUID, subscriptionID string) <-chan *redis.Message) *MockWebsocketer_Subscribe_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Unsubscribe provides a mock function for the type MockWebsocketer
+func (_mock *MockWebsocketer) Unsubscribe(subscriptionID string) (bool, error) {
+	ret := _mock.Called(subscriptionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Unsubscribe")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (bool, error)); ok {
+		return returnFunc(subscriptionID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) bool); ok {
+		r0 = returnFunc(subscriptionID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(subscriptionID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockWebsocketer_Unsubscribe_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unsubscribe'
+type MockWebsocketer_Unsubscribe_Call struct {
+	*mock.Call
+}
+
+// Unsubscribe is a helper method to define mock.On call
+//   - subscriptionID string
+func (_e *MockWebsocketer_Expecter) Unsubscribe(subscriptionID any) *MockWebsocketer_Unsubscribe_Call {
+	return &MockWebsocketer_Unsubscribe_Call{Call: _e.mock.On("Unsubscribe", subscriptionID)}
+}
+
+func (_c *MockWebsocketer_Unsubscribe_Call) Run(run func(subscriptionID string)) *MockWebsocketer_Unsubscribe_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockWebsocketer_Unsubscribe_Call) Return(b bool, err error) *MockWebsocketer_Unsubscribe_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockWebsocketer_Unsubscribe_Call) RunAndReturn(run func(subscriptionID string) (bool, error)) *MockWebsocketer_Unsubscribe_Call {
 	_c.Call.Return(run)
 	return _c
 }

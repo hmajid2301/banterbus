@@ -15,10 +15,17 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// INFO: One live PubSub subscription; one per WebSocket connection.
+type Subscription struct {
+	PlayerID uuid.UUID
+	PubSub   *redis.PubSub
+}
+
 type Client struct {
 	Redis       *redis.Client
-	Subscribers map[string]*redis.PubSub
-	mu          sync.RWMutex // Protects the Subscribers map
+	Subscribers map[string]Subscription
+	mu          sync.RWMutex // INFO: Protects Subscribers and playerSubs.
+	playerSubs  map[string]map[string]struct{}
 }
 
 func NewRedisClient(address string, retries int) (Client, error) {
@@ -35,18 +42,26 @@ func NewRedisClient(address string, retries int) (Client, error) {
 
 	return Client{
 		Redis:       r,
-		Subscribers: map[string]*redis.PubSub{},
+		Subscribers: map[string]Subscription{},
+		playerSubs:  map[string]map[string]struct{}{},
 	}, nil
 }
 
-func (c *Client) Subscribe(ctx context.Context, id uuid.UUID) <-chan *redis.Message {
-	idStr := id.String()
+// INFO: One subscription per connection; Redis fans out to every tab of a player.
+func (c *Client) Subscribe(ctx context.Context, playerID uuid.UUID, subscriptionID string) <-chan *redis.Message {
+	playerIDStr := playerID.String()
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	s := c.Redis.Subscribe(ctx, idStr)
-	c.Subscribers[idStr] = s
+	s := c.Redis.Subscribe(ctx, playerIDStr)
+	c.Subscribers[subscriptionID] = Subscription{PlayerID: playerID, PubSub: s}
+
+	if c.playerSubs[playerIDStr] == nil {
+		c.playerSubs[playerIDStr] = make(map[string]struct{})
+	}
+	c.playerSubs[playerIDStr][subscriptionID] = struct{}{}
+
 	return s.Channel()
 }
 
@@ -134,17 +149,24 @@ func isRetryableRedisError(err error) bool {
 	return false
 }
 
-func (c *Client) Close(id uuid.UUID) error {
-	idStr := id.String()
-
+// INFO: Closes only this subscription and reports whether it was the player's last.
+func (c *Client) Unsubscribe(subscriptionID string) (bool, error) {
 	c.mu.Lock()
-	pubsub, ok := c.Subscribers[idStr]
+	subscription, ok := c.Subscribers[subscriptionID]
 	if !ok {
 		c.mu.Unlock()
-		return fmt.Errorf("ID %s not found", id)
+		return false, fmt.Errorf("subscription %s not found", subscriptionID)
 	}
 
-	delete(c.Subscribers, idStr)
+	delete(c.Subscribers, subscriptionID)
+
+	playerIDStr := subscription.PlayerID.String()
+	delete(c.playerSubs[playerIDStr], subscriptionID)
+
+	lastForPlayer := len(c.playerSubs[playerIDStr]) == 0
+	if lastForPlayer {
+		delete(c.playerSubs, playerIDStr)
+	}
 	c.mu.Unlock()
 
 	var closeErr error
@@ -155,8 +177,8 @@ func (c *Client) Close(id uuid.UUID) error {
 				slog.Error("PubSub close panic recovered", "error", r)
 			}
 		}()
-		closeErr = pubsub.Close()
+		closeErr = subscription.PubSub.Close()
 	}()
 
-	return closeErr
+	return lastForPlayer, closeErr
 }

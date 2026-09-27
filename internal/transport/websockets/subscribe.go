@@ -55,9 +55,9 @@ type stateMachineController interface {
 }
 
 type Websocketer interface {
-	Subscribe(ctx context.Context, id uuid.UUID) <-chan *redis.Message
-	Publish(ctx context.Context, id uuid.UUID, msg []byte) error
-	Close(id uuid.UUID) error
+	Subscribe(ctx context.Context, playerID uuid.UUID, subscriptionID string) <-chan *redis.Message
+	Publish(ctx context.Context, playerID uuid.UUID, msg []byte) error
+	Unsubscribe(subscriptionID string) (bool, error)
 }
 
 type message struct {
@@ -328,7 +328,7 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		s.logger.WarnContext(ctx, "failed to increment counter", slog.Any("error", err))
 	}
 
-	subscribeCh := s.websocket.Subscribe(ctx, playerID)
+	subscribeCh := s.websocket.Subscribe(ctx, playerID, connectionID)
 	client := newClient(connection, playerID, subscribeCh, connectionID)
 
 	// INFO: Send the reconnection message to the client if they should reconnect.
@@ -347,17 +347,21 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 
 		wg.Wait()
 
-		err = s.lobbyService.HandlePlayerDisconnect(ctx, playerID)
-		if err != nil {
-			s.logger.WarnContext(ctx, "failed to handle player disconnect",
-				slog.String("player_id", playerID.String()),
-				slog.Any("error", err))
+		lastConnection, closeErr := s.websocket.Unsubscribe(connectionID)
+		if closeErr != nil {
+			s.logger.WarnContext(ctx, "failed to close websocket subscription", slog.Any("error", closeErr))
 		}
 
-		err = s.websocket.Close(playerID)
-		if err != nil {
-			s.logger.WarnContext(ctx, "failed to close websocket subscription", slog.Any("error", err))
+		// INFO: Disconnect cleanup belongs to the player's last connection, not a sibling tab.
+		if lastConnection {
+			err = s.lobbyService.HandlePlayerDisconnect(ctx, playerID)
+			if err != nil {
+				s.logger.WarnContext(ctx, "failed to handle player disconnect",
+					slog.String("player_id", playerID.String()),
+					slog.Any("error", err))
+			}
 		}
+
 		err = connection.Close()
 		if err != nil {
 			s.logger.WarnContext(ctx, "failed to close connection", slog.Any("error", err))
