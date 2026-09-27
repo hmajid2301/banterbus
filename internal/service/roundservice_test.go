@@ -174,30 +174,36 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		assert.NoError(t, err)
 	})
 
-	t.Run("Should reject answer when game state has left the question phase", func(t *testing.T) {
-		t.Parallel()
-		mockStore := mockService.NewMockRoundStore(t)
-		mockRandom := mockService.NewMockRandomizer(t)
-		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+	for _, nonQuestionState := range []db.FibbingItGameState{
+		db.FibbingItVoting,
+		db.FibbingItReveal,
+		db.FibbingItScoring,
+	} {
+		t.Run("Should reject answer when game state is "+nonQuestionState.String(), func(t *testing.T) {
+			t.Parallel()
+			mockStore := mockService.NewMockRoundStore(t)
+			mockRandom := mockService.NewMockRandomizer(t)
+			srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
 
-		now := time.Now()
-		ctx := t.Context()
+			now := time.Now()
+			ctx := t.Context()
 
-		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
-			ID:        roomID,
-			RoomState: db.Playing.String(),
-		}, nil)
-		// INFO: game_state.submit_deadline has already moved on to the voting
-		// deadline, which is exactly how a late answer used to sneak through.
-		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
-			State:          db.FibbingItVoting.String(),
-			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
-		}, nil)
+			mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
+				ID:        roomID,
+				RoomState: db.Playing.String(),
+			}, nil)
+			// INFO: game_state.submit_deadline has already moved on to the next
+			// phase's deadline, which is exactly how a late answer used to sneak through.
+			mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+				State:          nonQuestionState.String(),
+				SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+			}, nil)
 
-		err := srv.SubmitAnswer(ctx, playerID, "My answer", now)
+			err := srv.SubmitAnswer(ctx, playerID, "My answer", now)
 
-		assert.ErrorIs(t, err, service.ErrNotInQuestionState)
-	})
+			assert.ErrorIs(t, err, service.ErrNotInQuestionState)
+		})
+	}
 
 	t.Run("Should fail to submit answer because we fail to get room details", func(t *testing.T) {
 		t.Parallel()
@@ -854,7 +860,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		ctx := t.Context()
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -996,7 +1003,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return(
 			[]db.GetAllPlayersInRoomRow{}, errors.New("failed to get all players in room"),
@@ -1016,7 +1024,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -1043,7 +1052,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -1070,7 +1080,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -1100,7 +1111,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(-1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -1114,7 +1126,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, defaultHostPlayerID).Return(db.GetLatestRoundByPlayerIDRow{
 			ID:             roundID,
-			SubmitDeadline: pgtype.Timestamp{Time: now.Add(-1 * time.Hour)},
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
 		}, nil)
 
 		_, err := srv.SubmitVote(ctx, defaultHostPlayerID, "Player 2", now)
@@ -1131,7 +1143,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{
@@ -1173,7 +1186,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		now := time.Now().Add(30 * time.Second)
 
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
-			State: db.FibbingItVoting.String(),
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
 			{

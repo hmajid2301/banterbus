@@ -272,7 +272,11 @@ func (r *RoundService) SubmitVote(
 		return VotingState{}, err
 	}
 
-	if submittedAt.After(round.SubmitDeadline.Time) {
+	// INFO: Use the deadline read together with the state guard. The round alias
+	// returns the same mutable game_state.submit_deadline in a later query, so a
+	// voting->reveal transition between the two reads could compare a late vote
+	// against the reveal deadline.
+	if submittedAt.After(gameState.SubmitDeadline.Time) {
 		return VotingState{}, errors.New("answer submission deadline has passed")
 	}
 
