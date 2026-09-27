@@ -1,6 +1,8 @@
 package service_test
 
 import (
+	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -372,4 +374,66 @@ func TestIntegrationFinishGameIdempotent(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, db.Finished.String(), room.RoomState)
 	})
+}
+
+func TestIntegrationUpsertAnswerOnlyDuringQuestionPhase(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := (time.Millisecond * 100)
+	str := db.NewDB(pool, 3, baseDelay)
+	randomizer := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+	playerService := service.NewPlayerService(str, randomizer)
+	roundService := service.NewRoundService(str, randomizer, "en-GB")
+
+	questionState, err := startGame(ctx, lobbyService, playerService)
+	require.NoError(t, err)
+
+	playerID := questionState.Players[0].ID
+	round, err := str.GetLatestRoundByPlayerID(ctx, playerID)
+	require.NoError(t, err)
+
+	answerID, err := randomizer.GetID()
+	require.NoError(t, err)
+	_, err = str.UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
+		ID:       answerID,
+		RoundID:  round.ID,
+		PlayerID: playerID,
+		Answer:   "First answer",
+	})
+	require.NoError(t, err)
+
+	_, err = roundService.UpdateStateToVoting(
+		ctx,
+		questionState.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+	)
+	require.NoError(t, err)
+
+	lateAnswerID, err := randomizer.GetID()
+	require.NoError(t, err)
+	_, err = str.UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
+		ID:       lateAnswerID,
+		RoundID:  round.ID,
+		PlayerID: playerID,
+		Answer:   "Late overwrite",
+	})
+	assert.True(t, errors.Is(err, sql.ErrNoRows), "off-phase upsert must not write, got %v", err)
+
+	var storedAnswer string
+	err = pool.QueryRow(
+		ctx,
+		`SELECT answer FROM fibbing_it_answers WHERE player_id = $1 AND round_id = $2`,
+		playerID,
+		round.ID,
+	).Scan(&storedAnswer)
+	require.NoError(t, err)
+	assert.Equal(t, "First answer", storedAnswer, "off-phase upsert must not mutate the stored answer")
 }

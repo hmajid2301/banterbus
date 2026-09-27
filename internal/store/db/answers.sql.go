@@ -120,7 +120,16 @@ func (q *Queries) ToggleAnswerIsReady(ctx context.Context, playerID uuid.UUID) (
 
 const upsertFibbingItAnswer = `-- name: UpsertFibbingItAnswer :one
 INSERT INTO fibbing_it_answers (id, answer, round_id, player_id)
-VALUES ($1, $2, $3, $4)
+SELECT
+    $1,
+    $2,
+    $3,
+    $4
+FROM fibbing_it_rounds AS fir
+JOIN game_state AS gs ON fir.game_state_id = gs.id
+WHERE
+    fir.id = $3
+    AND gs.state = 'FibbingITQuestion'
 ON CONFLICT (player_id, round_id) DO UPDATE
     SET
         answer = excluded.answer,
