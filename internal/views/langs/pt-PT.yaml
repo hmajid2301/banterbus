@@ -20,6 +20,7 @@ pt-PT:
     ignore: "Ignorar"
   lobby:
     start_game_button: "Começar o jogo"
+    start_game_waiting: "Aguardando todos os jogadores"
     kick_player_title: "Expulsar Jogador"
     kick_player_message: "Tem certeza de que deseja expulsar {player}? Eles serão removidos do jogo imediatamente."
     kick_player_confirm: "Expulsar Jogador"

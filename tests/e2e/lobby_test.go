@@ -219,4 +219,57 @@ func TestE2ELobby(t *testing.T) {
 		})
 		require.NoError(t, err)
 	})
+
+	t.Run("Should keep start game disabled until all players are ready", func(t *testing.T) {
+		playerPages, err := setupTest(t, playerNum)
+		require.NoError(t, err)
+
+		hostPlayerPage := playerPages[0]
+		otherPlayerPage := playerPages[1]
+
+		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
+		require.NoError(t, err)
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"}).Click()
+		require.NoError(t, err)
+
+		roomCodeInput := hostPlayerPage.Locator("input[name='room_code']")
+		err = expect.Locator(roomCodeInput).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
+			Timeout: playwright.Float(5000),
+		})
+		require.NoError(t, err)
+
+		code, err := roomCodeInput.InputValue()
+		require.NoError(t, err)
+
+		err = otherPlayerPage.Locator("input[name='player_nickname']").Fill("OtherPlayer")
+		require.NoError(t, err)
+		err = otherPlayerPage.Locator("input[name='room_code']").Fill(code)
+		require.NoError(t, err)
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"}).Click()
+		require.NoError(t, err)
+
+		waitingButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{
+			Name: "Waiting for all players",
+		})
+		err = expect.Locator(waitingButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
+			Timeout: playwright.Float(5000),
+		})
+		require.NoError(t, err)
+
+		err = expect.Locator(waitingButton).ToBeDisabled(playwright.LocatorAssertionsToBeDisabledOptions{
+			Timeout: playwright.Float(5000),
+		})
+		require.NoError(t, err)
+
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		require.NoError(t, err)
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		require.NoError(t, err)
+
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start Game"})
+		err = expect.Locator(startButton).ToBeEnabled(playwright.LocatorAssertionsToBeEnabledOptions{
+			Timeout: playwright.Float(10000),
+		})
+		require.NoError(t, err)
+	})
 }

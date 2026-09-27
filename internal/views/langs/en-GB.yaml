@@ -29,6 +29,7 @@ en-GB:
     ignore: "Ignore"
   lobby:
     start_game_button: "Start Game"
+    start_game_waiting: "Waiting for all players"
     kick_player_title: "Kick Player"
     kick_player_message: "Are you sure you want to kick {player}? They will be removed from the game immediately."
     kick_player_message_template: "Are you sure you want to kick"

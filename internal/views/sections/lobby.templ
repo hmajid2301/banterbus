@@ -181,11 +181,17 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 							{ i18n.T(ctx, "common.ready_button") }
 						}
 					}
-					if currentPlayer.IsHost && allPlayersReady(players) {
+					if currentPlayer.IsHost {
 						<form id="start_game_form" hx-vals='{"message_type": "start_game" }' hx-ws:send class="w-full">
 							<input class="hidden" name="room_code" value={ code }/>
-							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-								{ i18n.T(ctx, "lobby.start_game_button") }
+							if allPlayersReady(players) {
+								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+									{ i18n.T(ctx, "lobby.start_game_button") }
+								}
+							} else {
+								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "lobby.start_game_waiting"), TextColor: "text-text2", BackgroundColor: "bg-surface1"}, templ.Attributes{"type": "button", "disabled": true}) {
+									{ i18n.T(ctx, "lobby.start_game_waiting") }
+								}
 							}
 						</form>
 					}
