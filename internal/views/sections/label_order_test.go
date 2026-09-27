@@ -10,8 +10,8 @@ import (
 	"github.com/invopop/ctxi18n"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
-	"gitlab.com/hmajid2301/banterbus/internal/views"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
 	"gitlab.com/hmajid2301/banterbus/internal/views/sections"
 )
@@ -21,7 +21,9 @@ import (
 func TestRoundLabelOrder(t *testing.T) {
 	t.Parallel()
 
-	require.NoError(t, ctxi18n.LoadWithDefault(views.Locales, "en-GB"))
+	// Load locales through the shared once, so this file cannot race the other
+	// tests in this package that also render translated components.
+	internal.InitializeLocales()
 	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
 	require.NoError(t, err)
 
