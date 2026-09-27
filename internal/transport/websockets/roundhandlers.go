@@ -73,18 +73,11 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 			PlayerID: &client.playerID,
 		})
 		errStr := "Failed to submit answer"
+		if errors.Is(err, service.ErrNotInQuestionState) {
+			errStr = "Answers can only be submitted during the question phase."
+		}
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
-	}
-
-	currentGameState, err := sub.roundService.GetGameState(ctx, client.playerID)
-	if err != nil {
-		sub.logger.ErrorContext(ctx, "failed to get game state after answer submission", slog.Any("error", err))
-		return err
-	}
-
-	if currentGameState != db.FibbingITQuestion {
-		return nil
 	}
 
 	t := Toast{Message: "Answer Submitted", Type: "success"}

@@ -2,6 +2,7 @@ package websockets
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"sync"
@@ -18,6 +19,8 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
+// INFO: unimplemented calls fail through the nil embedded interface; each
+// test sets only the fields and stubs it needs.
 type stubRoundServicer struct {
 	RoundServicer
 
@@ -27,6 +30,8 @@ type stubRoundServicer struct {
 
 	allAnswersReady bool
 	allVotesReady   bool
+
+	submitAnswer func(ctx context.Context, playerID uuid.UUID, answer string, submittedAt time.Time) error
 }
 
 func (s *stubRoundServicer) ToggleAnswerIsReady(
@@ -68,6 +73,33 @@ func (s *stubRoundServicer) UpdateStateToReveal(
 
 func (s *stubRoundServicer) GetGameStateByID(context.Context, uuid.UUID) (db.FibbingItGameState, error) {
 	return s.gameState, nil
+}
+
+func (s *stubRoundServicer) SubmitAnswer(
+	ctx context.Context,
+	playerID uuid.UUID,
+	answer string,
+	submittedAt time.Time,
+) error {
+	return s.submitAnswer(ctx, playerID, answer, submittedAt)
+}
+
+type captureWebsocketer struct {
+	Websocketer
+	published [][]byte
+}
+
+func (c *captureWebsocketer) Publish(_ context.Context, _ uuid.UUID, msg []byte) error {
+	c.published = append(c.published, append([]byte(nil), msg...))
+	return nil
+}
+
+func newTestSubscriber(roundService RoundServicer, websocket Websocketer) *Subscriber {
+	return &Subscriber{
+		roundService: roundService,
+		logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		websocket:    websocket,
+	}
 }
 
 type startedStateMachine struct {
@@ -161,4 +193,60 @@ func TestToggleVotingIsReadyAllReadyRoutesThroughManager(t *testing.T) {
 	assert.Equal(t, gameStateID, starts[0].gameStateID)
 	assert.IsType(t, &statemachine.RevealState{}, starts[0].state,
 		"fast path must start RevealState through sub.StartStateMachine")
+}
+
+func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	roundService := &stubRoundServicer{
+		submitAnswer: func(context.Context, uuid.UUID, string, time.Time) error {
+			return service.ErrNotInQuestionState
+		},
+	}
+	websocket := &captureWebsocketer{}
+
+	sub := newTestSubscriber(roundService, websocket)
+	client := &Client{playerID: playerID}
+	handler := &SubmitAnswer{Answer: "Too late"}
+
+	err := handler.Handle(ctx, client, sub)
+
+	require.ErrorIs(t, err, service.ErrNotInQuestionState)
+
+	require.Len(t, websocket.published, 1, "off-phase answer must emit exactly one failure toast")
+	var toast Toast
+	require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+	assert.Equal(t, "failure", toast.Type)
+	assert.Equal(t, "Answers can only be submitted during the question phase.", toast.Message)
+}
+
+func TestSubmitAnswerHandlerAcceptedAnswerEmitsSuccessToast(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	roundService := &stubRoundServicer{
+		submitAnswer: func(context.Context, uuid.UUID, string, time.Time) error {
+			return nil
+		},
+	}
+	websocket := &captureWebsocketer{}
+
+	sub := newTestSubscriber(roundService, websocket)
+	client := &Client{playerID: playerID}
+	handler := &SubmitAnswer{Answer: "My answer"}
+
+	err := handler.Handle(ctx, client, sub)
+
+	require.NoError(t, err)
+
+	require.Len(t, websocket.published, 1, "accepted answer must emit exactly one success toast")
+	var toast Toast
+	require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+	assert.Equal(t, "success", toast.Type)
+	assert.Equal(t, "Answer Submitted", toast.Message)
 }
