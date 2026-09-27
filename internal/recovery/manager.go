@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -56,12 +57,28 @@ type RoundServicer interface {
 	UpdateStateToWinner(ctx context.Context, gameStateID uuid.UUID, deadline time.Time) (service.WinnerState, error)
 }
 
+type metricsRecorder interface {
+	RecordGamesRecovered(ctx context.Context, count float64) error
+	RecordGamesRecoveryFailed(ctx context.Context, count float64) error
+}
+
+type otelMetricsRecorder struct{}
+
+func (otelMetricsRecorder) RecordGamesRecovered(ctx context.Context, count float64) error {
+	return telemetry.RecordGamesRecoveredCount(ctx, count)
+}
+
+func (otelMetricsRecorder) RecordGamesRecoveryFailed(ctx context.Context, count float64) error {
+	return telemetry.RecordGamesRecoveryFailedCount(ctx, count)
+}
+
 type Manager struct {
 	store              RecoveryStore
 	transitioner       StateTransitioner
 	publisher          MessagePublisher
 	roundService       RoundServicer
 	logger             *slog.Logger
+	metrics            metricsRecorder
 	recoveryInProgress atomic.Bool
 	gamesRecovered     atomic.Int64
 	gamesFailed        atomic.Int64
@@ -80,6 +97,7 @@ func NewManager(
 		publisher:    publisher,
 		roundService: roundService,
 		logger:       logger,
+		metrics:      otelMetricsRecorder{},
 	}
 }
 
@@ -115,6 +133,11 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 
 	skippedCount := 0
 
+	recoveredBefore := m.gamesRecovered.Load()
+	failedBefore := m.gamesFailed.Load()
+
+	var wg sync.WaitGroup
+
 	for _, game := range activeGames {
 		if onlyPastDeadline && game.SubmitDeadline.Time.After(time.Now()) {
 			skippedCount++
@@ -142,17 +165,23 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 			slog.String("state", game.State),
 			slog.String("room_code", game.RoomCode))
 
-		go m.recoverGameWithRetry(ctx, game)
+		wg.Add(1)
+		go func(game db.GetActiveGamesRow) {
+			defer wg.Done()
+			m.recoverGameWithRetry(ctx, game)
+		}(game)
 	}
 
-	recovered := m.gamesRecovered.Load()
-	failed := m.gamesFailed.Load()
+	wg.Wait()
 
-	if err := telemetry.RecordGamesRecoveredCount(ctx, float64(recovered)); err != nil {
+	recovered := m.gamesRecovered.Load() - recoveredBefore
+	failed := m.gamesFailed.Load() - failedBefore
+
+	if err := m.metrics.RecordGamesRecovered(ctx, float64(recovered)); err != nil {
 		m.logger.WarnContext(ctx, "failed to record games recovered metric", slog.Any("error", err))
 	}
 
-	if err := telemetry.RecordGamesRecoveryFailedCount(ctx, float64(failed)); err != nil {
+	if err := m.metrics.RecordGamesRecoveryFailed(ctx, float64(failed)); err != nil {
 		m.logger.WarnContext(ctx, "failed to record games recovery failed metric", slog.Any("error", err))
 	}
 
