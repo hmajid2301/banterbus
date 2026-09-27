@@ -230,13 +230,22 @@ func TestE2ELobby(t *testing.T) {
 		err = joinRoom(hostPlayerPage, playerPages[1:])
 		require.NoError(t, err)
 
-		waitingButton := hostPlayerPage.Locator("#start_game_waiting_button")
-		err = expect.Locator(waitingButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
-			Timeout: playwright.Float(10000),
+		// Assert on stable hooks rather than copy, so wording changes do not break
+		// the test and the disabled state is what is actually pinned down.
+		startButton := hostPlayerPage.Locator("[data-testid='start-game-button']")
+		waitingText := hostPlayerPage.Locator("[data-testid='start-game-waiting']")
+
+		err = expect.Locator(startButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
+			Timeout: playwright.Float(5000),
 		})
 		require.NoError(t, err)
 
-		err = expect.Locator(waitingButton).ToBeDisabled(playwright.LocatorAssertionsToBeDisabledOptions{
+		err = expect.Locator(startButton).ToBeDisabled(playwright.LocatorAssertionsToBeDisabledOptions{
+			Timeout: playwright.Float(5000),
+		})
+		require.NoError(t, err)
+
+		err = expect.Locator(waitingText).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})
 		require.NoError(t, err)
@@ -246,8 +255,12 @@ func TestE2ELobby(t *testing.T) {
 		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
 		require.NoError(t, err)
 
-		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start Game"})
 		err = expect.Locator(startButton).ToBeEnabled(playwright.LocatorAssertionsToBeEnabledOptions{
+			Timeout: playwright.Float(10000),
+		})
+		require.NoError(t, err)
+
+		err = expect.Locator(waitingText).ToBeHidden(playwright.LocatorAssertionsToBeHiddenOptions{
 			Timeout: playwright.Float(10000),
 		})
 		require.NoError(t, err)
