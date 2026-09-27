@@ -45,6 +45,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			ID:        roomID,
 			RoomState: db.Playing.String(),
 		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
 				ID:             roundID,
@@ -86,6 +90,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
 			ID:        roomID,
 			RoomState: db.Playing.String(),
+		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
@@ -140,6 +148,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			ID:        roomID,
 			RoomState: db.Playing.String(),
 		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
 				ID:             roundID,
@@ -160,6 +172,31 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 
 		err = srv.SubmitAnswer(ctx, playerID, "Strongly Agree", now)
 		assert.NoError(t, err)
+	})
+
+	t.Run("Should reject answer when game state has left the question phase", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		now := time.Now()
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
+			ID:        roomID,
+			RoomState: db.Playing.String(),
+		}, nil)
+		// INFO: game_state.submit_deadline has already moved on to the voting
+		// deadline, which is exactly how a late answer used to sneak through.
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
+
+		err := srv.SubmitAnswer(ctx, playerID, "My answer", now)
+
+		assert.ErrorIs(t, err, service.ErrNotInQuestionState)
 	})
 
 	t.Run("Should fail to submit answer because we fail to get room details", func(t *testing.T) {
@@ -209,6 +246,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			ID:        roomID,
 			RoomState: db.Playing.String(),
 		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{},
 			errors.New("failed to get latest round"),
@@ -218,7 +259,7 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("Should fail to submit answer because after submit time", func(t *testing.T) {
+	t.Run("Should fail to submit answer after the game state question deadline", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
 		mockRandom := mockService.NewMockRandomizer(t)
@@ -231,10 +272,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			ID:        roomID,
 			RoomState: db.Playing.String(),
 		}, nil)
-		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
-			db.GetLatestRoundByPlayerIDRow{
-				ID: roundID,
-			}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(-1 * time.Minute), Valid: true},
+		}, nil)
 
 		err := srv.SubmitAnswer(ctx, playerID, "My answer", now)
 		assert.ErrorContains(t, err, "answer submission deadline has passed")
@@ -252,6 +293,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
 			ID:        roomID,
 			RoomState: db.Playing.String(),
+		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
@@ -285,6 +330,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
 			ID:        roomID,
 			RoomState: db.Playing.String(),
+		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
@@ -321,6 +370,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			ID:        roomID,
 			RoomState: db.Playing.String(),
 		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{
 				ID:             roundID,
@@ -346,6 +399,10 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
 			ID:        roomID,
 			RoomState: db.Playing.String(),
+		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
 		}, nil)
 		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
 			db.GetLatestRoundByPlayerIDRow{

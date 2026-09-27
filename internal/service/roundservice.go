@@ -118,19 +118,30 @@ func (r *RoundService) SubmitAnswer(
 		return err
 	}
 
-	// TODO: check game state
 	if room.RoomState != db.Playing.String() {
 		return errors.New("room is not in PLAYING state")
+	}
+
+	// INFO: Answers only belong to the question phase. Read the phase and its
+	// deadline from the same game_state row, because game_state.submit_deadline is
+	// overwritten on every phase transition. Reading it through the round alias let
+	// an answer pass the deadline check against the voting deadline.
+	gameState, err := r.store.GetGameStateByPlayerID(ctx, playerID)
+	if err != nil {
+		return err
+	}
+
+	if gameState.State != db.FibbingITQuestion.String() {
+		return ErrNotInQuestionState
+	}
+
+	if submittedAt.After(gameState.SubmitDeadline.Time) {
+		return errors.New("answer submission deadline has passed")
 	}
 
 	round, err := r.store.GetLatestRoundByPlayerID(ctx, playerID)
 	if err != nil {
 		return err
-	}
-
-	// TODO: update logic to match toggle answer is ready
-	if submittedAt.After(round.SubmitDeadline.Time) {
-		return errors.New("answer submission deadline has passed")
 	}
 
 	answers, err := r.getValidAnswers(ctx, round.RoundType, playerID)
