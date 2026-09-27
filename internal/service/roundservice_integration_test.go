@@ -286,3 +286,57 @@ func TestIntegrationScoreSurvivingFibber(t *testing.T) {
 		})
 	}
 }
+
+// TestIntegrationSubmitAnswerRejectedOutsideQuestionPhase drives the real
+// question -> voting transition and proves a late answer is rejected. Before the
+// phase guard, GetLatestRoundByPlayerID exposed the voting deadline and the
+// answer was upserted into the voting phase.
+func TestIntegrationSubmitAnswerRejectedOutsideQuestionPhase(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := (time.Millisecond * 100)
+	str := db.NewDB(pool, 3, baseDelay)
+	randomizer := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+	playerService := service.NewPlayerService(str, randomizer)
+	roundService := service.NewRoundService(str, randomizer, "en-GB")
+
+	questionState, err := startGame(ctx, lobbyService, playerService)
+	require.NoError(t, err)
+
+	_, err = roundService.UpdateStateToVoting(
+		ctx,
+		questionState.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+	)
+	require.NoError(t, err)
+
+	// The voting deadline is two minutes out, so the old round-alias deadline
+	// check would have accepted this answer into the voting phase.
+	err = roundService.SubmitAnswer(
+		ctx,
+		questionState.Players[0].ID,
+		"Late answer",
+		time.Now().UTC(),
+	)
+	assert.ErrorIs(t, err, service.ErrNotInQuestionState)
+
+	var answerCount int
+	err = pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM fibbing_it_answers fa
+		 JOIN fibbing_it_rounds fir ON fir.id = fa.round_id
+		 WHERE fir.game_state_id = $1`,
+		questionState.GameStateID,
+	).Scan(&answerCount)
+	require.NoError(t, err)
+	assert.Zero(t, answerCount, "the late answer must not be persisted")
+}
