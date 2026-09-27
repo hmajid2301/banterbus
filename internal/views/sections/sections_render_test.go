@@ -201,3 +201,38 @@ func TestLobbyStartButtonState(t *testing.T) {
 		assert.NotContains(t, html, `data-testid="start-game-waiting"`)
 	})
 }
+
+// TestVoteCountsPhrasingContent covers the live tally OOB swap. VoteCounts
+// replaces #player-votes-<id> by outerHTML inside the votable card's <button>,
+// which only accepts phrasing content, so the swapped element must not be a <p>.
+func TestVoteCountsPhrasingContent(t *testing.T) {
+	t.Parallel()
+
+	ctx := renderCtx(t)
+
+	candidateID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d2"))
+
+	html := renderComponent(t, ctx, sections.VoteCounts(service.VotingState{
+		Round:     1,
+		RoundType: service.RoundTypeFreeForm,
+		Deadline:  10 * time.Second,
+		Players: []service.PlayerWithVoting{
+			{ID: candidateID, Nickname: "Candidate", Votes: 3},
+		},
+	}))
+
+	anchor := strings.Index(html, `id="player-votes-`+candidateID.String()+`"`)
+	require.NotEqual(t, -1, anchor, "vote tally missing from output: %s", html)
+
+	start := strings.LastIndex(html[:anchor], "<")
+	require.NotEqual(t, -1, start)
+
+	end := strings.Index(html[anchor:], ">")
+	require.NotEqual(t, -1, end)
+
+	tag := html[start : anchor+end+1]
+
+	assert.Regexp(t, `^<span[ >]`, tag, "OOB tally must be phrasing content, got %s", tag)
+	assert.Contains(t, tag, "block", "tally must stay a block box when swapped over a <p>")
+	assert.NotRegexp(t, `<p[ >]`, html)
+}

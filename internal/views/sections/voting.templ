@@ -97,13 +97,13 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 
 templ VoteCounts(state service.VotingState) {
 	for _, player := range state.Players {
-		<p
+		<span
 			id={ "player-votes-" + player.ID.String() }
 			hx-swap-oob={ "outerHTML:#player-votes-" + player.ID.String() }
-			class="text-center text-sm text-white"
+			class="block text-center text-sm text-white"
 		>
 			{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }
-		</p>
+		</span>
 	}
 }
 
