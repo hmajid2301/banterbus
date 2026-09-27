@@ -12,6 +12,8 @@ import (
 	"github.com/a-h/templ"
 )
 
+const playerIDCookieName = "player_id"
+
 // TODO: Simplified handler struct?
 func (s *Server) indexHandler(w http.ResponseWriter, r *http.Request) {
 	languages, err := views.ListLanguages()
@@ -36,6 +38,19 @@ func (s *Server) joinHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	templ.Handler(pages.Join(languages, s.Config.Environment, roomCode)).ServeHTTP(w, r)
+}
+
+func (s *Server) playAgainHandler(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     playerIDCookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   -1,
+	})
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) subscribeHandler(w http.ResponseWriter, r *http.Request) {

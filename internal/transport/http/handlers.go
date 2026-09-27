@@ -85,6 +85,7 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	gameGroup := router.Group("game", m.Locale)
 	gameGroup.HandleFunc("/", s.indexHandler)
 	gameGroup.HandleFunc("/join/{room_code}", s.joinHandler)
+	gameGroup.Handle("/play-again", s.methodHandler(http.MethodPost, s.playAgainHandler))
 
 	// API routes (with locale + auth + CSRF middleware)
 	csrfMiddleware := middleware.NewCSRFMiddleware()

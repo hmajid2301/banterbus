@@ -22,13 +22,14 @@ templ Winner(state service.WinnerState, maxScore int) {
 				<div class="w-full">
 					@components.Scoreboard(state.Players, maxScore)
 				</div>
-				<button
-					type="button"
-					onclick="document.cookie = 'player_id=; Max-Age=0; path=/'; location.href = '/';"
-					class="bg-text2 cursor-pointer rounded-lg px-6 py-3 font-semibold text-black transition-colors hover:bg-white"
-				>
-					{ i18n.T(ctx, "winner.play_again") }
-				</button>
+				<form method="POST" action="/play-again">
+					<button
+						type="submit"
+						class="bg-text2 cursor-pointer rounded-lg px-6 py-3 font-semibold text-black transition-colors hover:bg-white"
+					>
+						{ i18n.T(ctx, "winner.play_again") }
+					</button>
+				</form>
 			</div>
 		</div>
 	</div>

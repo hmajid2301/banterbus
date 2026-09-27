@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
@@ -273,5 +274,56 @@ func TestGameHandlerSubscribe(t *testing.T) {
 		server.Server.Handler.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusOK, w.Code)
+	})
+}
+
+func TestGameHandlerPlayAgain(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should clear the player cookie and redirect home", func(t *testing.T) {
+		t.Parallel()
+		testServer, _ := setupGameHandlersTest(t)
+
+		client := &http.Client{
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, testServer.URL+"/play-again", nil)
+		require.NoError(t, err)
+
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		assert.Equal(t, http.StatusSeeOther, resp.StatusCode)
+		assert.Equal(t, "/", resp.Header.Get("Location"))
+
+		var setCookie string
+		for _, header := range resp.Header.Values("Set-Cookie") {
+			if strings.HasPrefix(header, "player_id=") {
+				setCookie = header
+			}
+		}
+
+		require.NotEmpty(t, setCookie, "play again must clear the player_id cookie")
+		assert.Contains(t, setCookie, "player_id=;")
+		assert.Contains(t, setCookie, "Max-Age=0")
+		assert.Contains(t, setCookie, "Path=/")
+		assert.Contains(t, setCookie, "HttpOnly")
+		assert.Contains(t, setCookie, "Secure")
+		assert.Contains(t, setCookie, "SameSite=Strict")
+	})
+
+	t.Run("Should reject non-POST methods", func(t *testing.T) {
+		t.Parallel()
+		testServer, _ := setupGameHandlersTest(t)
+
+		resp, err := http.Get(testServer.URL + "/play-again")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		assert.Equal(t, http.StatusMethodNotAllowed, resp.StatusCode)
 	})
 }
