@@ -182,6 +182,9 @@ func (r *RoundService) SubmitAnswer(
 		PlayerID: playerID,
 		Answer:   answer,
 	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotInQuestionState
+	}
 
 	return err
 }

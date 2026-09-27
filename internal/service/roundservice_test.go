@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -172,6 +173,52 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 
 		err = srv.SubmitAnswer(ctx, playerID, "Strongly Agree", now)
 		assert.NoError(t, err)
+	})
+
+	t.Run("Should reject answer when the store refuses an off-phase write", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		now := time.Now()
+		ctx := t.Context()
+
+		roomID, err := uuid.NewV7()
+		require.NoError(t, err)
+		roundID, err := uuid.NewV7()
+		require.NoError(t, err)
+		playerID, err := uuid.NewV7()
+		require.NoError(t, err)
+
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
+			ID:        roomID,
+			RoomState: db.Playing.String(),
+		}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
+		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
+			db.GetLatestRoundByPlayerIDRow{
+				ID:        roundID,
+				RoundType: "free_form",
+			}, nil)
+
+		u, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
+		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
+			ID:       u,
+			RoundID:  roundID,
+			PlayerID: playerID,
+			Answer:   "My answer",
+		}).Return(db.FibbingItAnswer{}, sql.ErrNoRows)
+
+		err = srv.SubmitAnswer(ctx, playerID, "My answer", now)
+
+		assert.ErrorIs(t, err, service.ErrNotInQuestionState)
 	})
 
 	for _, nonQuestionState := range []db.FibbingItGameState{
