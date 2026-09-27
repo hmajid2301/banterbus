@@ -79,6 +79,8 @@ type TestContext struct {
 
 var errConnectionClosed = errors.New("connection closed")
 
+var errOriginRejected = errors.New("origin rejected")
+
 func isConnectionError(err error) bool {
 	if err == nil {
 		return false
@@ -303,6 +305,7 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 			s.logger.WarnContext(ctx, "rejected websocket connection from untrusted origin",
 				slog.String("origin", origin),
 				slog.String("host", host))
+			s.recordHandshakeFailure(ctx, errOriginRejected)
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
@@ -314,10 +317,8 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 	connection, _, _, err := h.Upgrade(r, w)
 	if err != nil {
 		span.AddEvent("connection_ws_upgrade_failed")
-		err = telemetry.IncrementHandshakeFailures(ctx, err.Error())
-		if err != nil {
-			s.logger.WarnContext(ctx, "failed to increment handshake failure", slog.Any("error", err))
-		}
+		s.logger.WarnContext(ctx, "websocket upgrade failed", slog.Any("error", err))
+		s.recordHandshakeFailure(ctx, err)
 
 		cancel()
 		return err
@@ -433,6 +434,13 @@ func (s *Subscriber) pumpMessages(
 			cancel()
 			return ctx.Err()
 		}
+	}
+}
+
+func (s *Subscriber) recordHandshakeFailure(ctx context.Context, err error) {
+	metricErr := telemetry.IncrementHandshakeFailures(ctx, telemetry.ClassifyHandshakeError(err))
+	if metricErr != nil {
+		s.logger.WarnContext(ctx, "failed to increment handshake failure", slog.Any("error", metricErr))
 	}
 }
 
@@ -582,12 +590,11 @@ func (s *Subscriber) handleMessageData(
 	s.logger.DebugContext(ctx, "websocket request inbound",
 		slog.String("player_id", client.playerID.String()),
 		slog.Int("data_size", len(data)),
-		slog.String("raw_data", string(data)),
 	)
 
 	var message message
 	err := json.Unmarshal(data, &message)
-	s.logger.DebugContext(ctx, "received message", slog.Any("message", message))
+	s.logger.DebugContext(ctx, "received message", slog.String("message_type", message.MessageType))
 
 	if err != nil {
 		messageStatus = "fail_unmarshal_message"

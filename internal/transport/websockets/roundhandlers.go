@@ -161,16 +161,14 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 
 func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
 	sub.logger.DebugContext(ctx, "submit vote handler called",
-		slog.String("player_id", client.playerID.String()),
-		slog.String("voted_for", s.VotedPlayerNickname))
+		slog.String("player_id", client.playerID.String()))
 
 	votingState, err := sub.roundService.SubmitVote(ctx, client.playerID, s.VotedPlayerNickname, time.Now())
 	if err != nil {
 		errStr := "Failed to submit vote."
 		sub.logger.ErrorContext(ctx, "failed to submit vote",
 			slog.Any("error", err),
-			slog.String("player_id", client.playerID.String()),
-			slog.String("voted_for", s.VotedPlayerNickname))
+			slog.String("player_id", client.playerID.String()))
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
 	}

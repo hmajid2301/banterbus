@@ -407,7 +407,8 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			}, nil)
 
 		err := srv.SubmitAnswer(ctx, playerID, "player_not_found", now)
-		assert.ErrorContains(t, err, "must be one of")
+		assert.ErrorIs(t, err, service.ErrInvalidAnswer)
+		assert.NotContains(t, err.Error(), "player_not_found")
 	})
 
 	t.Run("Should fail to submit answer in most_likely round, db call fails", func(t *testing.T) {
@@ -465,7 +466,8 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 			}, nil)
 
 		err := srv.SubmitAnswer(ctx, playerID, "invalid answer", now)
-		assert.ErrorContains(t, err, "must be one of")
+		assert.ErrorIs(t, err, service.ErrInvalidAnswer)
+		assert.NotContains(t, err.Error(), "invalid answer")
 	})
 
 	t.Run("Should handle single character answer", func(t *testing.T) {
@@ -1114,7 +1116,8 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 		}, nil)
 
 		_, err := srv.SubmitVote(ctx, defaultHostPlayerID, "not_in_room", now)
-		assert.ErrorContains(t, err, "player with nickname not_in_room not found")
+		assert.ErrorIs(t, err, service.ErrPlayerNotFound)
+		assert.NotContains(t, err.Error(), "not_in_room")
 	})
 
 	t.Run("Should fail because we failed to get round information", func(t *testing.T) {

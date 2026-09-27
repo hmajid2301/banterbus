@@ -134,7 +134,7 @@ func AddAnswerAttributes(
 
 	attrs := []attribute.KeyValue{
 		attribute.String("answer.player_id", playerID),
-		attribute.String("answer.text", answer),
+		attribute.String("answer.length_bucket", answerLengthBucket(answer)),
 		attribute.Bool("answer.is_valid", isValid),
 		attribute.String("answer.submission_time", submissionTime),
 	}
@@ -144,6 +144,23 @@ func AddAnswerAttributes(
 	}
 
 	span.SetAttributes(attrs...)
+}
+
+func answerLengthBucket(answer string) string {
+	switch n := len(answer); {
+	case n == 0:
+		return "empty"
+	case n <= 10:
+		return "1-10"
+	case n <= 50:
+		return "11-50"
+	case n <= 200:
+		return "51-200"
+	case n <= 500:
+		return "201-500"
+	default:
+		return "500+"
+	}
 }
 
 func AddVotingAttributes(ctx context.Context, voterID, targetPlayerID string, voteCount int, round int) {

@@ -80,14 +80,9 @@ func (s Subscriber) Reconnect(ctx context.Context, playerID uuid.UUID) (bytes.Bu
 	}
 
 	if buf.Len() > 0 {
-		bufPreview := buf.String()
-		if len(bufPreview) > 500 {
-			bufPreview = bufPreview[:500]
-		}
-		s.logger.DebugContext(ctx, "reconnect buffer preview",
+		s.logger.DebugContext(ctx, "reconnect buffer ready",
 			slog.String("player_id", playerID.String()),
-			slog.Int("buffer_size", buf.Len()),
-			slog.String("preview", bufPreview))
+			slog.Int("buffer_size", buf.Len()))
 	}
 
 	span.AddEvent("trying_to_reconnect", trace.WithAttributes(attribute.Bool("reconnected", err == nil)))

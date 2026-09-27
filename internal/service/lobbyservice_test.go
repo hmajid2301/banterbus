@@ -94,6 +94,19 @@ func TestLobbyServiceCreate(t *testing.T) {
 		assert.Equal(t, expectedResult, result)
 	})
 
+	t.Run("Should reject an unknown game type without echoing the value", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockLobbyStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewLobbyService(mockStore, mockRandom, "en-GB")
+
+		const secretGameName = "secret-game-name-9f3c2b"
+
+		_, err := srv.Create(t.Context(), secretGameName, defaultNewHostPlayer)
+		assert.ErrorIs(t, err, service.ErrInvalidGameType)
+		assert.NotContains(t, err.Error(), secretGameName)
+	})
+
 	t.Run("Should create room when nickname is passed", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockLobbyStore(t)
@@ -685,7 +698,8 @@ func TestLobbyServiceKickPlayer(t *testing.T) {
 		}, nil)
 
 		_, _, err := srv.KickPlayer(ctx, roomCode, hostPlayerID, defaultNewPlayer.Nickname)
-		assert.ErrorContains(t, err, "player with nickname Hello not found")
+		assert.ErrorIs(t, err, service.ErrPlayerNotFound)
+		assert.NotContains(t, err.Error(), defaultNewPlayer.Nickname)
 	})
 
 	t.Run("Should fail to kick player because failed to remove player from room in DB", func(t *testing.T) {

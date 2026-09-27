@@ -151,8 +151,8 @@ func IncrementReconnectionCount(ctx context.Context) error {
 	return metrics.IncrementReconnectionCount(ctx)
 }
 
-func IncrementHandshakeFailures(ctx context.Context, reason string) error {
-	return metrics.IncrementHandshakeFailures(ctx, reason)
+func IncrementHandshakeFailures(ctx context.Context, reason HandshakeFailureReason) error {
+	return metrics.IncrementHandshakeFailures(ctx, string(reason))
 }
 
 func IncrementSubscribers(ctx context.Context) error {

@@ -267,7 +267,8 @@ func TestIntegrationLobbyKickPlayer(t *testing.T) {
 		assert.NoError(t, err)
 
 		_, _, err = srv.KickPlayer(ctx, lobby.Code, defaultHostPlayerID, "wrong_nickname")
-		assert.ErrorContains(t, err, "player with nickname wrong_nickname not found")
+		assert.ErrorIs(t, err, service.ErrPlayerNotFound)
+		assert.NotContains(t, err.Error(), "wrong_nickname")
 	})
 
 	t.Run("Should reassign host when host disconnects", func(t *testing.T) {

@@ -34,6 +34,12 @@ type stubRoundServicer struct {
 	allVotesReady   bool
 
 	submitAnswer func(ctx context.Context, playerID uuid.UUID, answer string, submittedAt time.Time) error
+	submitVote   func(
+		ctx context.Context,
+		playerID uuid.UUID,
+		votedNickname string,
+		submittedAt time.Time,
+	) (service.VotingState, error)
 }
 
 func (s *stubRoundServicer) ToggleAnswerIsReady(
@@ -84,6 +90,15 @@ func (s *stubRoundServicer) SubmitAnswer(
 	submittedAt time.Time,
 ) error {
 	return s.submitAnswer(ctx, playerID, answer, submittedAt)
+}
+
+func (s *stubRoundServicer) SubmitVote(
+	ctx context.Context,
+	playerID uuid.UUID,
+	votedNickname string,
+	submittedAt time.Time,
+) (service.VotingState, error) {
+	return s.submitVote(ctx, playerID, votedNickname, submittedAt)
 }
 
 type captureWebsocketer struct {

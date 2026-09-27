@@ -51,6 +51,7 @@ var (
 	ErrRoomAbandoned       = errors.New("room is no longer available")
 	ErrPlayerAlreadyInRoom = errors.New("player is already in the room")
 	ErrPlayerNotInGame     = errors.New("player is not currently in any game")
+	ErrInvalidGameType     = errors.New("invalid game type")
 )
 
 func NewLobbyService(store LobbyStore, randomizer Randomizer, defaultLocale string) *LobbyService {
@@ -83,7 +84,7 @@ func (r *LobbyService) Create(
 		duration := time.Since(start).Seconds()
 		telemetry.RecordOperationDuration(ctx, operation, duration, false)
 		telemetry.RecordOperationsTotal(ctx, operation, false)
-		return LobbyCreationResult{}, fmt.Errorf("invalid game type: %s", gameName)
+		return LobbyCreationResult{}, ErrInvalidGameType
 	}
 
 	var newPlayerID uuid.UUID
@@ -324,9 +325,7 @@ func (r *LobbyService) KickPlayer(
 	}
 
 	if playerToKickID == uuid.Nil {
-		return Lobby{}, playerToKickID, errors.New(
-			fmt.Sprintf("player with nickname %s not found", playerNicknameToKick),
-		)
+		return Lobby{}, playerToKickID, ErrPlayerNotFound
 	}
 
 	playersInRoom = append(playersInRoom[:removeIndex], playersInRoom[removeIndex+1:]...)

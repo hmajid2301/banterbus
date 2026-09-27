@@ -82,6 +82,7 @@ func NewRoundService(store RoundStore, randomizer Randomizer, defaultLocale stri
 }
 
 var ErrMustSubmitAnswer = errors.New("must submit answer first")
+var ErrInvalidAnswer = errors.New("answer must be one of the allowed answers")
 var ErrMustSubmitVote = errors.New("must submit vote first")
 var ErrGameCompleted = errors.New("game completed - no more round types available")
 var ErrNoNormalQuestions = errors.New("no normal questions available")
@@ -159,8 +160,7 @@ func (r *RoundService) SubmitAnswer(
 		}
 
 		if !isAnswerValid {
-			msg := fmt.Sprintf("answer received %s must be one of %s", answer, answers)
-			return errors.New(msg)
+			return ErrInvalidAnswer
 		}
 	}
 
@@ -268,7 +268,7 @@ func (r *RoundService) SubmitVote(
 	}
 
 	if votedPlayerID == uuid.Nil {
-		return VotingState{}, errors.New(fmt.Sprintf("player with nickname %s not found", votedNickname))
+		return VotingState{}, ErrPlayerNotFound
 	}
 
 	round, err := r.store.GetLatestRoundByPlayerID(ctx, playerID)
