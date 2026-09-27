@@ -47,6 +47,8 @@ var (
 	ErrNicknameExists      = errors.New("nickname already exists in room")
 	ErrRoomNotFound        = errors.New("room not found")
 	ErrRoomAlreadyStarted  = errors.New("game has already started")
+	ErrRoomFinished        = errors.New("game has already finished")
+	ErrRoomAbandoned       = errors.New("room is no longer available")
 	ErrPlayerAlreadyInRoom = errors.New("player is already in the room")
 	ErrPlayerNotInGame     = errors.New("player is not currently in any game")
 )
@@ -234,6 +236,10 @@ func mapJoinError(err error) error {
 		return ErrRoomNotFound
 	case errors.Is(err, db.ErrRoomNotCreated):
 		return ErrRoomAlreadyStarted
+	case errors.Is(err, db.ErrRoomFinished):
+		return ErrRoomFinished
+	case errors.Is(err, db.ErrRoomAbandoned):
+		return ErrRoomAbandoned
 	case errors.Is(err, db.ErrNicknameTaken):
 		return ErrNicknameExists
 	default:

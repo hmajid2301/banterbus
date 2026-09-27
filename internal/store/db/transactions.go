@@ -14,6 +14,8 @@ import (
 var (
 	ErrRoomNotFound   = errors.New("room not found")
 	ErrRoomNotCreated = errors.New("room is not in CREATED state")
+	ErrRoomFinished   = errors.New("room is already finished")
+	ErrRoomAbandoned  = errors.New("room is abandoned")
 	ErrNicknameTaken  = errors.New("nickname already exists")
 )
 
@@ -583,6 +585,12 @@ func (s *DB) JoinRoom(ctx context.Context, arg JoinRoomArgs) (JoinRoomResult, er
 		}
 
 		if room.RoomState != Created.String() {
+			switch room.RoomState {
+			case Finished.String():
+				return ErrRoomFinished
+			case Abandoned.String():
+				return ErrRoomAbandoned
+			}
 			return ErrRoomNotCreated
 		}
 

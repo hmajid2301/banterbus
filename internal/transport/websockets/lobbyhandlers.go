@@ -120,6 +120,10 @@ func (j *JoinLobby) Handle(ctx context.Context, client *Client, sub *Subscriber)
 				errStr = "Room not found"
 			case errors.Is(err, service.ErrRoomAlreadyStarted):
 				errStr = "This game has already started"
+			case errors.Is(err, service.ErrRoomFinished):
+				errStr = "This game has already finished"
+			case errors.Is(err, service.ErrRoomAbandoned):
+				errStr = "This room is no longer available"
 			case errors.Is(err, service.ErrNicknameExists):
 				errStr = err.Error()
 			}
