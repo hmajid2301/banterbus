@@ -153,6 +153,22 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 		sub.logger.DebugContext(ctx, "voting state machine created, starting via manager",
 			slog.String("game_state_id", questionState.GameStateID.String()))
 
+		currentGameState, err := sub.roundService.GetGameStateByID(ctx, questionState.GameStateID)
+		if err != nil {
+			sub.logger.ErrorContext(ctx, "failed to get game state before voting transition",
+				slog.Any("error", err),
+				slog.String("game_state_id", questionState.GameStateID.String()))
+			return nil
+		}
+
+		if currentGameState != db.FibbingITQuestion {
+			sub.logger.WarnContext(ctx, "skipping voting transition, game state already moved on",
+				slog.String("current_state", currentGameState.String()),
+				slog.String("expected_state", db.FibbingITQuestion.String()),
+				slog.String("game_state_id", questionState.GameStateID.String()))
+			return nil
+		}
+
 		sub.StartStateMachine(ctx, questionState.GameStateID, votingState)
 	}
 
@@ -235,6 +251,22 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 				slog.String("game_state_id", votingState.GameStateID.String()))
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create reveal state")
 			return errors.Join(clientErr, err)
+		}
+
+		currentGameState, err := sub.roundService.GetGameStateByID(ctx, votingState.GameStateID)
+		if err != nil {
+			sub.logger.ErrorContext(ctx, "failed to get game state before reveal transition",
+				slog.Any("error", err),
+				slog.String("game_state_id", votingState.GameStateID.String()))
+			return nil
+		}
+
+		if currentGameState != db.FibbingItVoting {
+			sub.logger.WarnContext(ctx, "skipping reveal transition, game state already moved on",
+				slog.String("current_state", currentGameState.String()),
+				slog.String("expected_state", db.FibbingItVoting.String()),
+				slog.String("game_state_id", votingState.GameStateID.String()))
+			return nil
 		}
 
 		sub.StartStateMachine(ctx, votingState.GameStateID, revealState)

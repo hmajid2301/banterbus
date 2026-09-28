@@ -27,6 +27,7 @@ type stubRoundServicer struct {
 	RoundServicer
 
 	gameState     db.FibbingItGameState
+	gameStateByID db.FibbingItGameState
 	questionState service.QuestionState
 	votingState   service.VotingState
 
@@ -80,7 +81,7 @@ func (s *stubRoundServicer) UpdateStateToReveal(
 }
 
 func (s *stubRoundServicer) GetGameStateByID(context.Context, uuid.UUID) (db.FibbingItGameState, error) {
-	return s.gameState, nil
+	return s.gameStateByID, nil
 }
 
 func (s *stubRoundServicer) SubmitAnswer(
@@ -178,6 +179,7 @@ func TestToggleAnswerIsReadyAllReadyRoutesThroughManager(t *testing.T) {
 	roundService := &stubRoundServicer{
 		allAnswersReady: true,
 		gameState:       db.FibbingItVoting,
+		gameStateByID:   db.FibbingITQuestion,
 		questionState:   service.QuestionState{GameStateID: gameStateID},
 	}
 	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
@@ -198,6 +200,7 @@ func TestToggleVotingIsReadyAllReadyRoutesThroughManager(t *testing.T) {
 
 	roundService := &stubRoundServicer{
 		allVotesReady: true,
+		gameStateByID: db.FibbingItVoting,
 		votingState:   service.VotingState{GameStateID: gameStateID},
 	}
 	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
@@ -210,6 +213,43 @@ func TestToggleVotingIsReadyAllReadyRoutesThroughManager(t *testing.T) {
 	assert.Equal(t, gameStateID, starts[0].gameStateID)
 	assert.IsType(t, &statemachine.RevealState{}, starts[0].state,
 		"fast path must start RevealState through sub.StartStateMachine")
+}
+
+func TestToggleAnswerIsReadyFastPathSkipsWhenPhaseAdvanced(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allAnswersReady: true,
+		gameState:       db.FibbingItVoting,
+		gameStateByID:   db.FibbingItVoting,
+		questionState:   service.QuestionState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	err := (&ToggleAnswerIsReady{}).Handle(context.Background(), &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	assert.Empty(t, fake.snapshotStarts(),
+		"fast path must not start a state machine once the phase moved on")
+}
+
+func TestToggleVotingIsReadyFastPathSkipsWhenPhaseAdvanced(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allVotesReady: true,
+		gameStateByID: db.FibbingItReveal,
+		votingState:   service.VotingState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	err := (&ToggleVotingIsReady{}).Handle(context.Background(), &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	assert.Empty(t, fake.snapshotStarts(),
+		"fast path must not start a state machine once the phase moved on")
 }
 
 func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
