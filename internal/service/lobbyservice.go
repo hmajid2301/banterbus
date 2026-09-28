@@ -251,43 +251,57 @@ func mapJoinError(err error) error {
 func (r *LobbyService) HandlePlayerDisconnect(
 	ctx context.Context,
 	playerID uuid.UUID,
-) error {
+) (Lobby, error) {
 	room, err := r.store.GetRoomByPlayerID(ctx, playerID)
 	if err != nil {
-		return err
+		return Lobby{}, err
 	}
 
 	if room.RoomState != db.Created.String() {
-		return nil
+		return Lobby{}, nil
 	}
 
 	playersInRoom, err := r.store.GetAllPlayersInRoom(ctx, playerID)
 	if err != nil {
-		return err
+		return Lobby{}, err
 	}
 
+	hostPlayerID := room.HostPlayer
 	if playerID == room.HostPlayer {
-		var newHostPlayerID uuid.UUID
 		for _, p := range playersInRoom {
 			if p.ID != playerID {
-				newHostPlayerID = p.ID
+				hostPlayerID = p.ID
 				break
 			}
 		}
 
-		if newHostPlayerID != uuid.Nil {
+		if hostPlayerID != playerID {
 			_, err = r.store.ReassignHostPlayer(ctx, db.ReassignHostPlayerParams{
 				ID:         room.ID,
-				HostPlayer: newHostPlayerID,
+				HostPlayer: hostPlayerID,
 			})
 			if err != nil {
-				return err
+				return Lobby{}, err
 			}
 		}
 	}
 
 	_, err = r.store.RemovePlayerFromRoom(ctx, playerID)
-	return err
+	if err != nil {
+		return Lobby{}, err
+	}
+
+	remainingPlayers := make([]db.GetAllPlayersInRoomRow, 0, len(playersInRoom))
+	for _, p := range playersInRoom {
+		if p.ID == playerID {
+			continue
+		}
+
+		p.HostPlayer = hostPlayerID
+		remainingPlayers = append(remainingPlayers, p)
+	}
+
+	return getLobbyPlayers(remainingPlayers, room.RoomCode), nil
 }
 
 func (r *LobbyService) KickPlayer(

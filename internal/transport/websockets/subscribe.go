@@ -81,6 +81,9 @@ var errConnectionClosed = errors.New("connection closed")
 
 var errOriginRejected = errors.New("origin rejected")
 
+// disconnectCleanupTimeout bounds the detached cleanup work after a socket closes.
+const disconnectCleanupTimeout = 5 * time.Second
+
 func isConnectionError(err error) bool {
 	if err == nil {
 		return false
@@ -355,12 +358,27 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 
 		// INFO: Disconnect cleanup belongs to the player's last connection, not a sibling tab.
 		if lastConnection {
-			err = s.lobbyService.HandlePlayerDisconnect(ctx, playerID)
+			cleanupCtx, cleanupCancel := context.WithTimeout(
+				context.WithoutCancel(ctx),
+				disconnectCleanupTimeout,
+			)
+
+			var lobby service.Lobby
+			lobby, err = s.lobbyService.HandlePlayerDisconnect(cleanupCtx, playerID)
 			if err != nil {
-				s.logger.WarnContext(ctx, "failed to handle player disconnect",
+				s.logger.WarnContext(cleanupCtx, "failed to handle player disconnect",
 					slog.String("player_id", playerID.String()),
 					slog.Any("error", err))
+			} else if len(lobby.Players) > 0 {
+				broadcastErr := s.updateClientsAboutLobby(cleanupCtx, lobby)
+				if broadcastErr != nil {
+					s.logger.WarnContext(cleanupCtx, "failed to broadcast lobby after disconnect",
+						slog.String("player_id", playerID.String()),
+						slog.Any("error", broadcastErr))
+				}
 			}
+
+			cleanupCancel()
 		}
 
 		err = connection.Close()

@@ -1,7 +1,14 @@
 -- name: AddPlayer :one
 INSERT INTO players (id, avatar, nickname, locale) VALUES (
     $1, $2, $3, $4
-) RETURNING *;
+)
+ON CONFLICT (id) DO UPDATE
+    SET
+        avatar = excluded.avatar,
+        nickname = excluded.nickname,
+        locale = excluded.locale,
+        is_ready = FALSE
+RETURNING *;
 
 
 -- name: AddRoomPlayer :one

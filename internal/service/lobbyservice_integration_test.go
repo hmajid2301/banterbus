@@ -290,8 +290,11 @@ func TestIntegrationLobbyKickPlayer(t *testing.T) {
 		assert.True(t, lobby.Players[0].IsHost)
 		assert.False(t, lobby.Players[1].IsHost)
 
-		err = srv.HandlePlayerDisconnect(ctx, defaultHostPlayerID)
-		assert.NoError(t, err)
+		updatedLobby, err := srv.HandlePlayerDisconnect(ctx, defaultHostPlayerID)
+		require.NoError(t, err)
+		require.Len(t, updatedLobby.Players, 1)
+		assert.Equal(t, defaultOtherPlayerID, updatedLobby.Players[0].ID)
+		assert.True(t, updatedLobby.Players[0].IsHost)
 
 		lobby, err = srv.GetLobby(ctx, defaultOtherPlayerID)
 		assert.NoError(t, err)
@@ -319,14 +322,105 @@ func TestIntegrationLobbyKickPlayer(t *testing.T) {
 		assert.True(t, lobby.Players[0].IsHost)
 		assert.False(t, lobby.Players[1].IsHost)
 
-		err = srv.HandlePlayerDisconnect(ctx, defaultOtherPlayerID)
-		assert.NoError(t, err)
+		updatedLobby, err := srv.HandlePlayerDisconnect(ctx, defaultOtherPlayerID)
+		require.NoError(t, err)
+		require.Len(t, updatedLobby.Players, 1)
+		assert.Equal(t, defaultHostPlayerID, updatedLobby.Players[0].ID)
+		assert.True(t, updatedLobby.Players[0].IsHost)
 
 		lobby, err = srv.GetLobby(ctx, defaultHostPlayerID)
 		assert.NoError(t, err)
 		assert.Len(t, lobby.Players, 1)
 		assert.Equal(t, defaultHostPlayerID, lobby.Players[0].ID)
 		assert.True(t, lobby.Players[0].IsHost)
+	})
+
+	t.Run("Should free nickname after disconnected player is removed", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := (time.Millisecond * 100)
+		str := db.NewDB(pool, 3, baseDelay)
+		randomizer := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		srv := service.NewLobbyService(str, randomizer, "en-GB")
+		lobby, err := lobbyWithTwoPlayers(ctx, srv)
+		require.NoError(t, err)
+
+		_, err = srv.HandlePlayerDisconnect(ctx, defaultOtherPlayerID)
+		require.NoError(t, err)
+
+		newPlayerID := uuid.Must(uuid.NewV4())
+		joinResult, err := srv.Join(ctx, lobby.Code, newPlayerID, defaultOtherPlayerNickname)
+		require.NoError(t, err)
+		assert.Len(t, joinResult.Lobby.Players, 2)
+	})
+
+	t.Run("Should allow the same player to rejoin after disconnect", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := (time.Millisecond * 100)
+		str := db.NewDB(pool, 3, baseDelay)
+		randomizer := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		srv := service.NewLobbyService(str, randomizer, "en-GB")
+		lobby, err := lobbyWithTwoPlayers(ctx, srv)
+		require.NoError(t, err)
+
+		_, err = srv.HandlePlayerDisconnect(ctx, defaultOtherPlayerID)
+		require.NoError(t, err)
+
+		joinResult, err := srv.Join(ctx, lobby.Code, defaultOtherPlayerID, defaultOtherPlayerNickname)
+		require.NoError(t, err)
+		require.Len(t, joinResult.Lobby.Players, 2)
+	})
+
+	t.Run("Should allow start once a disconnected ghost is removed", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := (time.Millisecond * 100)
+		str := db.NewDB(pool, 3, baseDelay)
+		randomizer := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		lobbySrv := service.NewLobbyService(str, randomizer, "en-GB")
+		playerSrv := service.NewPlayerService(str, randomizer)
+
+		lobby, err := lobbyWithTwoPlayers(ctx, lobbySrv)
+		require.NoError(t, err)
+
+		ghostID := uuid.Must(uuid.NewV4())
+		_, err = lobbySrv.Join(ctx, lobby.Code, ghostID, "Ghost Player")
+		require.NoError(t, err)
+
+		_, err = lobbySrv.HandlePlayerDisconnect(ctx, ghostID)
+		require.NoError(t, err)
+
+		_, err = playerSrv.TogglePlayerIsReady(ctx, defaultHostPlayerID)
+		require.NoError(t, err)
+		_, err = playerSrv.TogglePlayerIsReady(ctx, defaultOtherPlayerID)
+		require.NoError(t, err)
+
+		gameState, err := lobbySrv.Start(ctx, lobby.Code, defaultHostPlayerID, time.Now().Add(30*time.Second))
+		require.NoError(t, err)
+		require.Len(t, gameState.Players, 2)
+
+		for _, player := range gameState.Players {
+			assert.NotEqual(t, ghostID, player.ID)
+		}
 	})
 }
 

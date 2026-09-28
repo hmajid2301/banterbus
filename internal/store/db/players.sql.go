@@ -15,7 +15,14 @@ import (
 const addPlayer = `-- name: AddPlayer :one
 INSERT INTO players (id, avatar, nickname, locale) VALUES (
     $1, $2, $3, $4
-) RETURNING id, created_at, updated_at, avatar, nickname, is_ready, locale
+)
+ON CONFLICT (id) DO UPDATE
+    SET
+        avatar = excluded.avatar,
+        nickname = excluded.nickname,
+        locale = excluded.locale,
+        is_ready = FALSE
+RETURNING id, created_at, updated_at, avatar, nickname, is_ready, locale
 `
 
 type AddPlayerParams struct {

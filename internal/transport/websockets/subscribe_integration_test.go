@@ -26,6 +26,7 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/banterbustest"
 	"gitlab.com/hmajid2301/banterbus/internal/config"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 	"gitlab.com/hmajid2301/banterbus/internal/store/pubsub"
 	"gitlab.com/hmajid2301/banterbus/internal/transport/websockets"
 	wsMocks "gitlab.com/hmajid2301/banterbus/internal/transport/websockets/mocks"
@@ -57,7 +58,7 @@ func assertSiblingTabSurvives(t *testing.T, tabToClose int) {
 
 	playerID := uuid.Must(uuid.NewV7()).String()
 	server := newWebsocketTestServer(t)
-	server.lobby.On("HandlePlayerDisconnect", mock.Anything, mock.Anything).Return(nil).Maybe()
+	server.lobby.On("HandlePlayerDisconnect", mock.Anything, mock.Anything).Return(service.Lobby{}, nil).Maybe()
 
 	tabs := []*wsTab{
 		dialTab(t, server.url, playerID),
@@ -96,12 +97,19 @@ func TestIntegrationWebsocketLastConnectionTriggersDisconnectCleanup(t *testing.
 	playerID := uuid.Must(uuid.NewV7()).String()
 	server := newWebsocketTestServer(t)
 
-	disconnected := make(chan struct{}, 1)
+	type cleanupCall struct {
+		ctxErr      error
+		hasDeadline bool
+	}
+
+	disconnected := make(chan cleanupCall, 1)
 	server.lobby.On("HandlePlayerDisconnect", mock.Anything, uuid.FromStringOrNil(playerID)).
-		Return(nil).
-		Run(func(mock.Arguments) {
+		Return(service.Lobby{}, nil).
+		Run(func(args mock.Arguments) {
+			ctx := args.Get(0).(context.Context)
+			_, hasDeadline := ctx.Deadline()
 			select {
-			case disconnected <- struct{}{}:
+			case disconnected <- cleanupCall{ctxErr: ctx.Err(), hasDeadline: hasDeadline}:
 			default:
 			}
 		})
@@ -112,9 +120,47 @@ func TestIntegrationWebsocketLastConnectionTriggersDisconnectCleanup(t *testing.
 	tab.close()
 
 	select {
-	case <-disconnected:
+	case call := <-disconnected:
+		require.NoError(t, call.ctxErr, "disconnect cleanup ran with a cancelled context")
+		assert.True(t, call.hasDeadline, "disconnect cleanup context should carry a timeout")
 	case <-time.After(5 * time.Second):
 		t.Fatal("disconnect cleanup did not run when the player's only connection closed")
+	}
+}
+
+// INFO: Removing a ghost seat must publish the updated lobby to the remaining players.
+func TestIntegrationWebsocketDisconnectBroadcastsUpdatedLobby(t *testing.T) {
+	t.Parallel()
+
+	playerID := uuid.Must(uuid.NewV7())
+	remainingID := uuid.Must(uuid.NewV7())
+	server := newWebsocketTestServer(t)
+
+	server.lobby.On("HandlePlayerDisconnect", mock.Anything, playerID).
+		Return(service.Lobby{
+			Code: "ROOM1",
+			Players: []service.LobbyPlayer{
+				{ID: remainingID, Nickname: "Remaining"},
+			},
+		}, nil)
+	server.player.On("GetPlayersByIDs", mock.Anything, mock.Anything).
+		Return([]db.Player{}, nil)
+
+	remainingSub := server.wsClient.Redis.Subscribe(t.Context(), remainingID.String())
+	t.Cleanup(func() { _ = remainingSub.Close() })
+	_, err := remainingSub.Receive(t.Context())
+	require.NoError(t, err)
+
+	tab := dialTab(t, server.url, playerID.String())
+	waitForRedisSubscriberCount(t, server.wsClient, playerID.String(), 1)
+
+	tab.close()
+
+	select {
+	case msg := <-remainingSub.Channel():
+		assert.Contains(t, string(msg.Payload), "Remaining")
+	case <-time.After(5 * time.Second):
+		t.Fatal("remaining player did not receive the lobby update after disconnect cleanup")
 	}
 }
 
@@ -122,6 +168,7 @@ type websocketTestServer struct {
 	url      string
 	wsClient *pubsub.Client
 	lobby    *wsMocks.MockLobbyServicer
+	player   *wsMocks.MockPlayerServicer
 	round    *wsMocks.MockRoundServicer
 	logs     *syncBuffer
 }
@@ -183,6 +230,7 @@ func newWebsocketTestServer(t *testing.T) *websocketTestServer {
 		url:      server.URL,
 		wsClient: &redisClient,
 		lobby:    lobbyMock,
+		player:   playerMock,
 		round:    roundMock,
 		logs:     logs,
 	}

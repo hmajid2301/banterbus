@@ -255,20 +255,29 @@ func (_c *MockLobbyServicer_GetRoomState_Call) RunAndReturn(run func(ctx context
 }
 
 // HandlePlayerDisconnect provides a mock function for the type MockLobbyServicer
-func (_mock *MockLobbyServicer) HandlePlayerDisconnect(ctx context.Context, playerID uuid.UUID) error {
+func (_mock *MockLobbyServicer) HandlePlayerDisconnect(ctx context.Context, playerID uuid.UUID) (service.Lobby, error) {
 	ret := _mock.Called(ctx, playerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for HandlePlayerDisconnect")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) error); ok {
+	var r0 service.Lobby
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (service.Lobby, error)); ok {
+		return returnFunc(ctx, playerID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) service.Lobby); ok {
 		r0 = returnFunc(ctx, playerID)
 	} else {
-		r0 = ret.Error(0)
+		r0 = ret.Get(0).(service.Lobby)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, playerID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockLobbyServicer_HandlePlayerDisconnect_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HandlePlayerDisconnect'
@@ -301,12 +310,12 @@ func (_c *MockLobbyServicer_HandlePlayerDisconnect_Call) Run(run func(ctx contex
 	return _c
 }
 
-func (_c *MockLobbyServicer_HandlePlayerDisconnect_Call) Return(err error) *MockLobbyServicer_HandlePlayerDisconnect_Call {
-	_c.Call.Return(err)
+func (_c *MockLobbyServicer_HandlePlayerDisconnect_Call) Return(lobby service.Lobby, err error) *MockLobbyServicer_HandlePlayerDisconnect_Call {
+	_c.Call.Return(lobby, err)
 	return _c
 }
 
-func (_c *MockLobbyServicer_HandlePlayerDisconnect_Call) RunAndReturn(run func(ctx context.Context, playerID uuid.UUID) error) *MockLobbyServicer_HandlePlayerDisconnect_Call {
+func (_c *MockLobbyServicer_HandlePlayerDisconnect_Call) RunAndReturn(run func(ctx context.Context, playerID uuid.UUID) (service.Lobby, error)) *MockLobbyServicer_HandlePlayerDisconnect_Call {
 	_c.Call.Return(run)
 	return _c
 }
