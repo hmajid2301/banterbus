@@ -437,3 +437,45 @@ func TestIntegrationUpsertAnswerOnlyDuringQuestionPhase(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "First answer", storedAnswer, "off-phase upsert must not mutate the stored answer")
 }
+
+func TestIntegrationUpdateStateToVotingIdempotentOnLockConflict(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := time.Millisecond * 100
+	str := db.NewDB(pool, 3, baseDelay)
+	rand := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, rand, "en-GB")
+	playerService := service.NewPlayerService(str, rand)
+	roundService := service.NewRoundService(str, rand, "en-GB")
+
+	voting, err := votingState(ctx, lobbyService, playerService, roundService)
+	require.NoError(t, err)
+
+	// Hold the game_state row lock so the next FOR UPDATE NOWAIT read fails with
+	// SQLSTATE 55P03. This stands in for a concurrent transition (recovery vs
+	// live state machine) that already committed VOTING and still holds the row.
+	lockTx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = lockTx.Rollback(ctx) })
+
+	_, err = lockTx.Exec(ctx, "SELECT id FROM game_state WHERE id = $1 FOR UPDATE", voting.GameStateID)
+	require.NoError(t, err)
+
+	// The idempotency fallback must re-read the committed VOTING state and no-op,
+	// not surface the aborted-transaction error (25P02) from the dead fallback.
+	got, err := roundService.UpdateStateToVoting(
+		ctx,
+		voting.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+	)
+	require.NoError(t, err)
+	assert.Equal(t, voting.GameStateID, got.GameStateID)
+	assert.Equal(t, voting.Round, got.Round)
+}

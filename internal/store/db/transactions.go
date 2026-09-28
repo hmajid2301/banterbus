@@ -322,6 +322,40 @@ func (s *DB) UpdateNicknameWithPlayers(ctx context.Context, arg UpdateNicknameAr
 	return result, err
 }
 
+// readGameStateForUpdate runs the FOR UPDATE NOWAIT lock read inside a savepoint.
+//
+// A NOWAIT lock conflict (SQLSTATE 55P03) aborts the surrounding transaction, so
+// the idempotency fallbacks that re-read the current game state would fail with
+// 25P02 and never run. Rolling back to the savepoint clears the abort state,
+// keeping the transaction usable for those fallback reads while still holding
+// any row lock acquired by a successful read.
+func readGameStateForUpdate(
+	ctx context.Context,
+	q *Queries,
+	id uuid.UUID,
+) (GetGameStateForUpdateRow, error) {
+	const savepoint = "get_game_state_for_update"
+
+	if _, err := q.db.Exec(ctx, "SAVEPOINT "+savepoint); err != nil {
+		return GetGameStateForUpdateRow{}, err
+	}
+
+	game, err := q.GetGameStateForUpdate(ctx, id)
+	if err != nil {
+		// ROLLBACK TO SAVEPOINT is permitted even when the transaction has aborted.
+		if _, rollbackErr := q.db.Exec(ctx, "ROLLBACK TO SAVEPOINT "+savepoint); rollbackErr != nil {
+			return GetGameStateForUpdateRow{}, err
+		}
+		return GetGameStateForUpdateRow{}, err
+	}
+
+	if _, err := q.db.Exec(ctx, "RELEASE SAVEPOINT "+savepoint); err != nil {
+		return GetGameStateForUpdateRow{}, err
+	}
+
+	return game, nil
+}
+
 type UpdateStateToQuestionArgs struct {
 	GameStateID       uuid.UUID
 	Deadline          time.Time
@@ -350,7 +384,7 @@ func (s *DB) UpdateStateToQuestion(
 	var result UpdateStateToQuestionResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
-		game, err := q.GetGameStateForUpdate(ctx, arg.GameStateID)
+		game, err := readGameStateForUpdate(ctx, q, arg.GameStateID)
 		if err != nil {
 			if IsLockConflict(err) {
 				currentGame, err := q.GetGameState(ctx, arg.GameStateID)
@@ -650,7 +684,7 @@ func (s *DB) UpdateStateToScore(ctx context.Context, arg UpdateStateToScoreArgs)
 	var result UpdateStateToScoreResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
-		game, err := q.GetGameStateForUpdate(ctx, arg.GameStateID)
+		game, err := readGameStateForUpdate(ctx, q, arg.GameStateID)
 		if err != nil {
 			if IsLockConflict(err) {
 				currentGame, err := q.GetGameState(ctx, arg.GameStateID)
@@ -729,7 +763,7 @@ func (s *DB) UpdateStateToVoting(ctx context.Context, arg UpdateStateToVotingArg
 	var result UpdateStateToVotingResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
-		game, err := q.GetGameStateForUpdate(ctx, arg.GameStateID)
+		game, err := readGameStateForUpdate(ctx, q, arg.GameStateID)
 		if err != nil {
 			if IsLockConflict(err) {
 				currentGame, err := q.GetGameState(ctx, arg.GameStateID)
@@ -813,7 +847,7 @@ func (s *DB) UpdateStateToReveal(ctx context.Context, arg UpdateStateToRevealArg
 	var result UpdateStateToRevealResult
 
 	err := s.TransactionWithRetry(ctx, func(q *Queries) error {
-		game, err := q.GetGameStateForUpdate(ctx, arg.GameStateID)
+		game, err := readGameStateForUpdate(ctx, q, arg.GameStateID)
 		if err != nil {
 			if IsLockConflict(err) {
 				currentGame, err := q.GetGameState(ctx, arg.GameStateID)
