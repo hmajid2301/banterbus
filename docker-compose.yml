@@ -97,7 +97,7 @@ services:
     restart: "no"
 
   oauth2:
-    image: ghcr.io/navikt/mock-oauth2-server:6.0.2
+    image: ghcr.io/navikt/mock-oauth2-server:6.0.3
     profiles:
       - test
     ports:
@@ -117,7 +117,7 @@ services:
       - 44301:8081
 
   alloy:
-    image: grafana/alloy:v1.19.2
+    image: grafana/alloy:v1.20.0
     profiles:
       - monitoring
     command:
