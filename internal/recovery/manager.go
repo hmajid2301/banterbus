@@ -21,12 +21,17 @@ const (
 	maxRetries              = 3
 	retryDelay              = 500 * time.Millisecond
 	defaultRecoveryDeadline = 30 * time.Second
+	// maxConcurrentRecoveries caps how many games are recovered at once. Each
+	// recovery pins a pooled connection for the lifetime of its session advisory
+	// lock, so this must stay well below the pool size (MaxConns=25) to leave
+	// connections for the recovery work itself.
+	// ponytail: fixed cap; upgrade path is to derive it from the pool size.
+	maxConcurrentRecoveries = 5
 )
 
 type RecoveryStore interface {
 	GetActiveGames(ctx context.Context) ([]db.GetActiveGamesRow, error)
-	TryAcquireGameLock(ctx context.Context, gameStateID string) (bool, error)
-	ReleaseGameLock(ctx context.Context, gameStateID string) error
+	AcquireGameLock(ctx context.Context, gameStateID string) (db.GameLockRelease, bool, error)
 	GetAllPlayersInRoom(ctx context.Context, playerID uuid.UUID) ([]db.GetAllPlayersInRoomRow, error)
 }
 
@@ -138,14 +143,18 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 
 	var wg sync.WaitGroup
 
+	sem := make(chan struct{}, maxConcurrentRecoveries)
+
 	for _, game := range activeGames {
 		if onlyPastDeadline && game.SubmitDeadline.Time.After(time.Now()) {
 			skippedCount++
 			continue
 		}
 
-		acquired, err := m.store.TryAcquireGameLock(ctx, game.GameStateID.String())
+		sem <- struct{}{}
+		release, acquired, err := m.store.AcquireGameLock(ctx, game.GameStateID.String())
 		if err != nil {
+			<-sem
 			m.logger.WarnContext(ctx, "failed to acquire lock for game",
 				slog.String("game_state_id", game.GameStateID.String()),
 				slog.Any("error", err))
@@ -154,6 +163,7 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 		}
 
 		if !acquired {
+			<-sem
 			m.logger.DebugContext(ctx, "skipping game (another server owns it)",
 				slog.String("game_state_id", game.GameStateID.String()))
 			skippedCount++
@@ -166,10 +176,21 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 			slog.String("room_code", game.RoomCode))
 
 		wg.Add(1)
-		go func(game db.GetActiveGamesRow) {
+		go func(game db.GetActiveGamesRow, release db.GameLockRelease) {
 			defer wg.Done()
+			// INFO: hold the pinned lock across every retry attempt so no other
+			// sweeper can start recovering this game mid-retry. Release runs on
+			// the acquiring session even on failure paths.
+			defer func() {
+				if err := release(ctx); err != nil {
+					m.logger.WarnContext(ctx, "failed to release game lock",
+						slog.String("game_state_id", game.GameStateID.String()),
+						slog.Any("error", err))
+				}
+				<-sem
+			}()
 			m.recoverGameWithRetry(ctx, game)
-		}(game)
+		}(game, release)
 	}
 
 	wg.Wait()
@@ -227,15 +248,6 @@ func (m *Manager) recoverGameWithRetry(ctx context.Context, game db.GetActiveGam
 }
 
 func (m *Manager) recoverGame(ctx context.Context, game db.GetActiveGamesRow) error {
-	defer func() {
-		err := m.store.ReleaseGameLock(ctx, game.GameStateID.String())
-		if err != nil {
-			m.logger.WarnContext(ctx, "failed to release game lock",
-				slog.String("game_state_id", game.GameStateID.String()),
-				slog.Any("error", err))
-		}
-	}()
-
 	deadline := game.SubmitDeadline.Time
 
 	m.logger.InfoContext(ctx, "recovering game",

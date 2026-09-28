@@ -20,6 +20,8 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
+func noopGameLockRelease(context.Context) error { return nil }
+
 func TestNewManager(t *testing.T) {
 	t.Parallel()
 
@@ -156,13 +158,11 @@ func TestRecoverActiveGames(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 			return games, nil
 		}).Once()
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		go func() {
 			_ = manager.RecoverActiveGames(ctx)
 		}()
@@ -202,7 +202,7 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(false, errors.New("lock error"))
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(nil, false, errors.New("lock error"))
 
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
@@ -240,7 +240,7 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(false, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(nil, false, nil)
 
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
@@ -288,13 +288,11 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -341,13 +339,11 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToVoting(ctx, gameStateID, mock.AnythingOfType("time.Time")).
 			Return(service.VotingState{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.VotingState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -394,12 +390,10 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.VotingState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -446,13 +440,11 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToReveal(ctx, gameStateID, mock.AnythingOfType("time.Time")).
 			Return(service.RevealRoleState{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.RevealState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -499,12 +491,10 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.RevealState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -552,13 +542,11 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToScore(ctx, gameStateID, mock.AnythingOfType("time.Time"), deps.Scoring).
 			Return(service.ScoreState{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.ScoringState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -605,12 +593,10 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.ScoringState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -658,7 +644,7 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToScore(ctx, gameStateID, mock.AnythingOfType("time.Time"), deps.Scoring).
 			Return(service.ScoreState{
@@ -669,8 +655,6 @@ func TestRecoverActiveGames(t *testing.T) {
 		mockRoundService.EXPECT().UpdateStateToWinner(ctx, gameStateID, mock.AnythingOfType("time.Time")).
 			Return(service.WinnerState{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.WinnerState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -718,7 +702,7 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToScore(ctx, gameStateID, mock.AnythingOfType("time.Time"), deps.Scoring).
 			Return(service.ScoreState{
@@ -730,8 +714,6 @@ func TestRecoverActiveGames(t *testing.T) {
 			Return(service.QuestionState{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -779,7 +761,7 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockRoundService.EXPECT().UpdateStateToScore(ctx, gameStateID, mock.AnythingOfType("time.Time"), deps.Scoring).
 			Return(service.ScoreState{
@@ -791,8 +773,6 @@ func TestRecoverActiveGames(t *testing.T) {
 			Return(service.QuestionState{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -839,12 +819,10 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.WinnerState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -891,10 +869,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -941,13 +917,11 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return(nil, errors.New("player fetch error"))
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -1001,15 +975,13 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return(players, nil)
 		mockPublisher.EXPECT().Publish(ctx, playerID1, mock.AnythingOfType("[]uint8")).Return(nil)
 		mockPublisher.EXPECT().Publish(ctx, playerID2, mock.AnythingOfType("[]uint8")).Return(nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
 
@@ -1056,12 +1028,12 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).
+			Return(func(context.Context) error { return errors.New("lock release error") }, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(errors.New("lock release error"))
 
 		err := manager.RecoverActiveGames(ctx)
 		assert.NoError(t, err)
@@ -1099,10 +1071,8 @@ func TestRecoverActiveGames(t *testing.T) {
 		}
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, gameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(nil, errors.New("deps error"))
-		mockStore.EXPECT().ReleaseGameLock(ctx, gameStateID.String()).Return(nil)
-
 		err := manager.RecoverActiveGames(ctx)
 		require.NoError(t, err)
 

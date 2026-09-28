@@ -18,6 +18,8 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
+func noopGameLockRelease(context.Context) error { return nil }
+
 type fakeMetricsRecorder struct {
 	mu        sync.Mutex
 	recovered []float64
@@ -101,7 +103,7 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 		release := make(chan struct{})
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
-		mockStore.EXPECT().TryAcquireGameLock(ctx, games[0].GameStateID.String()).Return(true, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, games[0].GameStateID.String()).Return(noopGameLockRelease, true, nil)
 		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, games[0].RoomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().
@@ -110,8 +112,6 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 				close(started)
 				<-release
 			})
-		mockStore.EXPECT().ReleaseGameLock(ctx, games[0].GameStateID.String()).Return(nil)
-
 		done := make(chan error, 1)
 		go func() {
 			done <- manager.RecoverActiveGames(ctx)
@@ -150,7 +150,7 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games[1:], nil).Once()
 
 		for _, game := range games {
-			mockStore.EXPECT().TryAcquireGameLock(ctx, game.GameStateID.String()).Return(true, nil)
+			mockStore.EXPECT().AcquireGameLock(ctx, game.GameStateID.String()).Return(noopGameLockRelease, true, nil)
 			mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
 			mockStore.EXPECT().GetAllPlayersInRoom(ctx, game.RoomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 			mockTransitioner.EXPECT().
@@ -158,7 +158,6 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 				Run(func(context.Context, uuid.UUID, statemachine.State) {
 					time.Sleep(30 * time.Millisecond)
 				})
-			mockStore.EXPECT().ReleaseGameLock(ctx, game.GameStateID.String()).Return(nil)
 		}
 
 		require.NoError(t, manager.RecoverActiveGames(ctx))
@@ -191,9 +190,8 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games[1:], nil).Once()
 
 		for _, game := range games {
-			mockStore.EXPECT().TryAcquireGameLock(ctx, game.GameStateID.String()).Return(true, nil)
+			mockStore.EXPECT().AcquireGameLock(ctx, game.GameStateID.String()).Return(noopGameLockRelease, true, nil)
 			mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil).Times(maxRetries)
-			mockStore.EXPECT().ReleaseGameLock(ctx, game.GameStateID.String()).Return(nil).Times(maxRetries)
 		}
 
 		require.NoError(t, manager.RecoverActiveGames(ctx))

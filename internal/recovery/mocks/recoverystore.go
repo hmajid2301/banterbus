@@ -48,6 +48,80 @@ func (_m *MockRecoveryStore) EXPECT() *MockRecoveryStore_Expecter {
 	return &MockRecoveryStore_Expecter{mock: &_m.Mock}
 }
 
+// AcquireGameLock provides a mock function for the type MockRecoveryStore
+func (_mock *MockRecoveryStore) AcquireGameLock(ctx context.Context, gameStateID string) (db.GameLockRelease, bool, error) {
+	ret := _mock.Called(ctx, gameStateID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AcquireGameLock")
+	}
+
+	var r0 db.GameLockRelease
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (db.GameLockRelease, bool, error)); ok {
+		return returnFunc(ctx, gameStateID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) db.GameLockRelease); ok {
+		r0 = returnFunc(ctx, gameStateID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(db.GameLockRelease)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
+		r1 = returnFunc(ctx, gameStateID)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
+		r2 = returnFunc(ctx, gameStateID)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockRecoveryStore_AcquireGameLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AcquireGameLock'
+type MockRecoveryStore_AcquireGameLock_Call struct {
+	*mock.Call
+}
+
+// AcquireGameLock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - gameStateID string
+func (_e *MockRecoveryStore_Expecter) AcquireGameLock(ctx any, gameStateID any) *MockRecoveryStore_AcquireGameLock_Call {
+	return &MockRecoveryStore_AcquireGameLock_Call{Call: _e.mock.On("AcquireGameLock", ctx, gameStateID)}
+}
+
+func (_c *MockRecoveryStore_AcquireGameLock_Call) Run(run func(ctx context.Context, gameStateID string)) *MockRecoveryStore_AcquireGameLock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRecoveryStore_AcquireGameLock_Call) Return(gameLockRelease db.GameLockRelease, b bool, err error) *MockRecoveryStore_AcquireGameLock_Call {
+	_c.Call.Return(gameLockRelease, b, err)
+	return _c
+}
+
+func (_c *MockRecoveryStore_AcquireGameLock_Call) RunAndReturn(run func(ctx context.Context, gameStateID string) (db.GameLockRelease, bool, error)) *MockRecoveryStore_AcquireGameLock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetActiveGames provides a mock function for the type MockRecoveryStore
 func (_mock *MockRecoveryStore) GetActiveGames(ctx context.Context) ([]db.GetActiveGamesRow, error) {
 	ret := _mock.Called(ctx)
@@ -174,129 +248,6 @@ func (_c *MockRecoveryStore_GetAllPlayersInRoom_Call) Return(getAllPlayersInRoom
 }
 
 func (_c *MockRecoveryStore_GetAllPlayersInRoom_Call) RunAndReturn(run func(ctx context.Context, playerID uuid.UUID) ([]db.GetAllPlayersInRoomRow, error)) *MockRecoveryStore_GetAllPlayersInRoom_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// ReleaseGameLock provides a mock function for the type MockRecoveryStore
-func (_mock *MockRecoveryStore) ReleaseGameLock(ctx context.Context, gameStateID string) error {
-	ret := _mock.Called(ctx, gameStateID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ReleaseGameLock")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
-		r0 = returnFunc(ctx, gameStateID)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockRecoveryStore_ReleaseGameLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReleaseGameLock'
-type MockRecoveryStore_ReleaseGameLock_Call struct {
-	*mock.Call
-}
-
-// ReleaseGameLock is a helper method to define mock.On call
-//   - ctx context.Context
-//   - gameStateID string
-func (_e *MockRecoveryStore_Expecter) ReleaseGameLock(ctx any, gameStateID any) *MockRecoveryStore_ReleaseGameLock_Call {
-	return &MockRecoveryStore_ReleaseGameLock_Call{Call: _e.mock.On("ReleaseGameLock", ctx, gameStateID)}
-}
-
-func (_c *MockRecoveryStore_ReleaseGameLock_Call) Run(run func(ctx context.Context, gameStateID string)) *MockRecoveryStore_ReleaseGameLock_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockRecoveryStore_ReleaseGameLock_Call) Return(err error) *MockRecoveryStore_ReleaseGameLock_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockRecoveryStore_ReleaseGameLock_Call) RunAndReturn(run func(ctx context.Context, gameStateID string) error) *MockRecoveryStore_ReleaseGameLock_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// TryAcquireGameLock provides a mock function for the type MockRecoveryStore
-func (_mock *MockRecoveryStore) TryAcquireGameLock(ctx context.Context, gameStateID string) (bool, error) {
-	ret := _mock.Called(ctx, gameStateID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for TryAcquireGameLock")
-	}
-
-	var r0 bool
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (bool, error)); ok {
-		return returnFunc(ctx, gameStateID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) bool); ok {
-		r0 = returnFunc(ctx, gameStateID)
-	} else {
-		r0 = ret.Get(0).(bool)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, gameStateID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockRecoveryStore_TryAcquireGameLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TryAcquireGameLock'
-type MockRecoveryStore_TryAcquireGameLock_Call struct {
-	*mock.Call
-}
-
-// TryAcquireGameLock is a helper method to define mock.On call
-//   - ctx context.Context
-//   - gameStateID string
-func (_e *MockRecoveryStore_Expecter) TryAcquireGameLock(ctx any, gameStateID any) *MockRecoveryStore_TryAcquireGameLock_Call {
-	return &MockRecoveryStore_TryAcquireGameLock_Call{Call: _e.mock.On("TryAcquireGameLock", ctx, gameStateID)}
-}
-
-func (_c *MockRecoveryStore_TryAcquireGameLock_Call) Run(run func(ctx context.Context, gameStateID string)) *MockRecoveryStore_TryAcquireGameLock_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockRecoveryStore_TryAcquireGameLock_Call) Return(b bool, err error) *MockRecoveryStore_TryAcquireGameLock_Call {
-	_c.Call.Return(b, err)
-	return _c
-}
-
-func (_c *MockRecoveryStore_TryAcquireGameLock_Call) RunAndReturn(run func(ctx context.Context, gameStateID string) (bool, error)) *MockRecoveryStore_TryAcquireGameLock_Call {
 	_c.Call.Return(run)
 	return _c
 }
