@@ -1,4 +1,4 @@
-image: nixos/nix:2.34.8
+image: nixos/nix:2.35.2
 
 workflow:
   auto_cancel:
