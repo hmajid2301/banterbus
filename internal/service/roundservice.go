@@ -43,7 +43,7 @@ type RoundStore interface {
 	GetAllPlayerAnswerIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	GetCurrentQuestionByPlayerID(ctx context.Context, id uuid.UUID) (db.GetCurrentQuestionByPlayerIDRow, error)
 	GetQuestionWithLocalesById(ctx context.Context, id uuid.UUID) ([]db.GetQuestionWithLocalesByIdRow, error)
-	UpsertFibbingItVote(ctx context.Context, arg db.UpsertFibbingItVoteParams) error
+	UpsertFibbingItVote(ctx context.Context, arg db.UpsertFibbingItVoteParams) (db.FibbingItVote, error)
 	GetVoteIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	ToggleVotingIsReady(ctx context.Context, playerID uuid.UUID) (db.FibbingItVote, error)
 	GetAllPlayersVotingIsReady(ctx context.Context, id uuid.UUID) (bool, error)
@@ -325,12 +325,15 @@ func (r *RoundService) SubmitVote(
 	if err != nil {
 		return VotingState{}, err
 	}
-	err = r.store.UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
+	_, err = r.store.UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
 		ID:               voteID,
 		RoundID:          round.ID,
 		PlayerID:         playerID,
 		VotedForPlayerID: votedPlayerID,
 	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return VotingState{}, ErrNotInVotingState
+	}
 	if err != nil {
 		return VotingState{}, err
 	}

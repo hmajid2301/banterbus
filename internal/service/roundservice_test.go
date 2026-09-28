@@ -939,7 +939,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 			RoundID:          roundID,
 			PlayerID:         defaultHostPlayerID,
 			VotedForPlayerID: defaultOtherPlayerID,
-		}).Return(nil)
+		}).Return(db.FibbingItVote{}, nil)
 		mockStore.EXPECT().GetVotingState(ctx, roundID).Return([]db.GetVotingStateRow{
 			{
 				PlayerID:       defaultHostPlayerID,
@@ -1220,7 +1220,7 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 			RoundID:          roundID,
 			PlayerID:         defaultHostPlayerID,
 			VotedForPlayerID: defaultOtherPlayerID,
-		}).Return(errors.New("failed to upsert fibbing it vote"))
+		}).Return(db.FibbingItVote{}, errors.New("failed to upsert fibbing it vote"))
 
 		_, err = srv.SubmitVote(ctx, defaultHostPlayerID, "Player 2", now)
 		assert.Error(t, err)
@@ -1262,13 +1262,55 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 			RoundID:          roundID,
 			PlayerID:         defaultHostPlayerID,
 			VotedForPlayerID: defaultOtherPlayerID,
-		}).Return(nil)
+		}).Return(db.FibbingItVote{}, nil)
 		mockStore.EXPECT().GetVotingState(ctx, roundID).Return(
 			[]db.GetVotingStateRow{}, errors.New("failed to get vote count"),
 		)
 
 		_, err = srv.SubmitVote(ctx, defaultHostPlayerID, "Player 2", now)
 		assert.Error(t, err)
+	})
+
+	t.Run("Should reject a vote the SQL guard refuses outside the voting phase", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+		now := time.Now().Add(30 * time.Second)
+
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
+		}, nil)
+		mockStore.EXPECT().GetAllPlayersInRoom(ctx, defaultHostPlayerID).Return([]db.GetAllPlayersInRoomRow{
+			{
+				ID:       defaultHostPlayerID,
+				Nickname: "Player 1",
+			},
+			{
+				ID:       defaultOtherPlayerID,
+				Nickname: "Player 2",
+			},
+		}, nil)
+		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, defaultHostPlayerID).Return(db.GetLatestRoundByPlayerIDRow{
+			ID:             roundID,
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour)},
+		}, nil)
+		u, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetVoteIsReadyByPlayerID(ctx, defaultHostPlayerID).Return(false, nil)
+		mockStore.EXPECT().UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
+			ID:               u,
+			RoundID:          roundID,
+			PlayerID:         defaultHostPlayerID,
+			VotedForPlayerID: defaultOtherPlayerID,
+		}).Return(db.FibbingItVote{}, sql.ErrNoRows)
+
+		_, err = srv.SubmitVote(ctx, defaultHostPlayerID, "Player 2", now)
+		assert.ErrorIs(t, err, service.ErrNotInVotingState)
 	})
 }
 

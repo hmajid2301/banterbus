@@ -122,9 +122,18 @@ func (q *Queries) ToggleVotingIsReady(ctx context.Context, playerID uuid.UUID) (
 	return i, err
 }
 
-const upsertFibbingItVote = `-- name: UpsertFibbingItVote :exec
+const upsertFibbingItVote = `-- name: UpsertFibbingItVote :one
 INSERT INTO fibbing_it_votes (id, player_id, voted_for_player_id, round_id)
-VALUES ($1, $2, $3, $4)
+SELECT
+    $1,
+    $2,
+    $3,
+    $4
+FROM fibbing_it_rounds AS fir
+JOIN game_state AS gs ON fir.game_state_id = gs.id
+WHERE
+    fir.id = $4
+    AND gs.state = 'FibbingItVoting'
 ON CONFLICT (player_id, round_id) DO UPDATE
     SET
         updated_at = CURRENT_TIMESTAMP,
@@ -141,12 +150,22 @@ type UpsertFibbingItVoteParams struct {
 	RoundID          uuid.UUID
 }
 
-func (q *Queries) UpsertFibbingItVote(ctx context.Context, arg UpsertFibbingItVoteParams) error {
-	_, err := q.db.Exec(ctx, upsertFibbingItVote,
+func (q *Queries) UpsertFibbingItVote(ctx context.Context, arg UpsertFibbingItVoteParams) (FibbingItVote, error) {
+	row := q.db.QueryRow(ctx, upsertFibbingItVote,
 		arg.ID,
 		arg.PlayerID,
 		arg.VotedForPlayerID,
 		arg.RoundID,
 	)
-	return err
+	var i FibbingItVote
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PlayerID,
+		&i.VotedForPlayerID,
+		&i.RoundID,
+		&i.IsReady,
+	)
+	return i, err
 }

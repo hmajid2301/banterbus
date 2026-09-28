@@ -2443,20 +2443,29 @@ func (_c *MockRoundStore_UpsertFibbingItAnswer_Call) RunAndReturn(run func(ctx c
 }
 
 // UpsertFibbingItVote provides a mock function for the type MockRoundStore
-func (_mock *MockRoundStore) UpsertFibbingItVote(ctx context.Context, arg db.UpsertFibbingItVoteParams) error {
+func (_mock *MockRoundStore) UpsertFibbingItVote(ctx context.Context, arg db.UpsertFibbingItVoteParams) (db.FibbingItVote, error) {
 	ret := _mock.Called(ctx, arg)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpsertFibbingItVote")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, db.UpsertFibbingItVoteParams) error); ok {
+	var r0 db.FibbingItVote
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, db.UpsertFibbingItVoteParams) (db.FibbingItVote, error)); ok {
+		return returnFunc(ctx, arg)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, db.UpsertFibbingItVoteParams) db.FibbingItVote); ok {
 		r0 = returnFunc(ctx, arg)
 	} else {
-		r0 = ret.Error(0)
+		r0 = ret.Get(0).(db.FibbingItVote)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, db.UpsertFibbingItVoteParams) error); ok {
+		r1 = returnFunc(ctx, arg)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockRoundStore_UpsertFibbingItVote_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpsertFibbingItVote'
@@ -2489,12 +2498,12 @@ func (_c *MockRoundStore_UpsertFibbingItVote_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockRoundStore_UpsertFibbingItVote_Call) Return(err error) *MockRoundStore_UpsertFibbingItVote_Call {
-	_c.Call.Return(err)
+func (_c *MockRoundStore_UpsertFibbingItVote_Call) Return(fibbingItVote db.FibbingItVote, err error) *MockRoundStore_UpsertFibbingItVote_Call {
+	_c.Call.Return(fibbingItVote, err)
 	return _c
 }
 
-func (_c *MockRoundStore_UpsertFibbingItVote_Call) RunAndReturn(run func(ctx context.Context, arg db.UpsertFibbingItVoteParams) error) *MockRoundStore_UpsertFibbingItVote_Call {
+func (_c *MockRoundStore_UpsertFibbingItVote_Call) RunAndReturn(run func(ctx context.Context, arg db.UpsertFibbingItVoteParams) (db.FibbingItVote, error)) *MockRoundStore_UpsertFibbingItVote_Call {
 	_c.Call.Return(run)
 	return _c
 }

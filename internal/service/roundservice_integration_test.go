@@ -439,6 +439,58 @@ func TestIntegrationSubmitAnswerRejectedOutsideQuestionPhase(t *testing.T) {
 	assert.Zero(t, answerCount, "the late answer must not be persisted")
 }
 
+// TestIntegrationSubmitVoteRejectedOutsideVotingPhase drives the real
+// voting -> reveal transition and proves a late vote is rejected. Before the
+// SQL-boundary guard a concurrent transition could still upsert the vote
+// against the ended phase.
+func TestIntegrationSubmitVoteRejectedOutsideVotingPhase(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := time.Millisecond * 100
+	str := db.NewDB(pool, 3, baseDelay)
+	randomizer := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+	playerService := service.NewPlayerService(str, randomizer)
+	roundService := service.NewRoundService(str, randomizer, "en-GB")
+
+	voting, err := votingState(ctx, lobbyService, playerService, roundService)
+	require.NoError(t, err)
+
+	_, err = roundService.UpdateStateToReveal(
+		ctx,
+		voting.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+	)
+	require.NoError(t, err)
+
+	_, err = roundService.SubmitVote(
+		ctx,
+		voting.Players[0].ID,
+		voting.Players[1].Nickname,
+		time.Now().UTC(),
+	)
+	assert.ErrorIs(t, err, service.ErrNotInVotingState)
+
+	var voteCount int
+	err = pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM fibbing_it_votes fv
+		 JOIN fibbing_it_rounds fir ON fir.id = fv.round_id
+		 WHERE fir.game_state_id = $1`,
+		voting.GameStateID,
+	).Scan(&voteCount)
+	require.NoError(t, err)
+	assert.Zero(t, voteCount, "the off-phase vote must not be persisted")
+}
+
 func TestIntegrationFinishGameIdempotent(t *testing.T) {
 	t.Parallel()
 
@@ -532,6 +584,70 @@ func TestIntegrationUpsertAnswerOnlyDuringQuestionPhase(t *testing.T) {
 	).Scan(&storedAnswer)
 	require.NoError(t, err)
 	assert.Equal(t, "First answer", storedAnswer, "off-phase upsert must not mutate the stored answer")
+}
+
+func TestIntegrationUpsertVoteOnlyDuringVotingPhase(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := time.Millisecond * 100
+	str := db.NewDB(pool, 3, baseDelay)
+	randomizer := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, randomizer, "en-GB")
+	playerService := service.NewPlayerService(str, randomizer)
+	roundService := service.NewRoundService(str, randomizer, "en-GB")
+
+	voting, err := votingState(ctx, lobbyService, playerService, roundService)
+	require.NoError(t, err)
+
+	voterID := voting.Players[0].ID
+	votedForID := voting.Players[1].ID
+	round, err := str.GetLatestRoundByPlayerID(ctx, voterID)
+	require.NoError(t, err)
+
+	// The first vote lands while the game really is in the voting phase.
+	voteID, err := randomizer.GetID()
+	require.NoError(t, err)
+	_, err = str.UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
+		ID:               voteID,
+		RoundID:          round.ID,
+		PlayerID:         voterID,
+		VotedForPlayerID: votedForID,
+	})
+	require.NoError(t, err)
+
+	_, err = roundService.UpdateStateToReveal(
+		ctx,
+		voting.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+	)
+	require.NoError(t, err)
+
+	lateVoteID, err := randomizer.GetID()
+	require.NoError(t, err)
+	_, err = str.UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
+		ID:               lateVoteID,
+		RoundID:          round.ID,
+		PlayerID:         voterID,
+		VotedForPlayerID: voterID,
+	})
+	assert.True(t, errors.Is(err, sql.ErrNoRows), "off-phase upsert must not write, got %v", err)
+
+	var storedVotedFor uuid.UUID
+	err = pool.QueryRow(
+		ctx,
+		`SELECT voted_for_player_id FROM fibbing_it_votes WHERE player_id = $1 AND round_id = $2`,
+		voterID,
+		round.ID,
+	).Scan(&storedVotedFor)
+	require.NoError(t, err)
+	assert.Equal(t, votedForID, storedVotedFor, "off-phase upsert must not mutate the stored vote")
 }
 
 func TestIntegrationUpdateStateToVotingIdempotentOnLockConflict(t *testing.T) {
