@@ -479,3 +479,46 @@ func TestIntegrationUpdateStateToVotingIdempotentOnLockConflict(t *testing.T) {
 	assert.Equal(t, voting.GameStateID, got.GameStateID)
 	assert.Equal(t, voting.Round, got.Round)
 }
+
+func TestIntegrationUpdateStateToQuestionPropagatesOffPhaseOnLockConflict(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	baseDelay := time.Millisecond * 100
+	str := db.NewDB(pool, 3, baseDelay)
+	rand := randomizer.NewUserRandomizer()
+
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbyService := service.NewLobbyService(str, rand, "en-GB")
+	playerService := service.NewPlayerService(str, rand)
+	roundService := service.NewRoundService(str, rand, "en-GB")
+
+	voting, err := votingState(ctx, lobbyService, playerService, roundService)
+	require.NoError(t, err)
+
+	// Hold the game_state row lock so the next FOR UPDATE NOWAIT read fails with
+	// SQLSTATE 55P03, standing in for a concurrent transition that has not
+	// committed. The committed state is VOTING — not question — so the loser
+	// must surface an off-phase error, not the already-in-question idempotency
+	// path (which would build a stale question state from the pre-voting round).
+	lockTx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = lockTx.Rollback(ctx) })
+
+	_, err = lockTx.Exec(ctx, "SELECT id FROM game_state WHERE id = $1 FOR UPDATE", voting.GameStateID)
+	require.NoError(t, err)
+
+	_, err = roundService.UpdateStateToQuestion(
+		ctx,
+		voting.GameStateID,
+		time.Now().UTC().Add(120*time.Second),
+		true,
+	)
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "already in FIBBING_IT_QUESTION")
+	assert.Contains(t, err.Error(), "game state is not in FIBBING_IT_REVEAL state or FIBBING_IT_SCORING state")
+}

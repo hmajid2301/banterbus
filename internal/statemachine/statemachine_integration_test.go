@@ -414,8 +414,14 @@ func TestIntegrationStateMachine(t *testing.T) {
 		assert.Equal(t, db.FibbingITQuestion.String(), gameState.State, "paused game must not be advanced by the sweeper")
 		assert.True(t, gameState.PausedAt.Valid, "paused game must stay paused")
 
+		pausedDeadline := gameState.SubmitDeadline.Time
+
 		resumeStatus, err := services.roundService.ResumeGame(ctx, hostID)
 		require.NoError(t, err)
 		assert.False(t, resumeStatus.IsPaused)
+		assert.True(t,
+			resumeStatus.SubmitDeadline.After(pausedDeadline),
+			"resume must extend submit_deadline or the restarted state machine has no time left",
+		)
 	})
 }

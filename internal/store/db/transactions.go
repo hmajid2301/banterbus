@@ -411,7 +411,7 @@ func (s *DB) UpdateStateToQuestion(
 					result.AlreadyInQuestionState = true
 					return nil
 				}
-				return errors.New("game state is already in FIBBING_IT_QUESTION state")
+				return errors.New("game state is not in FIBBING_IT_REVEAL state or FIBBING_IT_SCORING state")
 			}
 			return err
 		}
