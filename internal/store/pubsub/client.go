@@ -28,12 +28,27 @@ type Client struct {
 	playerSubs  map[string]map[string]struct{}
 }
 
+// ponytail: socket-level bounds on the shared client. 1s is below the shortest
+// configured screen timer (ALL_READY_TO_NEXT_SCREEN_FOR = 2s) and ~15x under
+// the shortest wired phase (SHOW_REVEAL_SCREEN_FOR = 15s), so a stalled Redis
+// fails the op inside the phase instead of pinning the state machine. PubSub
+// Receive reads with timeout 0, so blocking subscriptions are unaffected by
+// ReadTimeout.
+const (
+	redisDialTimeout  = time.Second
+	redisReadTimeout  = time.Second
+	redisWriteTimeout = time.Second
+)
+
 func NewRedisClient(address string, retries int) (Client, error) {
 	r := redis.NewClient(&redis.Options{
-		Addr:       address,
-		Password:   "",
-		DB:         0,
-		MaxRetries: retries,
+		Addr:         address,
+		Password:     "",
+		DB:           0,
+		MaxRetries:   retries,
+		DialTimeout:  redisDialTimeout,
+		ReadTimeout:  redisReadTimeout,
+		WriteTimeout: redisWriteTimeout,
 	})
 
 	if err := redisotel.InstrumentTracing(r); err != nil {
