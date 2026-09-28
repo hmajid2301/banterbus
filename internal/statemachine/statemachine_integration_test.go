@@ -163,9 +163,20 @@ func createTestLobby(t *testing.T, ctx context.Context, services *testServices) 
 func createTestGame(t *testing.T, ctx context.Context, services *testServices) (uuid.UUID, uuid.UUID, uuid.UUID) {
 	t.Helper()
 
+	return createTestGameWithDeadline(t, ctx, services, time.Now().UTC().Add(10*time.Second))
+}
+
+func createTestGameWithDeadline(
+	t *testing.T,
+	ctx context.Context,
+	services *testServices,
+	deadline time.Time,
+) (uuid.UUID, uuid.UUID, uuid.UUID) {
+	t.Helper()
+
 	code, hostID, otherID := createTestLobby(t, ctx, services)
 
-	questionState, err := services.lobbyService.Start(ctx, code, hostID, time.Now().UTC().Add(10*time.Second))
+	questionState, err := services.lobbyService.Start(ctx, code, hostID, deadline)
 	require.NoError(t, err)
 
 	return questionState.GameStateID, hostID, otherID
@@ -354,5 +365,57 @@ func TestIntegrationStateMachine(t *testing.T) {
 			room, err := services.storer.GetRoomByPlayerID(ctx, hostID)
 			return err == nil && room.RoomState == db.Finished.String()
 		}, 5*time.Second, 50*time.Millisecond)
+	})
+
+	t.Run("GetActiveGames skips paused games", func(t *testing.T) {
+		t.Parallel()
+
+		services, _, cleanup := setupIntegrationTest(t)
+		defer cleanup()
+
+		ctx := context.Background()
+		gameStateID, hostID, _ := createTestGame(t, ctx, services)
+
+		activeBefore, err := services.storer.GetActiveGames(ctx)
+		require.NoError(t, err)
+		require.Len(t, activeBefore, 1)
+
+		_, err = services.roundService.PauseGame(ctx, hostID)
+		require.NoError(t, err)
+
+		activeAfter, err := services.storer.GetActiveGames(ctx)
+		require.NoError(t, err)
+		assert.Empty(t, activeAfter, "paused game %s must not be returned by GetActiveGames", gameStateID)
+	})
+
+	t.Run("recovery sweeper skips paused games and resume still works", func(t *testing.T) {
+		t.Parallel()
+
+		services, deps, cleanup := setupIntegrationTest(t)
+		defer cleanup()
+
+		ctx := context.Background()
+		// Start with a deadline that expires while the game is paused: PauseGame does
+		// not extend submit_deadline, so the sweeper would see a stale deadline.
+		gameStateID, hostID, _ := createTestGameWithDeadline(t, ctx, services, time.Now().UTC().Add(200*time.Millisecond))
+
+		_, err := services.roundService.PauseGame(ctx, hostID)
+		require.NoError(t, err)
+
+		time.Sleep(500 * time.Millisecond)
+
+		transitioner := &recoveryTransitioner{deps: deps}
+		manager := recovery.NewManager(services.storer, transitioner, &noopPublisher{}, services.roundService, deps.Logger)
+
+		require.NoError(t, manager.RecoverExpiredActiveGames(ctx))
+
+		gameState, err := services.storer.GetGameState(ctx, gameStateID)
+		require.NoError(t, err)
+		assert.Equal(t, db.FibbingITQuestion.String(), gameState.State, "paused game must not be advanced by the sweeper")
+		assert.True(t, gameState.PausedAt.Valid, "paused game must stay paused")
+
+		resumeStatus, err := services.roundService.ResumeGame(ctx, hostID)
+		require.NoError(t, err)
+		assert.False(t, resumeStatus.IsPaused)
 	})
 }
