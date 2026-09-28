@@ -181,7 +181,10 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 
 	votingState, err := sub.roundService.SubmitVote(ctx, client.playerID, s.VotedPlayerNickname, time.Now())
 	if err != nil {
-		errStr := "Failed to submit vote."
+		errStr := i18n.T(ctx, "toasts.failed_to_submit_vote")
+		if errors.Is(err, service.ErrNotInVotingState) {
+			errStr = i18n.T(ctx, "toasts.vote_not_in_voting_phase")
+		}
 		sub.logger.ErrorContext(ctx, "failed to submit vote",
 			slog.Any("error", err),
 			slog.String("player_id", client.playerID.String()))
@@ -201,7 +204,7 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 			slog.String("game_state_id", votingState.GameStateID.String()))
 	}
 
-	t := Toast{Message: "Vote Submitted", Type: "success"}
+	t := Toast{Message: i18n.T(ctx, "toasts.vote_submitted"), Type: "success"}
 	toastJSON, err := json.Marshal(t)
 	if err != nil {
 		return err

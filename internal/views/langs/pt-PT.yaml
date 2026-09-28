@@ -71,3 +71,6 @@ pt-PT:
     answer_submitted: "Resposta submetida"
     failed_to_submit_answer: "Falha ao submeter a resposta"
     answer_not_in_question_phase: "As respostas só podem ser submetidas durante a fase das perguntas."
+    vote_submitted: "Voto submetido"
+    failed_to_submit_vote: "Falha ao submeter o voto"
+    vote_not_in_voting_phase: "Os votos só podem ser submetidos durante a fase de votação."

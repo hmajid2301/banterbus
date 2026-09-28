@@ -440,3 +440,94 @@ func TestSubmitAnswerHandlerFeedbackHonoursPlayerLocale(t *testing.T) {
 		})
 	}
 }
+
+func TestSubmitVoteHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	roundService := &stubRoundServicer{
+		submitVote: func(context.Context, uuid.UUID, string, time.Time) (service.VotingState, error) {
+			return service.VotingState{}, service.ErrNotInVotingState
+		},
+	}
+	websocket := &captureWebsocketer{}
+
+	sub := newTestSubscriber(roundService, websocket)
+	client := &Client{playerID: playerID}
+	handler := &SubmitVote{VotedPlayerNickname: "Player 2"}
+
+	err = handler.Handle(ctx, client, sub)
+
+	require.ErrorIs(t, err, service.ErrNotInVotingState)
+
+	require.Len(t, websocket.published, 1, "off-phase vote must emit exactly one failure toast")
+	var toast Toast
+	require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+	assert.Equal(t, "failure", toast.Type)
+	assert.Equal(t, "Votes can only be submitted during the voting phase.", toast.Message)
+}
+
+func TestSubmitVoteHandlerFeedbackHonoursPlayerLocale(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "de-DE")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	for _, tc := range []struct {
+		name     string
+		svcErr   error
+		wantType string
+		wantMsg  string
+	}{
+		{
+			name:     "off phase",
+			svcErr:   service.ErrNotInVotingState,
+			wantType: "failure",
+			wantMsg:  "Stimmen können nur während der Abstimmungsphase abgegeben werden.",
+		},
+		{
+			name:     "accepted",
+			svcErr:   nil,
+			wantType: "success",
+			wantMsg:  "Stimme abgegeben",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, err := ctxi18n.WithLocale(ctx, "de-DE")
+			require.NoError(t, err)
+			roundService := &stubRoundServicer{
+				submitVote: func(
+					context.Context, uuid.UUID, string, time.Time,
+				) (service.VotingState, error) {
+					return service.VotingState{}, tc.svcErr
+				},
+			}
+			websocket := &captureWebsocketer{}
+
+			sub := newTestSubscriber(roundService, websocket)
+			client := &Client{playerID: playerID}
+			handler := &SubmitVote{VotedPlayerNickname: "Spieler 2"}
+
+			if tc.svcErr != nil {
+				err = handler.Handle(ctx, client, sub)
+				require.ErrorIs(t, err, tc.svcErr)
+			} else {
+				require.NoError(t, handler.Handle(ctx, client, sub))
+			}
+
+			require.Len(t, websocket.published, 1)
+			var toast Toast
+			require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+			assert.Equal(t, tc.wantType, toast.Type)
+			assert.Equal(t, tc.wantMsg, toast.Message)
+		})
+	}
+}

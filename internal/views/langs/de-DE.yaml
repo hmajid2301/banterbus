@@ -96,3 +96,6 @@ de-DE:
     answer_submitted: "Antwort eingereicht"
     failed_to_submit_answer: "Antwort konnte nicht eingereicht werden"
     answer_not_in_question_phase: "Antworten können nur während der Fragenphase eingereicht werden."
+    vote_submitted: "Stimme abgegeben"
+    failed_to_submit_vote: "Stimme konnte nicht abgegeben werden"
+    vote_not_in_voting_phase: "Stimmen können nur während der Abstimmungsphase abgegeben werden."
