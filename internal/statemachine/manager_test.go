@@ -61,6 +61,30 @@ func TestManagerStartCancelsExistingStateMachineForSameGame(t *testing.T) {
 	assert.Equal(t, int64(0), manager.count.Load(), "canceled state machines must be unregistered")
 }
 
+// TestManagerStartRefusesCancelledContext locks in the stale state machine guard:
+// a state machine whose context was cancelled (e.g. replaced by a newer generation
+// during a timer-transition race) must not start and cancel the live one. Request
+// handlers stay off this path by passing a detached context via
+// Subscriber.startStateMachineFromRequest.
+func TestManagerStartRefusesCancelledContext(t *testing.T) {
+	manager := NewManager(context.Background(), testLogger())
+	gameStateID := uuid.Must(uuid.NewV4())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	state := newGateState()
+	manager.Start(ctx, gameStateID, state)
+
+	assert.Equal(t, int64(0), manager.count.Load(),
+		"a cancelled caller context must not register a state machine")
+	select {
+	case <-state.started:
+		t.Fatal("cancelled caller context must not start a state machine")
+	default:
+	}
+}
+
 func TestManagerStopCancelsStateMachine(t *testing.T) {
 	manager := NewManager(context.Background(), testLogger())
 	gameStateID := uuid.Must(uuid.NewV4())
