@@ -248,7 +248,6 @@ func TestToggleAnswerIsReadyStartsOnDetachedContextWhenSocketCloses(t *testing.T
 	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
 
 	ctx, cancel := context.WithCancel(context.Background())
-	// The socket dies after ToggleAnswerIsReady committed the all-ready write.
 	cancel()
 
 	err := (&ToggleAnswerIsReady{}).Handle(ctx, &Client{playerID: playerID}, sub)
@@ -272,7 +271,6 @@ func TestToggleVotingIsReadyStartsOnDetachedContextWhenSocketCloses(t *testing.T
 	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
 
 	ctx, cancel := context.WithCancel(context.Background())
-	// The socket dies after ToggleVotingIsReady committed the all-ready write.
 	cancel()
 
 	err := (&ToggleVotingIsReady{}).Handle(ctx, &Client{playerID: playerID}, sub)
@@ -290,7 +288,6 @@ func TestRestartStateMachineAfterResumeStartsOnDetachedContextWhenSocketCloses(t
 	sub, fake := newRoundHandlerTestSubscriber(t, &stubRoundServicer{})
 
 	ctx, cancel := context.WithCancel(context.Background())
-	// The socket dies after ResumeGame committed the resume write.
 	cancel()
 
 	err := sub.restartStateMachineAfterResume(

@@ -781,11 +781,6 @@ func (s *Subscriber) Publish(ctx context.Context, playerID uuid.UUID, message []
 	return s.websocket.Publish(ctx, playerID, message)
 }
 
-// startStateMachineFromRequest starts a state machine on a context detached from
-// the caller's request context. Request contexts are cancelled when the socket
-// closes; the DB mutation that triggered the transition has already committed by
-// then, so the machine must still run on the manager's lifecycle context.
-// ponytail: reuses telemetry.PropagateContext, the existing detachment pattern.
 func (s *Subscriber) startStateMachineFromRequest(
 	ctx context.Context,
 	gameStateID uuid.UUID,
@@ -798,10 +793,8 @@ func (s *Subscriber) startStateMachineFromRequest(
 	s.stateMachines.Start(stateCtx, gameStateID, state)
 }
 
-// StartStateMachine starts under the caller's context and keeps the manager's
-// cancellation gate: state-machine-to-state-machine and recovery transitions pass
-// a lifecycle context, so a cancelled one means a stale machine must not replace
-// the live one. Request handlers use startStateMachineFromRequest instead.
+// StartStateMachine starts under the caller's context; request handlers use
+// startStateMachineFromRequest instead.
 func (s *Subscriber) StartStateMachine(ctx context.Context, gameStateID uuid.UUID, state statemachine.State) {
 	s.stateMachines.Start(ctx, gameStateID, state)
 }
