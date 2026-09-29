@@ -117,17 +117,11 @@ func (m *Manager) RecoverExpiredActiveGames(ctx context.Context) error {
 	return m.recoverPass(ctx, true, m.store.GetActiveGames)
 }
 
-// ReapExpiredPauses force-resumes games whose pause deadline has passed and then
-// restarts their state machines from the background context, exactly like a
-// manual resume. Without it a host who pauses and abandons the game leaves the
-// room stuck in Playing forever: GetActiveGames deliberately skips paused games
-// and nothing else enforces pause_deadline.
+// ReapExpiredPauses force-resumes games whose pause deadline has passed.
 func (m *Manager) ReapExpiredPauses(ctx context.Context) error {
 	return m.recoverPass(ctx, false, m.resumeExpiredPauses)
 }
 
-// resumeExpiredPauses clears expired pauses and returns the newly-active games
-// so recoverPass can restart their state machines like any other recovery.
 func (m *Manager) resumeExpiredPauses(ctx context.Context) ([]db.GetActiveGamesRow, error) {
 	resumedIDs, err := m.store.ForceResumeExpiredPauses(ctx)
 	if err != nil {
@@ -142,8 +136,6 @@ func (m *Manager) resumeExpiredPauses(ctx context.Context) ([]db.GetActiveGamesR
 		resumed[id] = struct{}{}
 	}
 
-	// GetActiveGames re-applies the Playing-room + paused_at IS NULL filter, so a
-	// game whose room finished between the force-resume and this read is dropped.
 	activeGames, err := m.store.GetActiveGames(ctx)
 	if err != nil {
 		return nil, err

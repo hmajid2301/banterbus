@@ -171,10 +171,6 @@ func TestIntegrationRoundServiceSubmitAnswer(t *testing.T) {
 	})
 }
 
-// TestIntegrationPausedGameRejectsPlayerActions proves the paused_at gate on the
-// player-action paths. Before it, a game paused before the deadline could still
-// advance when players readied up: only GetActiveGames filtered paused games,
-// so the all-ready fast path started the next state machine regardless.
 func TestIntegrationPausedGameRejectsPlayerActions(t *testing.T) {
 	t.Parallel()
 
@@ -206,8 +202,6 @@ func TestIntegrationPausedGameRejectsPlayerActions(t *testing.T) {
 		err = roundService.SubmitAnswer(ctx, otherID, "Answer while paused", time.Now().UTC())
 		assert.ErrorIs(t, err, service.ErrGamePaused)
 
-		// Both players readying up is exactly what used to start the voting state
-		// machine on a paused game; it must now be refused outright.
 		_, err = roundService.ToggleAnswerIsReady(ctx, hostID, time.Now().UTC())
 		assert.ErrorIs(t, err, service.ErrGamePaused)
 

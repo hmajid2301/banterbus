@@ -3907,7 +3907,6 @@ func TestRoundServicePauseGame(t *testing.T) {
 			RoomState:  db.Playing.String(),
 		}, nil)
 
-		// A ten-minute budget must still produce a three-minute deadline.
 		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
 			ID:                   gameStateID,
 			PausedAt:             pgtype.Timestamp{Valid: false},

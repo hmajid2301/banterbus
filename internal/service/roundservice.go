@@ -99,19 +99,9 @@ var ErrNoPauseTimeRemaining = errors.New("no pause time remaining (5 minute limi
 var ErrGameNotStarted = errors.New("cannot pause game that has not started")
 var ErrGamePaused = errors.New("game is paused")
 
-// MaxPauseDuration caps how long a single pause can last, independent of the
-// remaining pause budget. A host freezing a live party game for longer than
-// this is hostile to everyone else in the room, and the abandoned-pause reaper
-// only runs once a minute, so this also bounds the worst-case stall to the cap
-// plus one sweep. Three minutes covers a real break without letting one pause
-// swallow the whole five-minute budget.
-// ponytail: fixed product value; make it configurable if players ask for longer breaks.
+// MaxPauseDuration caps how long a single pause can last.
 const MaxPauseDuration = 3 * time.Minute
 
-// rejectIfPaused is the single pause gate for player actions that can mutate
-// game progress. Each caller already loads the game state (which carries
-// paused_at), so this adds no query: a paused game rejects every player action
-// and therefore cannot advance through one.
 func rejectIfPaused(gameState db.GameState) error {
 	if gameState.PausedAt.Valid {
 		return ErrGamePaused
