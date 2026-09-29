@@ -433,10 +433,6 @@ func TestIntegrationSubmitAnswerRejectedOutsideQuestionPhase(t *testing.T) {
 	assert.Zero(t, answerCount, "the late answer must not be persisted")
 }
 
-// TestIntegrationSubmitVoteRejectedOutsideVotingPhase drives the real
-// voting -> reveal transition and proves a late vote is rejected. Before the
-// SQL-boundary guard a concurrent transition could still upsert the vote
-// against the ended phase.
 func TestIntegrationSubmitVoteRejectedOutsideVotingPhase(t *testing.T) {
 	t.Parallel()
 
@@ -605,7 +601,6 @@ func TestIntegrationUpsertVoteOnlyDuringVotingPhase(t *testing.T) {
 	round, err := str.GetLatestRoundByPlayerID(ctx, voterID)
 	require.NoError(t, err)
 
-	// The first vote lands while the game really is in the voting phase.
 	voteID, err := randomizer.GetID()
 	require.NoError(t, err)
 	_, err = str.UpsertFibbingItVote(ctx, db.UpsertFibbingItVoteParams{
