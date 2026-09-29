@@ -97,6 +97,18 @@ var ErrGameAlreadyPaused = errors.New("game is already paused")
 var ErrGameNotPaused = errors.New("game is not paused")
 var ErrNoPauseTimeRemaining = errors.New("no pause time remaining (5 minute limit reached)")
 var ErrGameNotStarted = errors.New("cannot pause game that has not started")
+var ErrGamePaused = errors.New("game is paused")
+
+// rejectIfPaused is the single pause gate for player actions that can mutate
+// game progress. Each caller already loads the game state (which carries
+// paused_at), so this adds no query: a paused game rejects every player action
+// and therefore cannot advance through one.
+func rejectIfPaused(gameState db.GameState) error {
+	if gameState.PausedAt.Valid {
+		return ErrGamePaused
+	}
+	return nil
+}
 
 func (r *RoundService) SubmitAnswer(
 	ctx context.Context,
@@ -130,6 +142,10 @@ func (r *RoundService) SubmitAnswer(
 	// an answer pass the deadline check against the voting deadline.
 	gameState, err := r.store.GetGameStateByPlayerID(ctx, playerID)
 	if err != nil {
+		return err
+	}
+
+	if err := rejectIfPaused(gameState); err != nil {
 		return err
 	}
 
@@ -196,6 +212,10 @@ func (r *RoundService) ToggleAnswerIsReady(
 ) (bool, error) {
 	gameState, err := r.store.GetGameStateByPlayerID(ctx, playerID)
 	if err != nil {
+		return false, err
+	}
+
+	if err := rejectIfPaused(gameState); err != nil {
 		return false, err
 	}
 
@@ -409,6 +429,10 @@ func (r *RoundService) ToggleVotingIsReady(
 ) (bool, error) {
 	gameState, err := r.store.GetGameStateByPlayerID(ctx, playerID)
 	if err != nil {
+		return false, err
+	}
+
+	if err := rejectIfPaused(gameState); err != nil {
 		return false, err
 	}
 

@@ -171,6 +171,102 @@ func TestIntegrationRoundServiceSubmitAnswer(t *testing.T) {
 	})
 }
 
+// TestIntegrationPausedGameRejectsPlayerActions proves the paused_at gate on the
+// player-action paths. Before it, a game paused before the deadline could still
+// advance when players readied up: only GetActiveGames filtered paused games,
+// so the all-ready fast path started the next state machine regardless.
+func TestIntegrationPausedGameRejectsPlayerActions(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should reject answer and ready actions while paused", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := time.Millisecond * 100
+		str := db.NewDB(pool, 3, baseDelay)
+		rand := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		lobbyService := service.NewLobbyService(str, rand, "en-GB")
+		playerService := service.NewPlayerService(str, rand)
+		roundService := service.NewRoundService(str, rand, "en-GB")
+
+		questionState, err := startGame(ctx, lobbyService, playerService)
+		require.NoError(t, err)
+
+		hostID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+		otherID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d2"))
+
+		_, err = roundService.PauseGame(ctx, hostID)
+		require.NoError(t, err)
+
+		err = roundService.SubmitAnswer(ctx, otherID, "Answer while paused", time.Now().UTC())
+		assert.ErrorIs(t, err, service.ErrGamePaused)
+
+		// Both players readying up is exactly what used to start the voting state
+		// machine on a paused game; it must now be refused outright.
+		_, err = roundService.ToggleAnswerIsReady(ctx, hostID, time.Now().UTC())
+		assert.ErrorIs(t, err, service.ErrGamePaused)
+
+		_, err = roundService.ToggleAnswerIsReady(ctx, otherID, time.Now().UTC())
+		assert.ErrorIs(t, err, service.ErrGamePaused)
+
+		gameState, err := str.GetGameState(ctx, questionState.GameStateID)
+		require.NoError(t, err)
+		assert.Equal(t, db.FibbingITQuestion.String(), gameState.State,
+			"paused game must not advance on player actions")
+		assert.True(t, gameState.PausedAt.Valid, "paused game must stay paused")
+
+		var readyCount int
+		err = pool.QueryRow(
+			ctx,
+			`SELECT COUNT(*)
+			 FROM fibbing_it_answers fa
+			 JOIN fibbing_it_rounds fir ON fir.id = fa.round_id
+			 WHERE fir.game_state_id = $1 AND fa.is_ready = TRUE`,
+			questionState.GameStateID,
+		).Scan(&readyCount)
+		require.NoError(t, err)
+		assert.Zero(t, readyCount, "no ready flags may be written while paused")
+	})
+
+	t.Run("Should reject voting ready while paused", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		baseDelay := time.Millisecond * 100
+		str := db.NewDB(pool, 3, baseDelay)
+		rand := randomizer.NewUserRandomizer()
+
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+
+		lobbyService := service.NewLobbyService(str, rand, "en-GB")
+		playerService := service.NewPlayerService(str, rand)
+		roundService := service.NewRoundService(str, rand, "en-GB")
+
+		voting, err := votingState(ctx, lobbyService, playerService, roundService)
+		require.NoError(t, err)
+
+		hostID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+		_, err = roundService.PauseGame(ctx, hostID)
+		require.NoError(t, err)
+
+		_, err = roundService.ToggleVotingIsReady(ctx, voting.Players[0].ID, time.Now().UTC())
+		assert.ErrorIs(t, err, service.ErrGamePaused)
+
+		gameState, err := str.GetGameState(ctx, voting.GameStateID)
+		require.NoError(t, err)
+		assert.Equal(t, db.FibbingItVoting.String(), gameState.State,
+			"paused voting phase must not advance on player actions")
+		assert.True(t, gameState.PausedAt.Valid, "paused game must stay paused")
+	})
+}
+
 // TestIntegrationScoreSurvivingFibber drives scoring against a real database. It
 // anchors the "the fibber got away and scored points" copy to the state and to
 // the stored score, which a mocked store cannot prove.
