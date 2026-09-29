@@ -169,7 +169,7 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return nil
 		}
 
-		sub.StartStateMachine(ctx, questionState.GameStateID, votingState)
+		sub.startStateMachineFromRequest(ctx, questionState.GameStateID, votingState)
 	}
 
 	return nil
@@ -269,7 +269,7 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return nil
 		}
 
-		sub.StartStateMachine(ctx, votingState.GameStateID, revealState)
+		sub.startStateMachineFromRequest(ctx, votingState.GameStateID, revealState)
 	}
 
 	return nil

@@ -184,8 +184,6 @@ func (s *StartGame) Handle(ctx context.Context, client *Client, sub *Subscriber)
 		return err
 	}
 
-	stateCtx := telemetry.PropagateContext(ctx)
-
 	deps, err := sub.NewStateDependencies()
 	if err != nil {
 		sub.logger.ErrorContext(ctx, "failed to build state dependencies",
@@ -203,7 +201,7 @@ func (s *StartGame) Handle(ctx context.Context, client *Client, sub *Subscriber)
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to create question state")
 		return errors.Join(clientErr, err)
 	}
-	sub.StartStateMachine(stateCtx, questionState.GameStateID, q)
+	sub.startStateMachineFromRequest(ctx, questionState.GameStateID, q)
 	return nil
 }
 

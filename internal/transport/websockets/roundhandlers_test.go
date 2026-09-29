@@ -123,6 +123,7 @@ func newTestSubscriber(roundService RoundServicer, websocket Websocketer) *Subsc
 type startedStateMachine struct {
 	gameStateID uuid.UUID
 	state       statemachine.State
+	ctxErr      error
 }
 
 type fakeStateMachineController struct {
@@ -131,11 +132,11 @@ type fakeStateMachineController struct {
 }
 
 func (f *fakeStateMachineController) Start(
-	_ context.Context, gameStateID uuid.UUID, state statemachine.State,
+	ctx context.Context, gameStateID uuid.UUID, state statemachine.State,
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.starts = append(f.starts, startedStateMachine{gameStateID: gameStateID, state: state})
+	f.starts = append(f.starts, startedStateMachine{gameStateID: gameStateID, state: state, ctxErr: ctx.Err()})
 }
 
 func (f *fakeStateMachineController) Stop(context.Context, uuid.UUID) {}
@@ -232,6 +233,75 @@ func TestToggleAnswerIsReadyFastPathSkipsWhenPhaseAdvanced(t *testing.T) {
 
 	assert.Empty(t, fake.snapshotStarts(),
 		"fast path must not start a state machine once the phase moved on")
+}
+
+func TestToggleAnswerIsReadyStartsOnDetachedContextWhenSocketCloses(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allAnswersReady: true,
+		gameState:       db.FibbingItVoting,
+		gameStateByID:   db.FibbingITQuestion,
+		questionState:   service.QuestionState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	// The socket dies after ToggleAnswerIsReady committed the all-ready write.
+	cancel()
+
+	err := (&ToggleAnswerIsReady{}).Handle(ctx, &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	starts := fake.snapshotStarts()
+	require.Len(t, starts, 1, "committed readiness write must still start the voting state machine")
+	assert.NoError(t, starts[0].ctxErr,
+		"state machine must not be started on the dead connection context")
+}
+
+func TestToggleVotingIsReadyStartsOnDetachedContextWhenSocketCloses(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+	playerID := uuid.Must(uuid.NewV4())
+
+	roundService := &stubRoundServicer{
+		allVotesReady: true,
+		gameStateByID: db.FibbingItVoting,
+		votingState:   service.VotingState{GameStateID: gameStateID},
+	}
+	sub, fake := newRoundHandlerTestSubscriber(t, roundService)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	// The socket dies after ToggleVotingIsReady committed the all-ready write.
+	cancel()
+
+	err := (&ToggleVotingIsReady{}).Handle(ctx, &Client{playerID: playerID}, sub)
+	require.NoError(t, err)
+
+	starts := fake.snapshotStarts()
+	require.Len(t, starts, 1, "committed readiness write must still start the reveal state machine")
+	assert.NoError(t, starts[0].ctxErr,
+		"state machine must not be started on the dead connection context")
+}
+
+func TestRestartStateMachineAfterResumeStartsOnDetachedContextWhenSocketCloses(t *testing.T) {
+	gameStateID := uuid.Must(uuid.NewV4())
+
+	sub, fake := newRoundHandlerTestSubscriber(t, &stubRoundServicer{})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	// The socket dies after ResumeGame committed the resume write.
+	cancel()
+
+	err := sub.restartStateMachineAfterResume(
+		ctx, gameStateID, "FibbingITQuestion", time.Now().Add(time.Hour),
+	)
+	require.NoError(t, err)
+
+	starts := fake.snapshotStarts()
+	require.Len(t, starts, 1, "committed resume write must still restart the state machine")
+	assert.NoError(t, starts[0].ctxErr,
+		"state machine must not be restarted on the dead connection context")
 }
 
 func TestToggleVotingIsReadyFastPathSkipsWhenPhaseAdvanced(t *testing.T) {

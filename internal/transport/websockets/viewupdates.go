@@ -639,7 +639,7 @@ func (s *Subscriber) restartStateMachineAfterResume(
 		return err
 	}
 
-	s.stateMachines.Start(ctx, gameStateID, stateMachine)
+	s.startStateMachineFromRequest(ctx, gameStateID, stateMachine)
 	s.logger.InfoContext(ctx, "state machine restarted after resume",
 		slog.String("game_state_id", gameStateID.String()),
 		slog.String("state", state),
