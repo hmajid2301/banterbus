@@ -12,10 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPublishFailsWithinTimeoutWhenRedisStalls proves the client's socket
-// timeouts bound a stalled Redis. The listener accepts the TCP connection but
-// never replies, so only ReadTimeout can end the call: without it go-redis
-// blocks for its 5s default per attempt and pins the caller for ~10s.
 func TestPublishFailsWithinTimeoutWhenRedisStalls(t *testing.T) {
 	t.Parallel()
 
@@ -44,7 +40,6 @@ func TestPublishFailsWithinTimeoutWhenRedisStalls(t *testing.T) {
 	}
 }
 
-// stallTCP starts a listener that accepts connections and then stays silent.
 func stallTCP(t *testing.T) string {
 	t.Helper()
 

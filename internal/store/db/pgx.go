@@ -17,12 +17,6 @@ import (
 	"golang.org/x/exp/rand"
 )
 
-// ponytail: statement_timeout is the single config-level bound that covers
-// every query the pool runs, so no per-callsite context wrapping is needed. 1s
-// is below the shortest configured screen timer (ALL_READY_TO_NEXT_SCREEN_FOR
-// = 2s) and ~15x under the shortest wired phase (SHOW_REVEAL_SCREEN_FOR = 15s).
-const statementTimeout = time.Second
-
 type DB struct {
 	*Queries
 	pool       *pgxpool.Pool
@@ -45,10 +39,7 @@ func NewPool(ctx context.Context, dbURI string) (*pgxpool.Pool, error) {
 	pgxConfig.ConnConfig.Tracer = otelpgx.NewTracer()
 
 	if _, ok := pgxConfig.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
-		pgxConfig.ConnConfig.RuntimeParams["statement_timeout"] = fmt.Sprintf(
-			"%d",
-			statementTimeout.Milliseconds(),
-		)
+		pgxConfig.ConnConfig.RuntimeParams["statement_timeout"] = "1s"
 	}
 
 	pgxConfig.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {

@@ -13,10 +13,6 @@ import (
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
 
-// TestIntegrationStatementTimeoutBoundsSlowQuery proves the pool's
-// statement_timeout cancels a query that would otherwise run to completion, so
-// a slow or lock-blocked Postgres cannot pin a state machine. pg_sleep(5) only
-// returns the query_canceled SQLSTATE when the server-side timeout fires.
 func TestIntegrationStatementTimeoutBoundsSlowQuery(t *testing.T) {
 	t.Parallel()
 
