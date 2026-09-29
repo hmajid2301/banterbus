@@ -38,7 +38,7 @@ type RecoveryStore interface {
 
 type StateTransitioner interface {
 	StartStateMachine(ctx context.Context, gameStateID uuid.UUID, state statemachine.State)
-	NewStateDependencies() (*statemachine.StateDependencies, error)
+	NewStateDependencies() *statemachine.StateDependencies
 }
 
 type MessagePublisher interface {
@@ -302,12 +302,12 @@ func (m *Manager) recoverGame(ctx context.Context, game db.GetActiveGamesRow) er
 	now := time.Now()
 	timeRemaining := deadline.Sub(now)
 
-	deps, err := m.transitioner.NewStateDependencies()
-	if err != nil {
-		return fmt.Errorf("failed to create state dependencies: %w", err)
-	}
+	deps := m.transitioner.NewStateDependencies()
 
-	var state statemachine.State
+	var (
+		state statemachine.State
+		err   error
+	)
 
 	switch game.State {
 	case db.FibbingITQuestion.String():

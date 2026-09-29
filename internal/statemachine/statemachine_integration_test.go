@@ -53,8 +53,8 @@ type recoveryTransitioner struct {
 	deps *statemachine.StateDependencies
 }
 
-func (r *recoveryTransitioner) NewStateDependencies() (*statemachine.StateDependencies, error) {
-	return r.deps, nil
+func (r *recoveryTransitioner) NewStateDependencies() *statemachine.StateDependencies {
+	return r.deps
 }
 
 func (r *recoveryTransitioner) StartStateMachine(ctx context.Context, gameStateID uuid.UUID, state statemachine.State) {

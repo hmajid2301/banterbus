@@ -132,14 +132,7 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return err
 		}
 
-		deps, err := sub.NewStateDependencies()
-		if err != nil {
-			sub.logger.ErrorContext(ctx, "failed to build state dependencies",
-				slog.Any("error", err),
-				slog.String("game_state_id", questionState.GameStateID.String()))
-			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to start voting state machine")
-			return errors.Join(clientErr, err)
-		}
+		deps := sub.NewStateDependencies()
 
 		votingState, err := statemachine.NewVotingState(questionState.GameStateID, deps)
 		if err != nil {
@@ -238,14 +231,7 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 	}
 
 	if allReady {
-		deps, err := sub.NewStateDependencies()
-		if err != nil {
-			sub.logger.ErrorContext(ctx, "failed to build state dependencies",
-				slog.Any("error", err),
-				slog.String("game_state_id", votingState.GameStateID.String()))
-			clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to start reveal state machine")
-			return errors.Join(clientErr, err)
-		}
+		deps := sub.NewStateDependencies()
 
 		revealState, err := statemachine.NewRevealState(votingState.GameStateID, deps)
 		if err != nil {

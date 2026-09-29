@@ -591,13 +591,7 @@ func (s *Subscriber) restartStateMachineAfterResume(
 		return nil
 	}
 
-	deps, err := s.NewStateDependencies()
-	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to build state dependencies",
-			slog.Any("error", err),
-			slog.String("game_state_id", gameStateID.String()))
-		return err
-	}
+	deps := s.NewStateDependencies()
 
 	switch state {
 	case "FibbingITQuestion":
@@ -613,6 +607,7 @@ func (s *Subscriber) restartStateMachineAfterResume(
 	}
 
 	var stateMachine statemachine.State
+	var err error
 	switch state {
 	case "FibbingITQuestion":
 		stateMachine, err = statemachine.NewQuestionState(gameStateID, false, deps)

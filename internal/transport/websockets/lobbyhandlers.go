@@ -184,14 +184,7 @@ func (s *StartGame) Handle(ctx context.Context, client *Client, sub *Subscriber)
 		return err
 	}
 
-	deps, err := sub.NewStateDependencies()
-	if err != nil {
-		sub.logger.ErrorContext(ctx, "failed to build state dependencies",
-			slog.Any("error", err),
-			slog.String("game_state_id", questionState.GameStateID.String()))
-		clientErr := sub.updateClientAboutErr(ctx, client.playerID, "Failed to start game state machine")
-		return errors.Join(clientErr, err)
-	}
+	deps := sub.NewStateDependencies()
 
 	q, err := statemachine.NewQuestionState(questionState.GameStateID, false, deps)
 	if err != nil {

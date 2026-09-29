@@ -104,7 +104,7 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 
 		mockStore.EXPECT().GetActiveGames(ctx).Return(games, nil)
 		mockStore.EXPECT().AcquireGameLock(ctx, games[0].GameStateID.String()).Return(noopGameLockRelease, true, nil)
-		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
+		mockTransitioner.EXPECT().NewStateDependencies().Return(deps)
 		mockStore.EXPECT().GetAllPlayersInRoom(ctx, games[0].RoomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 		mockTransitioner.EXPECT().
 			StartStateMachine(ctx, games[0].GameStateID, mock.AnythingOfType("*statemachine.QuestionState")).
@@ -151,7 +151,7 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 
 		for _, game := range games {
 			mockStore.EXPECT().AcquireGameLock(ctx, game.GameStateID.String()).Return(noopGameLockRelease, true, nil)
-			mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
+			mockTransitioner.EXPECT().NewStateDependencies().Return(deps)
 			mockStore.EXPECT().GetAllPlayersInRoom(ctx, game.RoomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
 			mockTransitioner.EXPECT().
 				StartStateMachine(ctx, game.GameStateID, mock.AnythingOfType("*statemachine.QuestionState")).
@@ -191,7 +191,7 @@ func TestRecoverActiveGamesMetrics(t *testing.T) {
 
 		for _, game := range games {
 			mockStore.EXPECT().AcquireGameLock(ctx, game.GameStateID.String()).Return(noopGameLockRelease, true, nil)
-			mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil).Times(maxRetries)
+			mockTransitioner.EXPECT().NewStateDependencies().Return(deps).Times(maxRetries)
 		}
 
 		require.NoError(t, manager.RecoverActiveGames(ctx))

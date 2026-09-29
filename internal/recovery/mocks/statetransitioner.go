@@ -49,7 +49,7 @@ func (_m *MockStateTransitioner) EXPECT() *MockStateTransitioner_Expecter {
 }
 
 // NewStateDependencies provides a mock function for the type MockStateTransitioner
-func (_mock *MockStateTransitioner) NewStateDependencies() (*statemachine.StateDependencies, error) {
+func (_mock *MockStateTransitioner) NewStateDependencies() *statemachine.StateDependencies {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
@@ -57,10 +57,6 @@ func (_mock *MockStateTransitioner) NewStateDependencies() (*statemachine.StateD
 	}
 
 	var r0 *statemachine.StateDependencies
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() (*statemachine.StateDependencies, error)); ok {
-		return returnFunc()
-	}
 	if returnFunc, ok := ret.Get(0).(func() *statemachine.StateDependencies); ok {
 		r0 = returnFunc()
 	} else {
@@ -68,12 +64,7 @@ func (_mock *MockStateTransitioner) NewStateDependencies() (*statemachine.StateD
 			r0 = ret.Get(0).(*statemachine.StateDependencies)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
+	return r0
 }
 
 // MockStateTransitioner_NewStateDependencies_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewStateDependencies'
@@ -93,12 +84,12 @@ func (_c *MockStateTransitioner_NewStateDependencies_Call) Run(run func()) *Mock
 	return _c
 }
 
-func (_c *MockStateTransitioner_NewStateDependencies_Call) Return(stateDependencies *statemachine.StateDependencies, err error) *MockStateTransitioner_NewStateDependencies_Call {
-	_c.Call.Return(stateDependencies, err)
+func (_c *MockStateTransitioner_NewStateDependencies_Call) Return(stateDependencies *statemachine.StateDependencies) *MockStateTransitioner_NewStateDependencies_Call {
+	_c.Call.Return(stateDependencies)
 	return _c
 }
 
-func (_c *MockStateTransitioner_NewStateDependencies_Call) RunAndReturn(run func() (*statemachine.StateDependencies, error)) *MockStateTransitioner_NewStateDependencies_Call {
+func (_c *MockStateTransitioner_NewStateDependencies_Call) RunAndReturn(run func() *statemachine.StateDependencies) *MockStateTransitioner_NewStateDependencies_Call {
 	_c.Call.Return(run)
 	return _c
 }

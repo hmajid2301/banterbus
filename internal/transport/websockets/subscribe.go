@@ -755,7 +755,7 @@ func translateValidationError(ctx context.Context, errMsg string) string {
 	}
 }
 
-func (s *Subscriber) NewStateDependencies() (*statemachine.StateDependencies, error) {
+func (s *Subscriber) NewStateDependencies() *statemachine.StateDependencies {
 	timings := s.config.Timings
 
 	return &statemachine.StateDependencies{
@@ -774,7 +774,7 @@ func (s *Subscriber) NewStateDependencies() (*statemachine.StateDependencies, er
 			GuessedFibber:      s.config.Scoring.GuessFibber,
 			FibberEvadeCapture: s.config.Scoring.FibberEvadeCapture,
 		},
-	}, nil
+	}
 }
 
 func (s *Subscriber) Publish(ctx context.Context, playerID uuid.UUID, message []byte) error {
