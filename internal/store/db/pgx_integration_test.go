@@ -21,7 +21,7 @@ func TestIntegrationStatementTimeoutBoundsSlowQuery(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	start := time.Now()
-	_, err = pool.Exec(t.Context(), "SELECT pg_sleep(5)")
+	_, err = pool.Exec(t.Context(), "SELECT pg_sleep(15)")
 	elapsed := time.Since(start)
 
 	require.Error(t, err, "slow query must be cancelled by statement_timeout")
@@ -29,7 +29,7 @@ func TestIntegrationStatementTimeoutBoundsSlowQuery(t *testing.T) {
 	var pgErr *pgconn.PgError
 	require.ErrorAs(t, err, &pgErr)
 	assert.Equal(t, "57014", pgErr.Code, "expected query_canceled from statement_timeout")
-	assert.Less(t, elapsed, 3*time.Second, "slow query must be cancelled fast, took %s", elapsed)
+	assert.Less(t, elapsed, 8*time.Second, "slow query must be cancelled fast, took %s", elapsed)
 }
 
 func testDatabaseURI() string {

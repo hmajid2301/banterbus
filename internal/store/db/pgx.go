@@ -39,7 +39,7 @@ func NewPool(ctx context.Context, dbURI string) (*pgxpool.Pool, error) {
 	pgxConfig.ConnConfig.Tracer = otelpgx.NewTracer()
 
 	if _, ok := pgxConfig.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
-		pgxConfig.ConnConfig.RuntimeParams["statement_timeout"] = "1s"
+		pgxConfig.ConnConfig.RuntimeParams["statement_timeout"] = "5s"
 	}
 
 	pgxConfig.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {
