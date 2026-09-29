@@ -3848,6 +3848,55 @@ func TestRoundServicePauseGame(t *testing.T) {
 		assert.Equal(t, int32(300000), pauseStatus.PauseTimeRemainingMs)
 	})
 
+	t.Run("Should cap the pause deadline at the maximum pause duration", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		ctx := t.Context()
+		playerID, _ := uuid.NewV7()
+		roomID, _ := uuid.NewV7()
+		gameStateID, _ := uuid.NewV7()
+
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{
+			ID:         roomID,
+			HostPlayer: playerID,
+			RoomState:  db.Playing.String(),
+		}, nil)
+
+		// A ten-minute budget must still produce a three-minute deadline.
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			ID:                   gameStateID,
+			PausedAt:             pgtype.Timestamp{Valid: false},
+			PauseTimeRemainingMs: pgtype.Int4{Int32: 600000, Valid: true},
+		}, nil)
+
+		mockStore.EXPECT().PauseGame(ctx, mock.MatchedBy(func(args db.PauseGameParams) bool {
+			if !args.PauseDeadline.Valid {
+				return false
+			}
+			remaining := time.Until(args.PauseDeadline.Time)
+			return remaining <= service.MaxPauseDuration+time.Second &&
+				remaining > service.MaxPauseDuration-time.Second
+		})).Return(db.GameState{
+			ID:                   gameStateID,
+			PausedAt:             pgtype.Timestamp{Time: time.Now().UTC(), Valid: true},
+			PauseTimeRemainingMs: pgtype.Int4{Int32: 600000, Valid: true},
+			SubmitDeadline:       pgtype.Timestamp{Time: time.Now().UTC().Add(30 * time.Second), Valid: true},
+			State:                db.FibbingITQuestion.String(),
+		}, nil)
+
+		before := time.Now()
+		pauseStatus, err := srv.PauseGame(ctx, playerID)
+		after := time.Now()
+
+		require.NoError(t, err)
+		require.NotNil(t, pauseStatus.PauseDeadline)
+		assert.False(t, pauseStatus.PauseDeadline.Before(before.Add(service.MaxPauseDuration)))
+		assert.False(t, pauseStatus.PauseDeadline.After(after.Add(service.MaxPauseDuration)))
+	})
+
 	t.Run("Should return error when non-host tries to pause", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
