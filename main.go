@@ -130,7 +130,9 @@ func mainLogic() error {
 
 	// INFO: recover games that wedged after startup (e.g. all players left and the
 	// state machine timer never advanced them). Only games past their deadline
-	// are touched so live games are never disturbed.
+	// are touched so live games are never disturbed. The same tick first reaps
+	// abandoned pauses: a host who pauses and closes their laptop must not leave
+	// the room stuck in Playing forever.
 	go func() {
 		ticker := time.NewTicker(1 * time.Minute)
 		defer ticker.Stop()
@@ -139,6 +141,9 @@ func mainLogic() error {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
+				if err := recoveryManager.ReapExpiredPauses(ctx); err != nil {
+					logger.WarnContext(ctx, "periodic pause reaper failed", slog.Any("error", err))
+				}
 				if err := recoveryManager.RecoverExpiredActiveGames(ctx); err != nil {
 					logger.WarnContext(ctx, "periodic recovery failed", slog.Any("error", err))
 				}

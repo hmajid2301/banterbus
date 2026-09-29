@@ -9,6 +9,7 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/invopop/ctxi18n"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -79,6 +80,7 @@ type testServices struct {
 	lobbyService  *service.LobbyService
 	playerService *service.PlayerService
 	storer        *db.DB
+	pool          *pgxpool.Pool
 }
 
 func setupIntegrationTest(t *testing.T) (*testServices, *statemachine.StateDependencies, func()) {
@@ -104,6 +106,7 @@ func setupIntegrationTest(t *testing.T) (*testServices, *statemachine.StateDepen
 		lobbyService:  lobbyService,
 		playerService: playerService,
 		storer:        storer,
+		pool:          pool,
 	}
 
 	timings := statemachine.Timings{
@@ -423,5 +426,46 @@ func TestIntegrationStateMachine(t *testing.T) {
 			resumeStatus.SubmitDeadline.After(pausedDeadline),
 			"resume must extend submit_deadline or the restarted state machine has no time left",
 		)
+	})
+
+	t.Run("pause reaper force-resumes an abandoned pause and restarts the game", func(t *testing.T) {
+		t.Parallel()
+
+		services, deps, cleanup := setupIntegrationTest(t)
+		defer cleanup()
+
+		ctx := context.Background()
+		gameStateID, hostID, _ := createTestGame(t, ctx, services)
+
+		_, err := services.roundService.PauseGame(ctx, hostID)
+		require.NoError(t, err)
+
+		// The host closes their laptop: pause_deadline elapses while paused_at is still set.
+		_, err = services.pool.Exec(
+			ctx,
+			"UPDATE game_state SET pause_deadline = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = $1",
+			gameStateID,
+		)
+		require.NoError(t, err)
+
+		transitioner := &recoveryTransitioner{deps: deps}
+		// The recovered state machine must be able to chain into the next one, so the
+		// shared deps have to use a transitioner that actually starts state machines.
+		deps.Transitioner = transitioner
+		manager := recovery.NewManager(services.storer, transitioner, &noopPublisher{}, services.roundService, deps.Logger)
+
+		require.NoError(t, manager.ReapExpiredPauses(ctx))
+
+		reapedState, err := services.storer.GetGameState(ctx, gameStateID)
+		require.NoError(t, err)
+		assert.False(t, reapedState.PausedAt.Valid, "the reaper must clear paused_at")
+
+		// The point of the reaper is not just clearing the flag: the game must have a
+		// running state machine again. With the fast test timings it drives the whole
+		// game to its end instead of leaving the room stuck in Playing forever.
+		require.Eventually(t, func() bool {
+			room, err := services.storer.GetRoomByPlayerID(ctx, hostID)
+			return err == nil && room.RoomState == db.Finished.String()
+		}, 10*time.Second, 25*time.Millisecond, "reaped game must keep advancing, not stay stuck in Playing")
 	})
 }

@@ -72,6 +72,83 @@ func TestRecoverExpiredActiveGames(t *testing.T) {
 	})
 }
 
+func TestReapExpiredPauses(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should do nothing when no pauses have expired", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		mockStore := mockRecovery.NewMockRecoveryStore(t)
+		mockTransitioner := mockRecovery.NewMockStateTransitioner(t)
+		mockPublisher := mockRecovery.NewMockMessagePublisher(t)
+		mockRoundService := mockRecovery.NewMockRoundServicer(t)
+		logger := slog.Default()
+
+		manager := recovery.NewManager(mockStore, mockTransitioner, mockPublisher, mockRoundService, logger)
+
+		mockStore.EXPECT().ForceResumeExpiredPauses(ctx).Return([]uuid.UUID{}, nil)
+
+		err := manager.ReapExpiredPauses(ctx)
+		assert.NoError(t, err)
+
+		recovered, failed := manager.GetRecoveryStats()
+		assert.Equal(t, int64(0), recovered)
+		assert.Equal(t, int64(0), failed)
+	})
+
+	t.Run("Should restart the state machine for a force-resumed game", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		mockStore := mockRecovery.NewMockRecoveryStore(t)
+		mockTransitioner := mockRecovery.NewMockStateTransitioner(t)
+		mockPublisher := mockRecovery.NewMockMessagePublisher(t)
+		mockRoundService := mockRecovery.NewMockRoundServicer(t)
+		logger := slog.Default()
+
+		manager := recovery.NewManager(mockStore, mockTransitioner, mockPublisher, mockRoundService, logger)
+
+		gameStateID := uuid.Must(uuid.NewV7())
+		roomID := uuid.Must(uuid.NewV7())
+
+		deps := &statemachine.StateDependencies{
+			Timings: statemachine.Timings{
+				ShowQuestionScreenFor: 60 * time.Second,
+				ShowVotingScreenFor:   30 * time.Second,
+				ShowRevealScreenFor:   15 * time.Second,
+				ShowScoreScreenFor:    20 * time.Second,
+				ShowWinnerScreenFor:   30 * time.Second,
+			},
+		}
+
+		mockStore.EXPECT().ForceResumeExpiredPauses(ctx).Return([]uuid.UUID{gameStateID}, nil)
+		mockStore.EXPECT().GetActiveGames(ctx).Return([]db.GetActiveGamesRow{
+			{
+				GameStateID:    gameStateID,
+				RoomID:         roomID,
+				RoomCode:       "ABCD",
+				State:          db.FibbingITQuestion.String(),
+				SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(10 * time.Minute)},
+			},
+		}, nil)
+		mockStore.EXPECT().AcquireGameLock(ctx, gameStateID.String()).Return(noopGameLockRelease, true, nil)
+		mockTransitioner.EXPECT().NewStateDependencies().Return(deps, nil)
+		mockStore.EXPECT().GetAllPlayersInRoom(ctx, roomID).Return([]db.GetAllPlayersInRoomRow{}, nil)
+		mockTransitioner.EXPECT().
+			StartStateMachine(ctx, gameStateID, mock.AnythingOfType("*statemachine.QuestionState"))
+
+		err := manager.ReapExpiredPauses(ctx)
+		assert.NoError(t, err)
+
+		time.Sleep(100 * time.Millisecond)
+
+		recovered, failed := manager.GetRecoveryStats()
+		assert.Equal(t, int64(1), recovered)
+		assert.Equal(t, int64(0), failed)
+	})
+}
+
 func TestRecoverActiveGames(t *testing.T) {
 	t.Parallel()
 

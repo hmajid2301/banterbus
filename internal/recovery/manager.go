@@ -33,6 +33,7 @@ type RecoveryStore interface {
 	GetActiveGames(ctx context.Context) ([]db.GetActiveGamesRow, error)
 	AcquireGameLock(ctx context.Context, gameStateID string) (db.GameLockRelease, bool, error)
 	GetAllPlayersInRoom(ctx context.Context, playerID uuid.UUID) ([]db.GetAllPlayersInRoomRow, error)
+	ForceResumeExpiredPauses(ctx context.Context) ([]uuid.UUID, error)
 }
 
 type StateTransitioner interface {
@@ -106,15 +107,58 @@ func NewManager(
 	}
 }
 
+type gameFetcher func(ctx context.Context) ([]db.GetActiveGamesRow, error)
+
 func (m *Manager) RecoverActiveGames(ctx context.Context) error {
-	return m.recoverActiveGames(ctx, false)
+	return m.recoverPass(ctx, false, m.store.GetActiveGames)
 }
 
 func (m *Manager) RecoverExpiredActiveGames(ctx context.Context) error {
-	return m.recoverActiveGames(ctx, true)
+	return m.recoverPass(ctx, true, m.store.GetActiveGames)
 }
 
-func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool) error {
+// ReapExpiredPauses force-resumes games whose pause deadline has passed and then
+// restarts their state machines from the background context, exactly like a
+// manual resume. Without it a host who pauses and abandons the game leaves the
+// room stuck in Playing forever: GetActiveGames deliberately skips paused games
+// and nothing else enforces pause_deadline.
+func (m *Manager) ReapExpiredPauses(ctx context.Context) error {
+	return m.recoverPass(ctx, false, m.resumeExpiredPauses)
+}
+
+// resumeExpiredPauses clears expired pauses and returns the newly-active games
+// so recoverPass can restart their state machines like any other recovery.
+func (m *Manager) resumeExpiredPauses(ctx context.Context) ([]db.GetActiveGamesRow, error) {
+	resumedIDs, err := m.store.ForceResumeExpiredPauses(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to force resume expired pauses: %w", err)
+	}
+	if len(resumedIDs) == 0 {
+		return nil, nil
+	}
+
+	resumed := make(map[uuid.UUID]struct{}, len(resumedIDs))
+	for _, id := range resumedIDs {
+		resumed[id] = struct{}{}
+	}
+
+	// GetActiveGames re-applies the Playing-room + paused_at IS NULL filter, so a
+	// game whose room finished between the force-resume and this read is dropped.
+	activeGames, err := m.store.GetActiveGames(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	games := make([]db.GetActiveGamesRow, 0, len(resumedIDs))
+	for _, game := range activeGames {
+		if _, ok := resumed[game.GameStateID]; ok {
+			games = append(games, game)
+		}
+	}
+	return games, nil
+}
+
+func (m *Manager) recoverPass(ctx context.Context, onlyPastDeadline bool, fetch gameFetcher) error {
 	if !m.recoveryInProgress.CompareAndSwap(false, true) {
 		m.logger.WarnContext(ctx, "recovery already in progress, skipping")
 		return fmt.Errorf("recovery already in progress")
@@ -123,7 +167,7 @@ func (m *Manager) recoverActiveGames(ctx context.Context, onlyPastDeadline bool)
 
 	m.logger.InfoContext(ctx, "starting game recovery process")
 
-	activeGames, err := m.store.GetActiveGames(ctx)
+	activeGames, err := fetch(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to get active games: %w", err)
 	}
