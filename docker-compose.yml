@@ -122,7 +122,8 @@ services:
                     "aud": ["default"],
                     "email": "$${subject}",
                     "name": "Dev Admin",
-                    "groups": ["admin"]
+                    "groups": ["admin"],
+                    "scope": "openid email profile offline_access questions:read questions:write groups:read groups:write"
                   }
                 },
                 {
@@ -133,7 +134,8 @@ services:
                     "aud": ["default"],
                     "email": "$${subject}",
                     "name": "$${subject}",
-                    "groups": ["viewer"]
+                    "groups": ["viewer"],
+                    "scope": "openid email profile offline_access questions:read groups:read"
                   }
                 }
               ]

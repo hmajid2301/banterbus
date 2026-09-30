@@ -124,6 +124,15 @@ func (m *mockQuestionServicer) UpdateQuestion(
 	return service.QuestionDetail{}, m.addErr
 }
 
+func (m *mockQuestionServicer) PatchQuestion(
+	context.Context,
+	uuid.UUID,
+	*string,
+	*string,
+) (service.QuestionDetail, error) {
+	return service.QuestionDetail{}, m.addErr
+}
+
 func (m *mockQuestionServicer) UpdateTranslation(
 	context.Context,
 	uuid.UUID,

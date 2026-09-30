@@ -27,19 +27,16 @@ type QuestionStore interface {
 	EnableQuestion(ctx context.Context, id uuid.UUID) (db.Question, error)
 	GetQuestionByID(ctx context.Context, id uuid.UUID) (db.GetQuestionByIDRow, error)
 	GetQuestionTranslations(ctx context.Context, questionID uuid.UUID) ([]db.QuestionsI18n, error)
-	UpdateQuestion(ctx context.Context, arg db.UpdateQuestionParams) (db.Question, error)
+	PatchQuestion(ctx context.Context, arg db.PatchQuestionParams) (db.Question, error)
 	DeleteQuestionCascade(ctx context.Context, questionID uuid.UUID) (int64, error)
-	CountRoundsByQuestion(ctx context.Context, questionID uuid.UUID) (int64, error)
 	UpsertQuestionTranslation(
 		ctx context.Context,
 		arg db.UpsertQuestionTranslationParams,
 	) (db.QuestionsI18n, error)
 	DeleteQuestionTranslation(ctx context.Context, arg db.DeleteQuestionTranslationParams) (int64, error)
 	GetGroupByName(ctx context.Context, groupName string) (db.QuestionsGroup, error)
-	GetGroupByID(ctx context.Context, id uuid.UUID) (db.QuestionsGroup, error)
 	UpdateGroup(ctx context.Context, arg db.UpdateGroupParams) (db.QuestionsGroup, error)
 	DeleteGroup(ctx context.Context, id uuid.UUID) (int64, error)
-	CountQuestionsByGroup(ctx context.Context, groupID uuid.UUID) (int64, error)
 }
 
 type QuestionService struct {
@@ -78,6 +75,15 @@ func (q QuestionService) Add(
 		Text:      text,
 		Locale:    q.defaultLocale,
 	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Question{}, ErrGroupNotFound
+		}
+		if isUniqueViolation(err) {
+			return Question{}, ErrQuestionExists
+		}
+		return Question{}, err
+	}
 
 	return Question{
 		ID:        u.String(),
@@ -191,7 +197,7 @@ func (q QuestionService) GetQuestions(
 
 func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ...string) (Group, error) {
 	gType := "questions"
-	if len(groupType) > 0 {
+	if len(groupType) > 0 && strings.TrimSpace(groupType[0]) != "" {
 		gType = groupType[0]
 	}
 	name = strings.TrimSpace(name)
@@ -250,6 +256,7 @@ const (
 
 var (
 	ErrQuestionNotFound    = errors.New("question not found")
+	ErrQuestionExists      = errors.New("question already exists")
 	ErrGroupNotFound       = errors.New("group not found")
 	ErrGroupInUse          = errors.New("group has questions")
 	ErrGroupExists         = errors.New("group already exists")
@@ -269,6 +276,16 @@ var (
 		RoundTypeMostLikely:     true,
 	}
 )
+
+// SupportedLocales returns the locales the admin UI and API accept, in display order.
+func SupportedLocales() []string {
+	return []string{"en-GB", "de-DE", "pt-PT"}
+}
+
+// RoundTypes returns the round types in display order.
+func RoundTypes() []string {
+	return []string{RoundTypeFreeForm, RoundTypeMultipleChoice, RoundTypeMostLikely}
+}
 
 func validateRoundType(roundType string) error {
 	if !allowedRoundTypes[roundType] {
@@ -309,12 +326,13 @@ func (q QuestionService) GetQuestion(ctx context.Context, id uuid.UUID) (Questio
 	}
 
 	detail := QuestionDetail{
-		ID:        row.ID.String(),
-		GroupID:   row.GroupID.String(),
-		GroupName: row.GroupName,
-		GroupType: row.GroupType,
-		RoundType: row.RoundType,
-		Enabled:   row.Enabled.Bool,
+		ID:           row.ID.String(),
+		GroupID:      row.GroupID.String(),
+		GroupName:    row.GroupName,
+		GroupType:    row.GroupType,
+		RoundType:    row.RoundType,
+		Enabled:      row.Enabled.Bool,
+		Translations: []QuestionTranslation{},
 	}
 	for _, translation := range translations {
 		detail.Translations = append(detail.Translations, QuestionTranslation{
@@ -333,28 +351,45 @@ func (q QuestionService) UpdateQuestion(
 	groupName string,
 	roundType string,
 ) (QuestionDetail, error) {
-	groupName = strings.TrimSpace(groupName)
-	if err := validateGroupName(groupName); err != nil {
-		return QuestionDetail{}, err
-	}
-	if err := validateRoundType(roundType); err != nil {
-		return QuestionDetail{}, err
-	}
+	return q.PatchQuestion(ctx, id, &groupName, &roundType)
+}
 
-	group, err := q.store.GetGroupByName(ctx, groupName)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return QuestionDetail{}, ErrGroupNotFound
+// PatchQuestion updates only the supplied fields of a question in one statement.
+func (q QuestionService) PatchQuestion(
+	ctx context.Context,
+	id uuid.UUID,
+	groupName *string,
+	roundType *string,
+) (QuestionDetail, error) {
+	var groupID uuid.NullUUID
+	if groupName != nil {
+		name := strings.TrimSpace(*groupName)
+		if err := validateGroupName(name); err != nil {
+			return QuestionDetail{}, err
 		}
-		return QuestionDetail{}, err
+		group, err := q.store.GetGroupByName(ctx, name)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return QuestionDetail{}, ErrGroupNotFound
+			}
+			return QuestionDetail{}, err
+		}
+		groupID = uuid.NullUUID{UUID: group.ID, Valid: true}
 	}
 
-	_, err = q.store.UpdateQuestion(ctx, db.UpdateQuestionParams{
+	var roundTypeValue pgtype.Text
+	if roundType != nil {
+		if err := validateRoundType(*roundType); err != nil {
+			return QuestionDetail{}, err
+		}
+		roundTypeValue = pgtype.Text{String: *roundType, Valid: true}
+	}
+
+	if _, err := q.store.PatchQuestion(ctx, db.PatchQuestionParams{
 		ID:        id,
-		RoundType: roundType,
-		GroupID:   group.ID,
-	})
-	if err != nil {
+		RoundType: roundTypeValue,
+		GroupID:   groupID,
+	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return QuestionDetail{}, ErrQuestionNotFound
 		}
@@ -417,29 +452,11 @@ func (q QuestionService) DeleteTranslation(ctx context.Context, questionID uuid.
 // DeleteQuestion hard deletes an unplayed question, or disables one referenced
 // by a round so game history survives.
 func (q QuestionService) DeleteQuestion(ctx context.Context, id uuid.UUID) (DeleteQuestionResult, error) {
-	if _, err := q.store.GetQuestionByID(ctx, id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DeleteQuestionResult{}, ErrQuestionNotFound
-		}
-		return DeleteQuestionResult{}, err
-	}
-
-	rounds, err := q.store.CountRoundsByQuestion(ctx, id)
+	rows, err := q.store.DeleteQuestionCascade(ctx, id)
 	if err != nil {
-		return DeleteQuestionResult{}, err
-	}
-
-	if rounds > 0 {
-		if _, err := q.store.DisableQuestion(ctx, id); err != nil {
-			return DeleteQuestionResult{}, err
-		}
-		return DeleteQuestionResult{Disabled: true}, nil
-	}
-
-	if _, err := q.store.DeleteQuestionCascade(ctx, id); err != nil {
-		// A round can be created between the count above and this delete. When
-		// that happens the FK rejects the delete; fall back to disabling so the
-		// caller still gets the intended soft-delete behaviour.
+		// A round can reference the question; the FK then rejects the delete.
+		// Fall back to disabling so the caller still gets the intended
+		// soft-delete behaviour without a racy pre-count.
 		if isForeignKeyViolation(err) {
 			if _, disableErr := q.store.DisableQuestion(ctx, id); disableErr != nil {
 				return DeleteQuestionResult{}, disableErr
@@ -447,6 +464,9 @@ func (q QuestionService) DeleteQuestion(ctx context.Context, id uuid.UUID) (Dele
 			return DeleteQuestionResult{Disabled: true}, nil
 		}
 		return DeleteQuestionResult{}, err
+	}
+	if rows == 0 {
+		return DeleteQuestionResult{}, ErrQuestionNotFound
 	}
 
 	return DeleteQuestionResult{Deleted: true}, nil
@@ -467,19 +487,15 @@ func (q QuestionService) UpdateGroup(
 		return Group{}, ErrGroupTypeInvalid
 	}
 
-	if _, err := q.store.GetGroupByID(ctx, id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Group{}, ErrGroupNotFound
-		}
-		return Group{}, err
-	}
-
 	_, err := q.store.UpdateGroup(ctx, db.UpdateGroupParams{
 		ID:        id,
 		GroupName: name,
 		GroupType: groupType,
 	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Group{}, ErrGroupNotFound
+		}
 		if isUniqueViolation(err) {
 			return Group{}, ErrGroupExists
 		}
@@ -491,28 +507,17 @@ func (q QuestionService) UpdateGroup(
 
 // DeleteGroup removes a group only when no questions reference it.
 func (q QuestionService) DeleteGroup(ctx context.Context, id uuid.UUID) error {
-	if _, err := q.store.GetGroupByID(ctx, id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrGroupNotFound
-		}
-		return err
-	}
-
-	questions, err := q.store.CountQuestionsByGroup(ctx, id)
+	rows, err := q.store.DeleteGroup(ctx, id)
 	if err != nil {
-		return err
-	}
-	if questions > 0 {
-		return ErrGroupInUse
-	}
-
-	if _, err := q.store.DeleteGroup(ctx, id); err != nil {
-		// A question can be added between the count above and this delete; the
-		// FK then rejects the delete, which still means the group is in use.
+		// A question can reference the group; the FK then rejects the delete,
+		// which still means the group is in use.
 		if isForeignKeyViolation(err) {
 			return ErrGroupInUse
 		}
 		return err
+	}
+	if rows == 0 {
+		return ErrGroupNotFound
 	}
 
 	return nil

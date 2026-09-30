@@ -21,7 +21,6 @@ type Server struct {
 	Config          ServerConfig
 	Server          *http.Server
 	QuestionService QuestionServicer
-	AuthHandler     *AuthHandler
 }
 
 type ServerConfig struct {
@@ -56,7 +55,6 @@ func NewServer(
 		Logger:          logger,
 		Config:          config,
 		QuestionService: questionService,
-		AuthHandler:     authHandler,
 	}
 
 	handler := s.setupHTTPRoutes(config, keyfunc, staticFS, authHandler)
@@ -94,6 +92,7 @@ func (s *Server) setupHTTPRoutes(
 	}
 
 	router := middleware.NewRouter()
+	csrfMiddleware := middleware.NewCSRFMiddleware()
 
 	// Public routes (no middleware)
 	publicGroup := router.Group("public")
@@ -106,7 +105,8 @@ func (s *Server) setupHTTPRoutes(
 	if authHandler != nil {
 		publicGroup.HandleFunc("GET /login", authHandler.Login)
 		publicGroup.HandleFunc("GET /callback", authHandler.Callback)
-		publicGroup.HandleFunc("GET /logout", authHandler.Logout)
+		authGroup := router.Group("auth", csrfMiddleware.CSRF)
+		authGroup.HandleFunc("POST /logout", authHandler.Logout)
 	}
 
 	// Game routes (with locale middleware)
@@ -116,7 +116,6 @@ func (s *Server) setupHTTPRoutes(
 	gameGroup.Handle("/play-again", s.methodHandler(http.MethodPost, s.playAgainHandler))
 
 	// API routes (with locale + auth + CSRF middleware). Read-only for the game.
-	csrfMiddleware := middleware.NewCSRFMiddleware()
 	apiGroup := router.Group("api", m.Locale, m.ValidateJWT, csrfMiddleware.CSRF)
 	apiGroup.Handle("GET /question", http.HandlerFunc(s.getQuestionsHandler))
 
@@ -163,16 +162,14 @@ func (s *Server) setupHTTPRoutes(
 	// Admin UI (server-rendered htmx fragments).
 	pageRead.Handle("GET /admin", http.HandlerFunc(s.adminPageHandler))
 	questionsRead.Handle("GET /admin/questions/list", http.HandlerFunc(s.adminQuestionsTableHandler))
-	pageRead.Handle("GET /admin/questions/new", http.HandlerFunc(s.adminNewQuestionFormHandler))
+	groupsRead.Handle("GET /admin/questions/new", http.HandlerFunc(s.adminNewQuestionFormHandler))
 	pageRead.Handle("GET /admin/questions/{id}/edit", http.HandlerFunc(s.adminEditQuestionFormHandler))
-	pageWrite.Handle("POST /admin/questions/save", http.HandlerFunc(s.adminSaveQuestionHandler))
+	questionsWrite.Handle("POST /admin/questions/save", http.HandlerFunc(s.adminSaveQuestionHandler))
 	questionsWrite.Handle("POST /admin/questions/{id}/delete", http.HandlerFunc(s.adminDeleteQuestionHandler))
 	questionsWrite.Handle("POST /admin/questions/{id}/toggle", http.HandlerFunc(s.adminToggleQuestionHandler))
 	pageWrite.Handle("POST /admin/questions/{id}/translation", http.HandlerFunc(s.adminSaveTranslationHandler))
 	groupsWrite.Handle("POST /admin/groups/save", http.HandlerFunc(s.adminSaveGroupHandler))
 	groupsWrite.Handle("POST /admin/groups/{id}/delete", http.HandlerFunc(s.adminDeleteGroupHandler))
-
-	// Admin UI shares the composite permission below (page + forms read groups too).
 
 	s.registerDebugRoutes(router)
 

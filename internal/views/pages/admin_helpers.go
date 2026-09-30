@@ -2,13 +2,14 @@ package pages
 
 import (
 	"strings"
+	"unicode"
 
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 )
 
 var (
-	roundTypes     = []string{"free_form", "multiple_choice", "most_likely"}
-	locales        = []string{"en-GB", "de-DE", "pt-PT"}
+	roundTypes     = service.RoundTypes()
+	locales        = service.SupportedLocales()
 	enabledOptions = []string{"all", "true", "false"}
 )
 
@@ -18,7 +19,9 @@ func humanize(value string) string {
 		return ""
 	}
 	replaced := strings.ReplaceAll(value, "_", " ")
-	return strings.ToUpper(replaced[:1]) + replaced[1:]
+	runes := []rune(replaced)
+	runes[0] = unicode.ToUpper(runes[0])
+	return string(runes)
 }
 
 func enabledLabel(value string) string {

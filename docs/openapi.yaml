@@ -241,7 +241,7 @@ paths:
           description: Question with all translations
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Question' }
+              schema: { $ref: '#/components/schemas/QuestionDetail' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -261,7 +261,7 @@ paths:
           description: Updated question
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Question' }
+              schema: { $ref: '#/components/schemas/QuestionDetail' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -283,7 +283,7 @@ paths:
           description: Updated question
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Question' }
+              schema: { $ref: '#/components/schemas/QuestionDetail' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -546,26 +546,34 @@ components:
     QuestionTranslation:
       type: object
       properties:
+        locale:
+          type: string
+          example: "en-GB"
+        text:
+          type: string
+
+    QuestionDetail:
+      type: object
+      properties:
         id:
           type: string
           format: uuid
-          description: Unique identifier for the translation
-        question_id:
+        group_id:
           type: string
           format: uuid
-          description: ID of the question this translation belongs to
-        locale:
+        group_name:
           type: string
-          description: Locale code for this translation
-          example: "en"
-        text:
+        group_type:
           type: string
-          description: Translated question text
-          example: "¿Cuál es tu color favorito?"
-        created_at:
+        round_type:
           type: string
-          format: date-time
-          description: When the translation was created
+          enum: [free_form, multiple_choice, most_likely]
+        enabled:
+          type: boolean
+        translations:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionTranslation'
 
     NewQuestionTranslation:
       type: object
@@ -594,10 +602,6 @@ components:
           type: string
           description: Group type
           example: "questions"
-        created_at:
-          type: string
-          format: date-time
-          description: When the group was created
 
     NewGroup:
       type: object

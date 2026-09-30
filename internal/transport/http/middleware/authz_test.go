@@ -84,6 +84,52 @@ func TestRequirePermission(t *testing.T) {
 	}
 }
 
+func TestRequirePermissionScopes(t *testing.T) {
+	t.Parallel()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	m := middleware.Middleware{
+		Keyfunc: func(*jwt.Token) (any, error) { return &key.PublicKey, nil },
+		RoleMap: map[string][]string{"question-readers": {"questions:read"}},
+	}
+
+	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	call := func(permission string, token string) int {
+		req := httptest.NewRequest(http.MethodGet, "/admin/questions", nil)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		m.RequirePermission(permission)(okHandler).ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	tests := []struct {
+		name       string
+		permission string
+		token      string
+		want       int
+	}{
+		{"scope grants permission directly", middleware.PermissionQuestionsRead, signedToken(t, key, jwt.MapClaims{"scope": "openid questions:read"}), http.StatusOK},
+		{"scope write implies read", middleware.PermissionQuestionsRead, signedToken(t, key, jwt.MapClaims{"scope": "questions:write"}), http.StatusOK},
+		{"scope array grants permission", middleware.PermissionQuestionsWrite, signedToken(t, key, jwt.MapClaims{"scope": []any{"questions:write"}}), http.StatusOK},
+		{"unrelated scope is forbidden", middleware.PermissionQuestionsRead, signedToken(t, key, jwt.MapClaims{"scope": "openid profile"}), http.StatusForbidden},
+		{"scope and group combine", middleware.PermissionGroupsRead, signedToken(t, key, jwt.MapClaims{"groups": []any{"question-readers"}, "scope": "groups:read"}), http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, call(tt.permission, tt.token))
+		})
+	}
+}
+
 func TestRequirePermissionCustomGroupsClaim(t *testing.T) {
 	t.Parallel()
 

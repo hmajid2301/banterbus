@@ -19,6 +19,7 @@ func TestCSRFMiddleware_GET_Request(t *testing.T) {
 	}))
 
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req.Header.Set("X-Forwarded-Proto", "https")
 	w := httptest.NewRecorder()
 
 	handler.ServeHTTP(w, req)

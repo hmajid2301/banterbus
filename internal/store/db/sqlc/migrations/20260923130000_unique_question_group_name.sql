@@ -14,16 +14,18 @@ JOIN LATERAL (
     ORDER BY candidate.created_at, candidate.ctid
     LIMIT 1
 ) keeper ON true
-WHERE q.group_id = duplicate.id
+WHERE
+    q.group_id = duplicate.id
     AND duplicate.id <> keeper.id;
 
 DELETE FROM questions_groups duplicate
 USING questions_groups keeper
-WHERE duplicate.group_name = keeper.group_name
+WHERE
+    duplicate.group_name = keeper.group_name
     AND (duplicate.created_at, duplicate.ctid) > (keeper.created_at, keeper.ctid);
 
 ALTER TABLE questions_groups
-    ADD CONSTRAINT questions_groups_group_name_key UNIQUE (group_name);
+ADD CONSTRAINT questions_groups_group_name_key UNIQUE (group_name);
 
 -- +goose StatementEnd
 
@@ -31,6 +33,6 @@ ALTER TABLE questions_groups
 -- +goose StatementBegin
 
 ALTER TABLE questions_groups
-    DROP CONSTRAINT IF EXISTS questions_groups_group_name_key;
+DROP CONSTRAINT IF EXISTS questions_groups_group_name_key;
 
 -- +goose StatementEnd

@@ -3,12 +3,15 @@
 
 -- Renumber any pre-existing duplicate room codes before enforcing uniqueness.
 WITH ranked AS (
-    SELECT id, row_number() OVER (
-        PARTITION BY room_code
-        ORDER BY (room_state IN ('Finished', 'Abandoned')) ASC, created_at DESC, id DESC
-    ) AS rn
+    SELECT
+        id,
+        row_number() OVER (
+            PARTITION BY room_code
+            ORDER BY (room_state IN ('Finished', 'Abandoned')) ASC, created_at DESC, id DESC
+        ) AS rn
     FROM rooms
 )
+
 UPDATE rooms r
 SET room_code = r.room_code || '-' || left(replace(r.id::text, '-', ''), 8)
 FROM ranked

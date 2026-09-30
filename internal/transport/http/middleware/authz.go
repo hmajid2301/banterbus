@@ -20,13 +20,34 @@ const (
 
 	DefaultGroupsClaim = "groups"
 
-	accessTokenCookie  = "access_token"
-	refreshTokenCookie = "refresh_token"
+	// AccessTokenCookie and RefreshTokenCookie are the shared session cookie
+	// names written by the OIDC handler and read by this middleware.
+	AccessTokenCookie  = "access_token"
+	RefreshTokenCookie = "refresh_token"
 
 	tokenRefreshLeeway = 5 * time.Minute
-	// refreshTokenTTL outlives access tokens so sessions survive expiry.
-	refreshTokenTTL = 30 * 24 * time.Hour
+	// RefreshTokenTTL outlives access tokens so sessions survive expiry.
+	RefreshTokenTTL = 30 * 24 * time.Hour
 )
+
+type ctxKey int
+
+const (
+	claimsContextKey ctxKey = iota
+	permissionsContextKey
+)
+
+func claimsFromContext(ctx context.Context) (jwt.MapClaims, bool) {
+	claims, ok := ctx.Value(claimsContextKey).(jwt.MapClaims)
+	return claims, ok
+}
+
+// PermissionsFromContext returns the permission set granted to the current
+// request, or nil when no authorization middleware has run.
+func PermissionsFromContext(ctx context.Context) map[string]bool {
+	permissions, _ := ctx.Value(permissionsContextKey).(map[string]bool)
+	return permissions
+}
 
 // TokenRefresher exchanges a refresh token for a new access token. It is
 // implemented by the OIDC auth handler and is optional.
@@ -34,8 +55,8 @@ type TokenRefresher interface {
 	RefreshToken(ctx context.Context, refreshToken string) (accessToken, newRefreshToken string, expiresIn int, err error)
 }
 
-// RequirePermission requires a token whose groups grant the permission
-// (a write permission implies its matching read permission).
+// RequirePermission requires a token whose groups or OAuth scopes grant the
+// permission (a write permission implies its matching read permission).
 func (m Middleware) RequirePermission(permission string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -44,13 +65,21 @@ func (m Middleware) RequirePermission(permission string) func(http.Handler) http
 				return
 			}
 
-			claims, err := m.authenticate(w, r)
-			if err != nil {
-				m.unauthorized(w, r)
-				return
+			claims, ok := claimsFromContext(r.Context())
+			if !ok {
+				var err error
+				claims, err = m.authenticate(w, r)
+				if err != nil {
+					m.unauthorized(w, r)
+					return
+				}
+				r = r.WithContext(context.WithValue(r.Context(), claimsContextKey, claims))
 			}
 
-			if !m.hasPermission(m.groupsFromClaims(claims), permission) {
+			permissions := m.grantedPermissions(claims)
+			r = r.WithContext(context.WithValue(r.Context(), permissionsContextKey, permissions))
+
+			if !m.hasPermission(permissions, permission) {
 				http.Error(w, "Forbidden", http.StatusForbidden)
 				return
 			}
@@ -115,7 +144,7 @@ func (m Middleware) tryRefresh(w http.ResponseWriter, r *http.Request) (bool, jw
 		return false, nil
 	}
 
-	cookie, err := r.Cookie(refreshTokenCookie)
+	cookie, err := r.Cookie(RefreshTokenCookie)
 	if err != nil || cookie.Value == "" {
 		return false, nil
 	}
@@ -132,28 +161,9 @@ func (m Middleware) tryRefresh(w http.ResponseWriter, r *http.Request) (bool, jw
 		return false, nil
 	}
 
-	secure := requestIsSecure(r)
-	//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
-	http.SetCookie(w, &http.Cookie{
-		Name:     accessTokenCookie,
-		Value:    accessToken,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   secure,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   expiresIn,
-	})
+	SetAuthCookie(w, r, AccessTokenCookie, accessToken, expiresIn)
 	if newRefresh != "" {
-		//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
-		http.SetCookie(w, &http.Cookie{
-			Name:     refreshTokenCookie,
-			Value:    newRefresh,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   secure,
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   int(refreshTokenTTL.Seconds()),
-		})
+		SetAuthCookie(w, r, RefreshTokenCookie, newRefresh, int(RefreshTokenTTL.Seconds()))
 	}
 
 	return true, claims
@@ -175,7 +185,7 @@ func extractToken(r *http.Request) string {
 		return bearer
 	}
 
-	if cookie, err := r.Cookie(accessTokenCookie); err == nil {
+	if cookie, err := r.Cookie(AccessTokenCookie); err == nil {
 		return cookie.Value
 	}
 
@@ -191,7 +201,7 @@ func nearExpiry(claims jwt.MapClaims) bool {
 }
 
 func (m Middleware) identityFromClaims(claims jwt.MapClaims) identity.Claims {
-	result := identity.Claims{Groups: groupsFromClaims(claims, m.groupsClaimName())}
+	result := identity.Claims{}
 	if subject, ok := claims["sub"].(string); ok {
 		result.Subject = subject
 	}
@@ -205,7 +215,7 @@ func (m Middleware) identityFromClaims(claims jwt.MapClaims) identity.Claims {
 }
 
 func (m Middleware) groupsFromClaims(claims jwt.MapClaims) []string {
-	return groupsFromClaims(claims, m.groupsClaimName())
+	return claimStringList(claims, m.groupsClaimName())
 }
 
 func (m Middleware) groupsClaimName() string {
@@ -215,9 +225,15 @@ func (m Middleware) groupsClaimName() string {
 	return m.GroupsClaim
 }
 
-// groupsFromClaims reads the configured groups claim. It accepts a list of
-// strings or a space-delimited string, matching the shape of common idP claims.
-func groupsFromClaims(claims jwt.MapClaims, claimName string) []string {
+// scopesFromClaims reads the OAuth `scope` claim. Scopes are treated as literal
+// permissions, so an idP can grant `questions:read` directly via scope.
+func scopesFromClaims(claims jwt.MapClaims) []string {
+	return claimStringList(claims, "scope")
+}
+
+// claimStringList reads a claim that is a list of strings or a space-delimited
+// string, matching the shapes common idPs emit.
+func claimStringList(claims jwt.MapClaims, claimName string) []string {
 	raw, ok := claims[claimName]
 	if !ok {
 		return nil
@@ -225,13 +241,13 @@ func groupsFromClaims(claims jwt.MapClaims, claimName string) []string {
 
 	switch value := raw.(type) {
 	case []any:
-		groups := make([]string, 0, len(value))
+		items := make([]string, 0, len(value))
 		for _, item := range value {
 			if group, ok := item.(string); ok {
-				groups = append(groups, group)
+				items = append(items, group)
 			}
 		}
-		return groups
+		return items
 	case []string:
 		return value
 	case string:
@@ -241,9 +257,13 @@ func groupsFromClaims(claims jwt.MapClaims, claimName string) []string {
 	}
 }
 
-func (m Middleware) hasPermission(groups []string, permission string) bool {
+// grantedPermissions collects every permission a token grants: group
+// membership (mapped through RoleMap, with AdminGroup as super-user) plus
+// OAuth scopes, which are treated as literal permissions.
+func (m Middleware) grantedPermissions(claims jwt.MapClaims) map[string]bool {
 	permissions := map[string]bool{}
-	for _, group := range groups {
+
+	for _, group := range m.groupsFromClaims(claims) {
 		if m.AdminGroup != "" && group == m.AdminGroup {
 			permissions[PermissionQuestionsRead] = true
 			permissions[PermissionQuestionsWrite] = true
@@ -255,6 +275,14 @@ func (m Middleware) hasPermission(groups []string, permission string) bool {
 		}
 	}
 
+	for _, scope := range scopesFromClaims(claims) {
+		permissions[scope] = true
+	}
+
+	return permissions
+}
+
+func (m Middleware) hasPermission(permissions map[string]bool, permission string) bool {
 	if permissions[permission] {
 		return true
 	}
@@ -269,9 +297,24 @@ func (m Middleware) hasPermission(groups []string, permission string) bool {
 	}
 }
 
-func requestIsSecure(r *http.Request) bool {
+// SetAuthCookie writes a session cookie using the shared contract.
+func SetAuthCookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge int) {
+	//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
+	http.SetCookie(w, &http.Cookie{
+		Name:     name,
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   RequestIsSecure(r),
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   maxAge,
+	})
+}
+
+// RequestIsSecure reports whether the request arrived over TLS.
+func RequestIsSecure(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
-	return !strings.HasPrefix(r.Host, "localhost:") && !strings.HasPrefix(r.Host, "127.0.0.1:")
+	return r.Header.Get("X-Forwarded-Proto") == "https"
 }

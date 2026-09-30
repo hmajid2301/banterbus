@@ -586,8 +586,6 @@ func TestQuestionServiceDeleteQuestion(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
-		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(0), nil)
 		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(1), nil)
 
 		got, err := srv.DeleteQuestion(ctx, id)
@@ -602,8 +600,7 @@ func TestQuestionServiceDeleteQuestion(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
-		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(3), nil)
+		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
 		mockStore.EXPECT().DisableQuestion(ctx, id).Return(db.Question{}, nil)
 
 		got, err := srv.DeleteQuestion(ctx, id)
@@ -618,7 +615,7 @@ func TestQuestionServiceDeleteQuestion(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{}, pgx.ErrNoRows)
+		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(0), nil)
 
 		_, err := srv.DeleteQuestion(ctx, id)
 		assert.ErrorIs(t, err, service.ErrQuestionNotFound)
@@ -638,7 +635,6 @@ func TestQuestionServiceGroupMutations(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
 		mockStore.EXPECT().UpdateGroup(ctx, db.UpdateGroupParams{
 			ID: id, GroupName: "animals", GroupType: "questions",
 		}).Return(db.QuestionsGroup{}, nil)
@@ -655,8 +651,7 @@ func TestQuestionServiceGroupMutations(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
-		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(2), nil)
+		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
 
 		err := srv.DeleteGroup(ctx, id)
 		assert.ErrorIs(t, err, service.ErrGroupInUse)
@@ -669,8 +664,6 @@ func TestQuestionServiceGroupMutations(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
-		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(0), nil)
 		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(1), nil)
 
 		assert.NoError(t, srv.DeleteGroup(ctx, id))
@@ -683,7 +676,7 @@ func TestQuestionServiceGroupMutations(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{}, pgx.ErrNoRows)
+		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(0), nil)
 
 		err := srv.DeleteGroup(ctx, id)
 		assert.ErrorIs(t, err, service.ErrGroupNotFound)
@@ -703,8 +696,6 @@ func TestQuestionServiceDeleteRacesForeignKeys(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
-		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(0), nil)
 		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
 		mockStore.EXPECT().DisableQuestion(ctx, id).Return(db.Question{}, nil)
 
@@ -720,8 +711,6 @@ func TestQuestionServiceDeleteRacesForeignKeys(t *testing.T) {
 		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
 		ctx := t.Context()
 
-		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
-		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(0), nil)
 		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
 
 		err := srv.DeleteGroup(ctx, id)

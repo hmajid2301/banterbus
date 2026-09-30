@@ -8,10 +8,10 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/gofrs/uuid/v5"
 
 	"gitlab.com/hmajid2301/banterbus/internal/service"
@@ -40,6 +40,12 @@ type QuestionServicer interface {
 		groupName string,
 		roundType string,
 	) (service.QuestionDetail, error)
+	PatchQuestion(
+		ctx context.Context,
+		id uuid.UUID,
+		groupName *string,
+		roundType *string,
+	) (service.QuestionDetail, error)
 	UpdateTranslation(
 		ctx context.Context,
 		questionID uuid.UUID,
@@ -55,9 +61,9 @@ type QuestionServicer interface {
 }
 
 type NewQuestion struct {
-	Text      string `json:"text"       validate:"required"`
-	GroupName string `json:"group_name" validate:"required"`
-	RoundType string `json:"round_type" validate:"required"`
+	Text      string `json:"text"`
+	GroupName string `json:"group_name"`
+	RoundType string `json:"round_type"`
 }
 
 func (s *Server) addQuestionHandler(w http.ResponseWriter, r *http.Request) {
@@ -78,14 +84,6 @@ func (s *Server) addQuestionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	validate := validator.New()
-	err = validate.Struct(newQuestion)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to validate json", slog.Any("error", err))
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-
 	_, err = s.QuestionService.Add(ctx, newQuestion.Text, newQuestion.GroupName, newQuestion.RoundType)
 	if err != nil {
 		s.writeQuestionError(ctx, w, err, "add question")
@@ -96,7 +94,7 @@ func (s *Server) addQuestionHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type NewQuestionTranslation struct {
-	Text string `json:"text" validate:"required"`
+	Text string `json:"text"`
 }
 
 type Question struct {
@@ -109,27 +107,13 @@ func (s *Server) getQuestionsHandler(w http.ResponseWriter, r *http.Request) {
 	roundType := r.URL.Query().Get("round_type")
 	groupName := r.URL.Query().Get("group_name")
 
-	if roundType != "" {
-		validRoundTypes := []string{
-			service.RoundTypeFreeForm,
-			service.RoundTypeMultipleChoice,
-			service.RoundTypeMostLikely,
-		}
-		isValidRoundType := false
-		for _, validType := range validRoundTypes {
-			if roundType == validType {
-				isValidRoundType = true
-				break
-			}
-		}
-		if !isValidRoundType {
-			http.Error(
-				w,
-				"Invalid round_type. Valid values: free_form, multiple_choice, most_likely",
-				http.StatusBadRequest,
-			)
-			return
-		}
+	if roundType != "" && !slices.Contains(service.RoundTypes(), roundType) {
+		http.Error(
+			w,
+			"Invalid round_type. Valid values: free_form, multiple_choice, most_likely",
+			http.StatusBadRequest,
+		)
+		return
 	}
 
 	if groupName != "" && len(strings.TrimSpace(groupName)) == 0 {
@@ -267,7 +251,7 @@ func (s *Server) enableQuestionHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type NewGroup struct {
-	Name string `json:"group_name"           validate:"required"`
+	Name string `json:"group_name"`
 	Type string `json:"group_type,omitempty"` // Optional, defaults to "questions"
 }
 
@@ -285,14 +269,6 @@ func (s *Server) addGroupHandler(w http.ResponseWriter, r *http.Request) {
 	var newGroup NewGroup
 	if err := json.Unmarshal(body, &newGroup); err != nil {
 		s.Logger.ErrorContext(ctx, "failed to unmarshal json", slog.Any("error", err))
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-
-	validate := validator.New()
-	err = validate.Struct(newGroup)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to validate json", slog.Any("error", err))
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
@@ -341,29 +317,9 @@ func (s *Server) getGroupsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-type questionDetailResponse struct {
-	ID           string                `json:"id"`
-	GroupID      string                `json:"group_id"`
-	GroupName    string                `json:"group_name"`
-	GroupType    string                `json:"group_type"`
-	RoundType    string                `json:"round_type"`
-	Enabled      bool                  `json:"enabled"`
-	Translations []translationResponse `json:"translations"`
-}
-
-type translationResponse struct {
-	Locale string `json:"locale"`
-	Text   string `json:"text"`
-}
-
-type deleteQuestionResponse struct {
-	Deleted  bool `json:"deleted"`
-	Disabled bool `json:"disabled"`
-}
-
 type UpdateQuestionRequest struct {
-	GroupName string `json:"group_name" validate:"required"`
-	RoundType string `json:"round_type" validate:"required"`
+	GroupName string `json:"group_name"`
+	RoundType string `json:"round_type"`
 }
 
 // PatchQuestionRequest updates only the supplied fields.
@@ -373,8 +329,8 @@ type PatchQuestionRequest struct {
 }
 
 type UpdateGroupRequest struct {
-	Name string `json:"group_name" validate:"required"`
-	Type string `json:"group_type" validate:"required"`
+	Name string `json:"group_name"`
+	Type string `json:"group_type"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -395,7 +351,7 @@ func (s *Server) writeQuestionError(ctx context.Context, w http.ResponseWriter, 
 		errors.Is(err, service.ErrGroupTypeInvalid),
 		errors.Is(err, service.ErrRoundTypeInvalid):
 		http.Error(w, err.Error(), http.StatusBadRequest)
-	case errors.Is(err, service.ErrGroupInUse), errors.Is(err, service.ErrGroupExists):
+	case errors.Is(err, service.ErrGroupInUse), errors.Is(err, service.ErrGroupExists), errors.Is(err, service.ErrQuestionExists):
 		http.Error(w, err.Error(), http.StatusConflict)
 	default:
 		s.Logger.ErrorContext(ctx, "failed to "+op, slog.Any("error", err))
@@ -417,7 +373,7 @@ func (s *Server) getQuestionByIDHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+	writeJSON(w, http.StatusOK, detail)
 }
 
 func (s *Server) updateQuestionHandler(w http.ResponseWriter, r *http.Request) {
@@ -433,10 +389,6 @@ func (s *Server) updateQuestionHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	if err := validator.New().Struct(body); err != nil {
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
 	if !isValidRoundType(body.RoundType) {
 		http.Error(w, "Invalid round_type", http.StatusBadRequest)
 		return
@@ -448,7 +400,7 @@ func (s *Server) updateQuestionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+	writeJSON(w, http.StatusOK, detail)
 }
 
 func (s *Server) patchQuestionHandler(w http.ResponseWriter, r *http.Request) {
@@ -469,33 +421,13 @@ func (s *Server) patchQuestionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	current, err := s.QuestionService.GetQuestion(ctx, id)
-	if err != nil {
-		s.writeQuestionError(ctx, w, err, "get question")
-		return
-	}
-
-	groupName := current.GroupName
-	if body.GroupName != nil {
-		groupName = *body.GroupName
-	}
-
-	roundType := current.RoundType
-	if body.RoundType != nil {
-		if !isValidRoundType(*body.RoundType) {
-			http.Error(w, "Invalid round_type", http.StatusBadRequest)
-			return
-		}
-		roundType = *body.RoundType
-	}
-
-	detail, err := s.QuestionService.UpdateQuestion(ctx, id, groupName, roundType)
+	detail, err := s.QuestionService.PatchQuestion(ctx, id, body.GroupName, body.RoundType)
 	if err != nil {
 		s.writeQuestionError(ctx, w, err, "update question")
 		return
 	}
 
-	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+	writeJSON(w, http.StatusOK, detail)
 }
 
 func (s *Server) deleteQuestionHandler(w http.ResponseWriter, r *http.Request) {
@@ -512,7 +444,7 @@ func (s *Server) deleteQuestionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, deleteQuestionResponse{Deleted: result.Deleted, Disabled: result.Disabled})
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) updateTranslationHandler(w http.ResponseWriter, r *http.Request) {
@@ -527,10 +459,6 @@ func (s *Server) updateTranslationHandler(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	if err := validator.New().Struct(body); err != nil {
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
 
 	translation, err := s.QuestionService.UpdateTranslation(ctx, id, locale, body.Text)
 	if err != nil {
@@ -538,7 +466,7 @@ func (s *Server) updateTranslationHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	writeJSON(w, http.StatusOK, translationResponse{Locale: translation.Locale, Text: translation.Text})
+	writeJSON(w, http.StatusOK, translation)
 }
 
 func (s *Server) deleteTranslationHandler(w http.ResponseWriter, r *http.Request) {
@@ -556,12 +484,6 @@ func (s *Server) deleteTranslationHandler(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNoContent)
 }
 
-type groupResponse struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Type string `json:"type"`
-}
-
 func (s *Server) updateGroupHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, err := uuid.FromString(r.PathValue("id"))
@@ -575,10 +497,6 @@ func (s *Server) updateGroupHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	if err := validator.New().Struct(body); err != nil {
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
 
 	group, err := s.QuestionService.UpdateGroup(ctx, id, body.Name, body.Type)
 	if err != nil {
@@ -586,7 +504,7 @@ func (s *Server) updateGroupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, groupResponse{ID: group.ID, Name: group.Name, Type: group.Type})
+	writeJSON(w, http.StatusOK, group)
 }
 
 func (s *Server) deleteGroupHandler(w http.ResponseWriter, r *http.Request) {
@@ -605,32 +523,8 @@ func (s *Server) deleteGroupHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func toQuestionDetailResponse(detail service.QuestionDetail) questionDetailResponse {
-	resp := questionDetailResponse{
-		ID:           detail.ID,
-		GroupID:      detail.GroupID,
-		GroupName:    detail.GroupName,
-		GroupType:    detail.GroupType,
-		RoundType:    detail.RoundType,
-		Enabled:      detail.Enabled,
-		Translations: []translationResponse{},
-	}
-	for _, translation := range detail.Translations {
-		resp.Translations = append(resp.Translations, translationResponse{
-			Locale: translation.Locale,
-			Text:   translation.Text,
-		})
-	}
-	return resp
-}
-
 func isValidRoundType(roundType string) bool {
-	switch roundType {
-	case service.RoundTypeFreeForm, service.RoundTypeMultipleChoice, service.RoundTypeMostLikely:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(service.RoundTypes(), roundType)
 }
 
 func questionLocaleFromPath(w http.ResponseWriter, r *http.Request) (uuid.UUID, string, bool) {
@@ -641,7 +535,7 @@ func questionLocaleFromPath(w http.ResponseWriter, r *http.Request) (uuid.UUID, 
 	}
 
 	locale := r.PathValue("locale")
-	for _, allowed := range []string{"en-GB", "de-DE", "pt-PT"} {
+	for _, allowed := range service.SupportedLocales() {
 		if locale == allowed {
 			return id, locale, true
 		}

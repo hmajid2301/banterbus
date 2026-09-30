@@ -23,6 +23,7 @@ type stubServicer struct {
 	deleteQuestion    func(context.Context, uuid.UUID) (service.DeleteQuestionResult, error)
 	deleteGroup       func(context.Context, uuid.UUID) error
 	updateQuestion    func(context.Context, uuid.UUID, string, string) (service.QuestionDetail, error)
+	patchQuestion     func(context.Context, uuid.UUID, *string, *string) (service.QuestionDetail, error)
 	updateTranslation func(context.Context, uuid.UUID, string, string) (service.QuestionTranslation, error)
 	updateGroup       func(context.Context, uuid.UUID, string, string) (service.Group, error)
 	getQuestions      func(context.Context, service.GetQuestionFilters, int32, int32) ([]service.Question, error)
@@ -48,6 +49,15 @@ func (s stubServicer) UpdateQuestion(
 	roundType string,
 ) (service.QuestionDetail, error) {
 	return s.updateQuestion(ctx, id, groupName, roundType)
+}
+
+func (s stubServicer) PatchQuestion(
+	ctx context.Context,
+	id uuid.UUID,
+	groupName *string,
+	roundType *string,
+) (service.QuestionDetail, error) {
+	return s.patchQuestion(ctx, id, groupName, roundType)
 }
 
 func (s stubServicer) UpdateTranslation(
@@ -225,10 +235,11 @@ func TestUpdateQuestionHandler(t *testing.T) {
 				_ context.Context, _ uuid.UUID, groupName string, roundType string,
 			) (service.QuestionDetail, error) {
 				return service.QuestionDetail{
-					ID:        id.String(),
-					GroupName: groupName,
-					RoundType: roundType,
-					Enabled:   true,
+					ID:           id.String(),
+					GroupName:    groupName,
+					RoundType:    roundType,
+					Enabled:      true,
+					Translations: []service.QuestionTranslation{},
 				}, nil
 			},
 		})
@@ -272,7 +283,11 @@ func TestUpdateQuestionHandler(t *testing.T) {
 
 	t.Run("Should reject a missing group name", func(t *testing.T) {
 		t.Parallel()
-		srv := newQuestionTestServer(stubServicer{})
+		srv := newQuestionTestServer(stubServicer{
+			updateQuestion: func(context.Context, uuid.UUID, string, string) (service.QuestionDetail, error) {
+				return service.QuestionDetail{}, service.ErrGroupNameInvalid
+			},
+		})
 
 		req := httptest.NewRequest(
 			http.MethodPut,
@@ -344,16 +359,13 @@ func TestPatchQuestionHandler(t *testing.T) {
 	t.Run("Should patch only the supplied field", func(t *testing.T) {
 		t.Parallel()
 
-		var gotGroup, gotRound string
+		var gotGroup, gotRound *string
 		srv := newQuestionTestServer(stubServicer{
-			getQuestion: func(context.Context, uuid.UUID) (service.QuestionDetail, error) {
-				return service.QuestionDetail{ID: id.String(), GroupName: "cat", RoundType: "free_form"}, nil
-			},
-			updateQuestion: func(
-				_ context.Context, _ uuid.UUID, groupName string, roundType string,
+			patchQuestion: func(
+				_ context.Context, _ uuid.UUID, groupName *string, roundType *string,
 			) (service.QuestionDetail, error) {
 				gotGroup, gotRound = groupName, roundType
-				return service.QuestionDetail{ID: id.String(), GroupName: groupName, RoundType: roundType}, nil
+				return service.QuestionDetail{ID: id.String(), GroupName: "cat", RoundType: "most_likely"}, nil
 			},
 		})
 
@@ -367,8 +379,9 @@ func TestPatchQuestionHandler(t *testing.T) {
 		srv.patchQuestionHandler(rec, req)
 
 		assert.Equal(t, http.StatusOK, rec.Code)
-		assert.Equal(t, "cat", gotGroup, "group must be preserved when omitted")
-		assert.Equal(t, "most_likely", gotRound)
+		require.Nil(t, gotGroup, "group must be omitted when not supplied")
+		require.NotNil(t, gotRound)
+		assert.Equal(t, "most_likely", *gotRound)
 	})
 
 	t.Run("Should reject an empty patch", func(t *testing.T) {
@@ -386,8 +399,10 @@ func TestPatchQuestionHandler(t *testing.T) {
 	t.Run("Should reject an invalid round type", func(t *testing.T) {
 		t.Parallel()
 		srv := newQuestionTestServer(stubServicer{
-			getQuestion: func(context.Context, uuid.UUID) (service.QuestionDetail, error) {
-				return service.QuestionDetail{ID: id.String(), GroupName: "cat", RoundType: "free_form"}, nil
+			patchQuestion: func(
+				_ context.Context, _ uuid.UUID, _ *string, _ *string,
+			) (service.QuestionDetail, error) {
+				return service.QuestionDetail{}, service.ErrRoundTypeInvalid
 			},
 		})
 

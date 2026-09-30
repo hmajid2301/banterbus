@@ -152,23 +152,23 @@ type Group struct {
 }
 
 type QuestionTranslation struct {
-	Text   string
-	Locale string
+	Text   string `json:"text"`
+	Locale string `json:"locale"`
 }
 
 type QuestionDetail struct {
-	ID           string
-	GroupID      string
-	GroupName    string
-	GroupType    string
-	RoundType    string
-	Enabled      bool
-	Translations []QuestionTranslation
+	ID           string                `json:"id"`
+	GroupID      string                `json:"group_id"`
+	GroupName    string                `json:"group_name"`
+	GroupType    string                `json:"group_type"`
+	RoundType    string                `json:"round_type"`
+	Enabled      bool                  `json:"enabled"`
+	Translations []QuestionTranslation `json:"translations"`
 }
 
 type DeleteQuestionResult struct {
-	Deleted  bool
-	Disabled bool
+	Deleted  bool `json:"deleted"`
+	Disabled bool `json:"disabled"`
 }
 
 type WinnerState struct {

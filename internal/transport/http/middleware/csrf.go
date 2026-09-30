@@ -55,13 +55,13 @@ func (c *CSRFMiddleware) ensureCSRFToken(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		// Set cookie
+		//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
 		http.SetCookie(w, &http.Cookie{
 			Name:     csrfTokenName,
 			Value:    token,
 			Path:     "/",
 			HttpOnly: false, // Need to be accessible to JavaScript
-			Secure:   true,
+			Secure:   RequestIsSecure(r),
 			SameSite: http.SameSiteStrictMode,
 			Expires:  time.Now().Add(24 * time.Hour),
 		})

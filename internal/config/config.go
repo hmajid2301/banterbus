@@ -45,6 +45,10 @@ type JWT struct {
 	AdminGroup  string
 	GroupsClaim string
 	RoleMap     map[string][]string
+	// Issuer/Audience are optional token claim checks used when OIDC is off
+	// (bearer-token deployments).
+	Issuer   string
+	Audience string
 }
 
 // OIDC configures the browser login flow. When IssuerURL is empty the login
@@ -57,6 +61,8 @@ type OIDC struct {
 	Audience string
 	// RedirectURL overrides the request-derived callback URL.
 	RedirectURL string
+	// Scopes requested during the authorization-code flow.
+	Scopes string
 }
 
 type App struct {
@@ -109,12 +115,15 @@ type In struct {
 	AdminGroup  string `env:"BANTERBUS_JWT_ADMIN_GROUP, default=admin"`
 	GroupsClaim string `env:"BANTERBUS_JWT_GROUPS_CLAIM, default=groups"`
 	RoleMap     string `env:"BANTERBUS_ROLE_MAP"`
+	Issuer      string `env:"BANTERBUS_JWT_ISSUER"`
+	Audience    string `env:"BANTERBUS_JWT_AUDIENCE"`
 
 	OIDCIssuerURL    string `env:"BANTERBUS_OIDC_ISSUER_URL"`
 	OIDCClientID     string `env:"BANTERBUS_OIDC_CLIENT_ID"`
 	OIDCClientSecret string `env:"BANTERBUS_OIDC_CLIENT_SECRET"`
 	OIDCAudience     string `env:"BANTERBUS_OIDC_AUDIENCE"`
 	OIDCRedirectURL  string `env:"BANTERBUS_OIDC_REDIRECT_URI"`
+	OIDCScopes       string `env:"BANTERBUS_OIDC_SCOPES, default=openid email profile offline_access"`
 
 	ShowQuestionScreenFor   time.Duration `env:"SHOW_QUESTION_SCREEN_FOR, default=45s"`
 	ShowVotingScreenFor     time.Duration `env:"SHOW_VOTING_SCREEN_FOR, default=60s"`
@@ -177,6 +186,8 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			AdminGroup:  input.AdminGroup,
 			GroupsClaim: input.GroupsClaim,
 			RoleMap:     roleMap,
+			Issuer:      input.Issuer,
+			Audience:    input.Audience,
 		},
 		OIDC: OIDC{
 			IssuerURL:    input.OIDCIssuerURL,
@@ -184,6 +195,7 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			ClientSecret: input.OIDCClientSecret,
 			Audience:     input.OIDCAudience,
 			RedirectURL:  input.OIDCRedirectURL,
+			Scopes:       input.OIDCScopes,
 		},
 		App: App{
 			Environment:   input.Environment,

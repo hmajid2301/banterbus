@@ -180,138 +180,6 @@ func (_c *MockQuestionStore_AddQuestionTranslation_Call) RunAndReturn(run func(c
 	return _c
 }
 
-// CountQuestionsByGroup provides a mock function for the type MockQuestionStore
-func (_mock *MockQuestionStore) CountQuestionsByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
-	ret := _mock.Called(ctx, groupID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for CountQuestionsByGroup")
-	}
-
-	var r0 int64
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (int64, error)); ok {
-		return returnFunc(ctx, groupID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) int64); ok {
-		r0 = returnFunc(ctx, groupID)
-	} else {
-		r0 = ret.Get(0).(int64)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, groupID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockQuestionStore_CountQuestionsByGroup_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountQuestionsByGroup'
-type MockQuestionStore_CountQuestionsByGroup_Call struct {
-	*mock.Call
-}
-
-// CountQuestionsByGroup is a helper method to define mock.On call
-//   - ctx context.Context
-//   - groupID uuid.UUID
-func (_e *MockQuestionStore_Expecter) CountQuestionsByGroup(ctx interface{}, groupID interface{}) *MockQuestionStore_CountQuestionsByGroup_Call {
-	return &MockQuestionStore_CountQuestionsByGroup_Call{Call: _e.mock.On("CountQuestionsByGroup", ctx, groupID)}
-}
-
-func (_c *MockQuestionStore_CountQuestionsByGroup_Call) Run(run func(ctx context.Context, groupID uuid.UUID)) *MockQuestionStore_CountQuestionsByGroup_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uuid.UUID
-		if args[1] != nil {
-			arg1 = args[1].(uuid.UUID)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockQuestionStore_CountQuestionsByGroup_Call) Return(n int64, err error) *MockQuestionStore_CountQuestionsByGroup_Call {
-	_c.Call.Return(n, err)
-	return _c
-}
-
-func (_c *MockQuestionStore_CountQuestionsByGroup_Call) RunAndReturn(run func(ctx context.Context, groupID uuid.UUID) (int64, error)) *MockQuestionStore_CountQuestionsByGroup_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// CountRoundsByQuestion provides a mock function for the type MockQuestionStore
-func (_mock *MockQuestionStore) CountRoundsByQuestion(ctx context.Context, questionID uuid.UUID) (int64, error) {
-	ret := _mock.Called(ctx, questionID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for CountRoundsByQuestion")
-	}
-
-	var r0 int64
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (int64, error)); ok {
-		return returnFunc(ctx, questionID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) int64); ok {
-		r0 = returnFunc(ctx, questionID)
-	} else {
-		r0 = ret.Get(0).(int64)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, questionID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockQuestionStore_CountRoundsByQuestion_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountRoundsByQuestion'
-type MockQuestionStore_CountRoundsByQuestion_Call struct {
-	*mock.Call
-}
-
-// CountRoundsByQuestion is a helper method to define mock.On call
-//   - ctx context.Context
-//   - questionID uuid.UUID
-func (_e *MockQuestionStore_Expecter) CountRoundsByQuestion(ctx interface{}, questionID interface{}) *MockQuestionStore_CountRoundsByQuestion_Call {
-	return &MockQuestionStore_CountRoundsByQuestion_Call{Call: _e.mock.On("CountRoundsByQuestion", ctx, questionID)}
-}
-
-func (_c *MockQuestionStore_CountRoundsByQuestion_Call) Run(run func(ctx context.Context, questionID uuid.UUID)) *MockQuestionStore_CountRoundsByQuestion_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uuid.UUID
-		if args[1] != nil {
-			arg1 = args[1].(uuid.UUID)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockQuestionStore_CountRoundsByQuestion_Call) Return(n int64, err error) *MockQuestionStore_CountRoundsByQuestion_Call {
-	_c.Call.Return(n, err)
-	return _c
-}
-
-func (_c *MockQuestionStore_CountRoundsByQuestion_Call) RunAndReturn(run func(ctx context.Context, questionID uuid.UUID) (int64, error)) *MockQuestionStore_CountRoundsByQuestion_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // CreateQuestionWithTranslation provides a mock function for the type MockQuestionStore
 func (_mock *MockQuestionStore) CreateQuestionWithTranslation(ctx context.Context, arg db.CreateQuestionArgs) (uuid.UUID, error) {
 	ret := _mock.Called(ctx, arg)
@@ -414,7 +282,7 @@ type MockQuestionStore_DeleteGroup_Call struct {
 // DeleteGroup is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockQuestionStore_Expecter) DeleteGroup(ctx interface{}, id interface{}) *MockQuestionStore_DeleteGroup_Call {
+func (_e *MockQuestionStore_Expecter) DeleteGroup(ctx any, id any) *MockQuestionStore_DeleteGroup_Call {
 	return &MockQuestionStore_DeleteGroup_Call{Call: _e.mock.On("DeleteGroup", ctx, id)}
 }
 
@@ -480,7 +348,7 @@ type MockQuestionStore_DeleteQuestionCascade_Call struct {
 // DeleteQuestionCascade is a helper method to define mock.On call
 //   - ctx context.Context
 //   - questionID uuid.UUID
-func (_e *MockQuestionStore_Expecter) DeleteQuestionCascade(ctx interface{}, questionID interface{}) *MockQuestionStore_DeleteQuestionCascade_Call {
+func (_e *MockQuestionStore_Expecter) DeleteQuestionCascade(ctx any, questionID any) *MockQuestionStore_DeleteQuestionCascade_Call {
 	return &MockQuestionStore_DeleteQuestionCascade_Call{Call: _e.mock.On("DeleteQuestionCascade", ctx, questionID)}
 }
 
@@ -546,7 +414,7 @@ type MockQuestionStore_DeleteQuestionTranslation_Call struct {
 // DeleteQuestionTranslation is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.DeleteQuestionTranslationParams
-func (_e *MockQuestionStore_Expecter) DeleteQuestionTranslation(ctx interface{}, arg interface{}) *MockQuestionStore_DeleteQuestionTranslation_Call {
+func (_e *MockQuestionStore_Expecter) DeleteQuestionTranslation(ctx any, arg any) *MockQuestionStore_DeleteQuestionTranslation_Call {
 	return &MockQuestionStore_DeleteQuestionTranslation_Call{Call: _e.mock.On("DeleteQuestionTranslation", ctx, arg)}
 }
 
@@ -710,72 +578,6 @@ func (_c *MockQuestionStore_EnableQuestion_Call) RunAndReturn(run func(ctx conte
 	return _c
 }
 
-// GetGroupByID provides a mock function for the type MockQuestionStore
-func (_mock *MockQuestionStore) GetGroupByID(ctx context.Context, id uuid.UUID) (db.QuestionsGroup, error) {
-	ret := _mock.Called(ctx, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetGroupByID")
-	}
-
-	var r0 db.QuestionsGroup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (db.QuestionsGroup, error)); ok {
-		return returnFunc(ctx, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) db.QuestionsGroup); ok {
-		r0 = returnFunc(ctx, id)
-	} else {
-		r0 = ret.Get(0).(db.QuestionsGroup)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockQuestionStore_GetGroupByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetGroupByID'
-type MockQuestionStore_GetGroupByID_Call struct {
-	*mock.Call
-}
-
-// GetGroupByID is a helper method to define mock.On call
-//   - ctx context.Context
-//   - id uuid.UUID
-func (_e *MockQuestionStore_Expecter) GetGroupByID(ctx interface{}, id interface{}) *MockQuestionStore_GetGroupByID_Call {
-	return &MockQuestionStore_GetGroupByID_Call{Call: _e.mock.On("GetGroupByID", ctx, id)}
-}
-
-func (_c *MockQuestionStore_GetGroupByID_Call) Run(run func(ctx context.Context, id uuid.UUID)) *MockQuestionStore_GetGroupByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uuid.UUID
-		if args[1] != nil {
-			arg1 = args[1].(uuid.UUID)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockQuestionStore_GetGroupByID_Call) Return(questionsGroup db.QuestionsGroup, err error) *MockQuestionStore_GetGroupByID_Call {
-	_c.Call.Return(questionsGroup, err)
-	return _c
-}
-
-func (_c *MockQuestionStore_GetGroupByID_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (db.QuestionsGroup, error)) *MockQuestionStore_GetGroupByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // GetGroupByName provides a mock function for the type MockQuestionStore
 func (_mock *MockQuestionStore) GetGroupByName(ctx context.Context, groupName string) (db.QuestionsGroup, error) {
 	ret := _mock.Called(ctx, groupName)
@@ -810,7 +612,7 @@ type MockQuestionStore_GetGroupByName_Call struct {
 // GetGroupByName is a helper method to define mock.On call
 //   - ctx context.Context
 //   - groupName string
-func (_e *MockQuestionStore_Expecter) GetGroupByName(ctx interface{}, groupName interface{}) *MockQuestionStore_GetGroupByName_Call {
+func (_e *MockQuestionStore_Expecter) GetGroupByName(ctx any, groupName any) *MockQuestionStore_GetGroupByName_Call {
 	return &MockQuestionStore_GetGroupByName_Call{Call: _e.mock.On("GetGroupByName", ctx, groupName)}
 }
 
@@ -938,7 +740,7 @@ type MockQuestionStore_GetQuestionByID_Call struct {
 // GetQuestionByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MockQuestionStore_Expecter) GetQuestionByID(ctx interface{}, id interface{}) *MockQuestionStore_GetQuestionByID_Call {
+func (_e *MockQuestionStore_Expecter) GetQuestionByID(ctx any, id any) *MockQuestionStore_GetQuestionByID_Call {
 	return &MockQuestionStore_GetQuestionByID_Call{Call: _e.mock.On("GetQuestionByID", ctx, id)}
 }
 
@@ -1006,7 +808,7 @@ type MockQuestionStore_GetQuestionTranslations_Call struct {
 // GetQuestionTranslations is a helper method to define mock.On call
 //   - ctx context.Context
 //   - questionID uuid.UUID
-func (_e *MockQuestionStore_Expecter) GetQuestionTranslations(ctx interface{}, questionID interface{}) *MockQuestionStore_GetQuestionTranslations_Call {
+func (_e *MockQuestionStore_Expecter) GetQuestionTranslations(ctx any, questionID any) *MockQuestionStore_GetQuestionTranslations_Call {
 	return &MockQuestionStore_GetQuestionTranslations_Call{Call: _e.mock.On("GetQuestionTranslations", ctx, questionID)}
 }
 
@@ -1106,6 +908,72 @@ func (_c *MockQuestionStore_GetQuestions_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// PatchQuestion provides a mock function for the type MockQuestionStore
+func (_mock *MockQuestionStore) PatchQuestion(ctx context.Context, arg db.PatchQuestionParams) (db.Question, error) {
+	ret := _mock.Called(ctx, arg)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PatchQuestion")
+	}
+
+	var r0 db.Question
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, db.PatchQuestionParams) (db.Question, error)); ok {
+		return returnFunc(ctx, arg)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, db.PatchQuestionParams) db.Question); ok {
+		r0 = returnFunc(ctx, arg)
+	} else {
+		r0 = ret.Get(0).(db.Question)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, db.PatchQuestionParams) error); ok {
+		r1 = returnFunc(ctx, arg)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockQuestionStore_PatchQuestion_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PatchQuestion'
+type MockQuestionStore_PatchQuestion_Call struct {
+	*mock.Call
+}
+
+// PatchQuestion is a helper method to define mock.On call
+//   - ctx context.Context
+//   - arg db.PatchQuestionParams
+func (_e *MockQuestionStore_Expecter) PatchQuestion(ctx any, arg any) *MockQuestionStore_PatchQuestion_Call {
+	return &MockQuestionStore_PatchQuestion_Call{Call: _e.mock.On("PatchQuestion", ctx, arg)}
+}
+
+func (_c *MockQuestionStore_PatchQuestion_Call) Run(run func(ctx context.Context, arg db.PatchQuestionParams)) *MockQuestionStore_PatchQuestion_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 db.PatchQuestionParams
+		if args[1] != nil {
+			arg1 = args[1].(db.PatchQuestionParams)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockQuestionStore_PatchQuestion_Call) Return(question db.Question, err error) *MockQuestionStore_PatchQuestion_Call {
+	_c.Call.Return(question, err)
+	return _c
+}
+
+func (_c *MockQuestionStore_PatchQuestion_Call) RunAndReturn(run func(ctx context.Context, arg db.PatchQuestionParams) (db.Question, error)) *MockQuestionStore_PatchQuestion_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateGroup provides a mock function for the type MockQuestionStore
 func (_mock *MockQuestionStore) UpdateGroup(ctx context.Context, arg db.UpdateGroupParams) (db.QuestionsGroup, error) {
 	ret := _mock.Called(ctx, arg)
@@ -1140,7 +1008,7 @@ type MockQuestionStore_UpdateGroup_Call struct {
 // UpdateGroup is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpdateGroupParams
-func (_e *MockQuestionStore_Expecter) UpdateGroup(ctx interface{}, arg interface{}) *MockQuestionStore_UpdateGroup_Call {
+func (_e *MockQuestionStore_Expecter) UpdateGroup(ctx any, arg any) *MockQuestionStore_UpdateGroup_Call {
 	return &MockQuestionStore_UpdateGroup_Call{Call: _e.mock.On("UpdateGroup", ctx, arg)}
 }
 
@@ -1168,72 +1036,6 @@ func (_c *MockQuestionStore_UpdateGroup_Call) Return(questionsGroup db.Questions
 }
 
 func (_c *MockQuestionStore_UpdateGroup_Call) RunAndReturn(run func(ctx context.Context, arg db.UpdateGroupParams) (db.QuestionsGroup, error)) *MockQuestionStore_UpdateGroup_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateQuestion provides a mock function for the type MockQuestionStore
-func (_mock *MockQuestionStore) UpdateQuestion(ctx context.Context, arg db.UpdateQuestionParams) (db.Question, error) {
-	ret := _mock.Called(ctx, arg)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateQuestion")
-	}
-
-	var r0 db.Question
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, db.UpdateQuestionParams) (db.Question, error)); ok {
-		return returnFunc(ctx, arg)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, db.UpdateQuestionParams) db.Question); ok {
-		r0 = returnFunc(ctx, arg)
-	} else {
-		r0 = ret.Get(0).(db.Question)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, db.UpdateQuestionParams) error); ok {
-		r1 = returnFunc(ctx, arg)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockQuestionStore_UpdateQuestion_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateQuestion'
-type MockQuestionStore_UpdateQuestion_Call struct {
-	*mock.Call
-}
-
-// UpdateQuestion is a helper method to define mock.On call
-//   - ctx context.Context
-//   - arg db.UpdateQuestionParams
-func (_e *MockQuestionStore_Expecter) UpdateQuestion(ctx interface{}, arg interface{}) *MockQuestionStore_UpdateQuestion_Call {
-	return &MockQuestionStore_UpdateQuestion_Call{Call: _e.mock.On("UpdateQuestion", ctx, arg)}
-}
-
-func (_c *MockQuestionStore_UpdateQuestion_Call) Run(run func(ctx context.Context, arg db.UpdateQuestionParams)) *MockQuestionStore_UpdateQuestion_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 db.UpdateQuestionParams
-		if args[1] != nil {
-			arg1 = args[1].(db.UpdateQuestionParams)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockQuestionStore_UpdateQuestion_Call) Return(question db.Question, err error) *MockQuestionStore_UpdateQuestion_Call {
-	_c.Call.Return(question, err)
-	return _c
-}
-
-func (_c *MockQuestionStore_UpdateQuestion_Call) RunAndReturn(run func(ctx context.Context, arg db.UpdateQuestionParams) (db.Question, error)) *MockQuestionStore_UpdateQuestion_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1272,7 +1074,7 @@ type MockQuestionStore_UpsertQuestionTranslation_Call struct {
 // UpsertQuestionTranslation is a helper method to define mock.On call
 //   - ctx context.Context
 //   - arg db.UpsertQuestionTranslationParams
-func (_e *MockQuestionStore_Expecter) UpsertQuestionTranslation(ctx interface{}, arg interface{}) *MockQuestionStore_UpsertQuestionTranslation_Call {
+func (_e *MockQuestionStore_Expecter) UpsertQuestionTranslation(ctx any, arg any) *MockQuestionStore_UpsertQuestionTranslation_Call {
 	return &MockQuestionStore_UpsertQuestionTranslation_Call{Call: _e.mock.On("UpsertQuestionTranslation", ctx, arg)}
 }
 

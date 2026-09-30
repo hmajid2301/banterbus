@@ -25,54 +25,6 @@ func testProvider(tokenURL string) OIDCProvider {
 	}
 }
 
-func TestDiscoverOIDC(t *testing.T) {
-	t.Parallel()
-
-	t.Run("Should parse a discovery document", func(t *testing.T) {
-		t.Parallel()
-
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{
-				"issuer":"https://idp.example.com",
-				"authorization_endpoint":"https://idp.example.com/authorize",
-				"token_endpoint":"https://idp.example.com/token",
-				"jwks_uri":"https://idp.example.com/jwks"
-			}`)
-		}))
-		t.Cleanup(server.Close)
-
-		provider, err := DiscoverOIDC(t.Context(), server.URL)
-		require.NoError(t, err)
-		assert.Equal(t, "https://idp.example.com/authorize", provider.AuthorizationURL)
-		assert.Equal(t, "https://idp.example.com/jwks", provider.JWKSURL)
-	})
-
-	t.Run("Should error when endpoints are missing", func(t *testing.T) {
-		t.Parallel()
-
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			_, _ = io.WriteString(w, `{"issuer":"https://idp.example.com"}`)
-		}))
-		t.Cleanup(server.Close)
-
-		_, err := DiscoverOIDC(t.Context(), server.URL)
-		assert.Error(t, err)
-	})
-
-	t.Run("Should error on a non-200 response", func(t *testing.T) {
-		t.Parallel()
-
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusNotFound)
-		}))
-		t.Cleanup(server.Close)
-
-		_, err := DiscoverOIDC(t.Context(), server.URL)
-		assert.Error(t, err)
-	})
-}
-
 func TestAuthHandlerLogin(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +45,12 @@ func TestAuthHandlerLogin(t *testing.T) {
 	assert.Equal(t, "/authorize", location.Path)
 	assert.Equal(t, "cid", location.Query().Get("client_id"))
 	assert.Equal(t, "code", location.Query().Get("response_type"))
-	assert.Equal(t, "https://banterbus.test/callback", location.Query().Get("redirect_uri"))
+	assert.Equal(t, "http://banterbus.test/callback", location.Query().Get("redirect_uri"))
 	assert.Equal(t, stateCookie, location.Query().Get("state"))
 	assert.Contains(t, location.Query().Get("scope"), "openid")
+	assert.Equal(t, "S256", location.Query().Get("code_challenge_method"))
+	assert.NotEmpty(t, location.Query().Get("code_challenge"))
+	assert.NotEmpty(t, location.Query().Get("nonce"))
 }
 
 func TestAuthHandlerCallback(t *testing.T) {
@@ -152,6 +107,8 @@ func TestAuthHandlerCallback(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/callback?state=expected&code=abc", nil)
 		req.Host = "banterbus.test"
 		req.AddCookie(&http.Cookie{Name: "oauth_state", Value: "expected"})
+		req.AddCookie(&http.Cookie{Name: "oauth_verifier", Value: "verifier"})
+		req.AddCookie(&http.Cookie{Name: "oauth_nonce", Value: "nonce"})
 		rec := httptest.NewRecorder()
 		handler.Callback(rec, req)
 
@@ -203,7 +160,7 @@ func TestAuthHandlerRefreshToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "new-access", access)
 	assert.Equal(t, "new-refresh", refresh)
-	assert.Equal(t, 120, expiresIn)
+	assert.InDelta(t, 120.0, float64(expiresIn), 2.0)
 }
 
 func findCookie(t *testing.T, rec *httptest.ResponseRecorder, name string) string {

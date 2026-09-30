@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/hmajid2301/banterbus/internal/identity"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/transport/http/middleware"
 	"gitlab.com/hmajid2301/banterbus/internal/views"
 	"gitlab.com/hmajid2301/banterbus/internal/views/pages"
 )
@@ -48,13 +49,18 @@ func (s *Server) adminPageHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	canWriteQuestions, canWriteGroups, canReadGroups := s.adminPermissions(ctx)
+
 	data := pages.AdminData{
-		Languages:   languages,
-		Environment: s.Config.Environment,
-		User:        adminUserName(ctx),
-		Groups:      groups,
-		Questions:   questions,
-		Enabled:     "true",
+		Languages:         languages,
+		Environment:       s.Config.Environment,
+		User:              adminUserName(ctx),
+		Groups:            groups,
+		Questions:         questions,
+		Enabled:           "true",
+		CanWriteQuestions: canWriteQuestions,
+		CanWriteGroups:    canWriteGroups,
+		CanEditQuestions:  canWriteQuestions && canReadGroups,
 	}
 
 	templ.Handler(pages.Admin(data)).ServeHTTP(w, r)
@@ -67,7 +73,9 @@ func (s *Server) adminQuestionsTableHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	renderTempl(w, r, pages.QuestionsTable(questions))
+	canWriteQuestions, _, canReadGroups := s.adminPermissions(r.Context())
+	canEdit := canWriteQuestions && canReadGroups
+	renderTempl(w, r, pages.QuestionsTable(questions, canWriteQuestions, canEdit))
 }
 
 func (s *Server) adminNewQuestionFormHandler(w http.ResponseWriter, r *http.Request) {
@@ -268,13 +276,22 @@ func (s *Server) renderGroupsPanel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderTempl(w, r, pages.GroupsPanel(groups))
+	_, canWriteGroups, _ := s.adminPermissions(r.Context())
+	renderTempl(w, r, pages.GroupsPanel(groups, canWriteGroups))
 }
 
-var adminLocales = []string{"en-GB", "de-DE", "pt-PT"}
+// adminPermissions reports the question and group permissions granted to the
+// current request, applying write-implies-read for the read checks.
+func (s *Server) adminPermissions(ctx context.Context) (canWriteQuestions, canWriteGroups, canReadGroups bool) {
+	permissions := middleware.PermissionsFromContext(ctx)
+	canWriteQuestions = permissions[middleware.PermissionQuestionsWrite]
+	canWriteGroups = permissions[middleware.PermissionGroupsWrite]
+	canReadGroups = permissions[middleware.PermissionGroupsRead] || canWriteGroups
+	return
+}
 
 func validLocale(locale string) bool {
-	for _, allowed := range adminLocales {
+	for _, allowed := range service.SupportedLocales() {
 		if locale == allowed {
 			return true
 		}
@@ -283,9 +300,9 @@ func validLocale(locale string) bool {
 }
 
 func adminFilters(r *http.Request) service.GetQuestionFilters {
-	filters := service.GetQuestionFilters{RoundType: r.URL.Query().Get("round_type")}
+	filters := service.GetQuestionFilters{RoundType: r.FormValue("filter_round_type")}
 
-	switch r.URL.Query().Get("enabled") {
+	switch r.FormValue("enabled") {
 	case "all":
 	case "false":
 		value := false
@@ -322,8 +339,5 @@ func adminUserName(ctx context.Context) string {
 }
 
 func renderTempl(w http.ResponseWriter, r *http.Request, component templ.Component) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := component.Render(r.Context(), w); err != nil {
-		http.Error(w, "failed to render", http.StatusInternalServerError)
-	}
+	templ.Handler(component).ServeHTTP(w, r)
 }

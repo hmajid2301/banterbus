@@ -13,7 +13,6 @@ type Claims struct {
 	Subject string
 	Email   string
 	Name    string
-	Groups  []string
 }
 
 // SetInContext returns a context carrying the verified claims.

@@ -45,8 +45,9 @@ pkgs.mkShell {
     # Dev OIDC via mock-oauth2-server (started by `task dev`, test profile).
     # Log in with username `admin` for full admin rights, anything else is a viewer.
     export BANTERBUS_OIDC_ISSUER_URL="http://localhost:''${OAUTH2_PORT:-19091}/default"
-    export BANTERBUS_OIDC_CLIENT_ID=banterbus
+    export BANTERBUS_OIDC_CLIENT_ID=default
     export BANTERBUS_OIDC_CLIENT_SECRET=secret
+    export BANTERBUS_OIDC_SCOPES="openid email profile offline_access questions:read questions:write groups:read groups:write"
     export BANTERBUS_ROLE_MAP='{"viewer":["questions:read","groups:read"]}'
     export CGO_ENABLED=0
     export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:14318

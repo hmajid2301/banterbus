@@ -171,6 +171,17 @@ func mainLogic() error {
 			conf.OIDC.ClientSecret,
 		)
 		authHandler.RedirectURL = conf.OIDC.RedirectURL
+		authHandler.Scopes = conf.OIDC.Scopes
+		authHandler.EndSessionURL = provider.EndSessionURL
+	}
+
+	if conf.OIDC.IssuerURL == "" {
+		if tokenIssuer == "" {
+			tokenIssuer = conf.JWT.Issuer
+		}
+		if conf.OIDC.Audience == "" {
+			conf.OIDC.Audience = conf.JWT.Audience
+		}
 	}
 
 	if conf.OIDC.IssuerURL != "" && conf.OIDC.RedirectURL == "" && !isLocalEnvironment(conf.App.Environment) {
@@ -194,6 +205,11 @@ func mainLogic() error {
 		}
 	}
 
+	tokenAudience := conf.OIDC.Audience
+	if conf.OIDC.IssuerURL != "" && tokenAudience == "" {
+		tokenAudience = conf.OIDC.ClientID
+	}
+
 	serverConfig := transporthttp.ServerConfig{
 		Host:          conf.Server.Host,
 		Port:          conf.Server.Port,
@@ -203,11 +219,14 @@ func mainLogic() error {
 		GroupsClaim:   conf.JWT.GroupsClaim,
 		RoleMap:       conf.JWT.RoleMap,
 		TokenIssuer:   tokenIssuer,
-		TokenAudience: conf.OIDC.Audience,
+		TokenAudience: tokenAudience,
 	}
 	var keyFunc func(token *jwt.Token) (interface{}, error)
 	if k != nil {
 		keyFunc = k.Keyfunc
+	}
+	if authHandler != nil {
+		authHandler.SetTokenVerifier(keyFunc, tokenIssuer)
 	}
 	server := transporthttp.NewServer(
 		subscriber,
