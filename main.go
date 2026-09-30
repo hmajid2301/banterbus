@@ -171,6 +171,9 @@ func mainLogic() error {
 		Port:          conf.Server.Port,
 		DefaultLocale: conf.App.DefaultLocale,
 		Environment:   conf.App.Environment,
+		AdminGroup:    conf.JWT.AdminGroup,
+		GroupsClaim:   conf.JWT.GroupsClaim,
+		RoleMap:       conf.JWT.RoleMap,
 	}
 	var keyFunc func(token *jwt.Token) (interface{}, error)
 	if k != nil {

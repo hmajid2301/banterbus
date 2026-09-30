@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"math"
@@ -32,6 +33,23 @@ type QuestionServicer interface {
 	) ([]service.Question, error)
 	DisableQuestion(ctx context.Context, id uuid.UUID) error
 	EnableQuestion(ctx context.Context, id uuid.UUID) error
+	GetQuestion(ctx context.Context, id uuid.UUID) (service.QuestionDetail, error)
+	UpdateQuestion(
+		ctx context.Context,
+		id uuid.UUID,
+		groupName string,
+		roundType string,
+	) (service.QuestionDetail, error)
+	UpdateTranslation(
+		ctx context.Context,
+		questionID uuid.UUID,
+		locale string,
+		text string,
+	) (service.QuestionTranslation, error)
+	DeleteTranslation(ctx context.Context, questionID uuid.UUID, locale string) error
+	DeleteQuestion(ctx context.Context, id uuid.UUID) (service.DeleteQuestionResult, error)
+	UpdateGroup(ctx context.Context, id uuid.UUID, name string, groupType string) (service.Group, error)
+	DeleteGroup(ctx context.Context, id uuid.UUID) error
 	AddGroup(ctx context.Context, name string, groupType ...string) (service.Group, error)
 	GetGroups(ctx context.Context) ([]service.Group, error)
 }
@@ -80,67 +98,6 @@ func (s *Server) addQuestionHandler(w http.ResponseWriter, r *http.Request) {
 
 type NewQuestionTranslation struct {
 	Text string `json:"text" validate:"required"`
-}
-
-func (s *Server) addQuestionTranslationHandler(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to ready request body", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-	defer r.Body.Close()
-
-	var newQuestion NewQuestionTranslation
-	if err := json.Unmarshal(body, &newQuestion); err != nil {
-		s.Logger.ErrorContext(ctx, "failed to unmarshal json", slog.Any("error", err))
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-
-	validate := validator.New()
-	err = validate.Struct(newQuestion)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to validate json", slog.Any("error", err))
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-
-	id := r.PathValue("id")
-	locale := r.PathValue("locale")
-
-	// Validate locale parameter to prevent path traversal
-	allowedLocales := []string{"en-GB", "de-DE", "pt-PT"}
-	validLocale := false
-	for _, validLoc := range allowedLocales {
-		if locale == validLoc {
-			validLocale = true
-			break
-		}
-	}
-	if !validLocale {
-		s.Logger.WarnContext(ctx, "invalid locale parameter", slog.String("locale", locale))
-		http.Error(w, "Invalid locale", http.StatusBadRequest)
-		return
-	}
-
-	questionID, err := uuid.FromString(id)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to parse question UUID", slog.Any("error", err))
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-
-	_, err = s.QuestionService.AddTranslation(ctx, questionID, newQuestion.Text, locale)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to add question translation", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusCreated)
 }
 
 type Question struct {
@@ -370,4 +327,257 @@ func (s *Server) getGroupsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
+}
+
+type questionDetailResponse struct {
+	ID           string                `json:"id"`
+	GroupID      string                `json:"group_id"`
+	GroupName    string                `json:"group_name"`
+	GroupType    string                `json:"group_type"`
+	RoundType    string                `json:"round_type"`
+	Enabled      bool                  `json:"enabled"`
+	Translations []translationResponse `json:"translations"`
+}
+
+type translationResponse struct {
+	Locale string `json:"locale"`
+	Text   string `json:"text"`
+}
+
+type deleteQuestionResponse struct {
+	Deleted  bool `json:"deleted"`
+	Disabled bool `json:"disabled"`
+}
+
+type UpdateQuestionRequest struct {
+	GroupName string `json:"group_name" validate:"required"`
+	RoundType string `json:"round_type" validate:"required"`
+}
+
+type UpdateGroupRequest struct {
+	Name string `json:"group_name" validate:"required"`
+	Type string `json:"group_type" validate:"required"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func (s *Server) writeQuestionError(ctx context.Context, w http.ResponseWriter, err error, op string) {
+	switch {
+	case errors.Is(err, service.ErrQuestionNotFound),
+		errors.Is(err, service.ErrGroupNotFound),
+		errors.Is(err, service.ErrTranslationNotFound):
+		http.Error(w, err.Error(), http.StatusNotFound)
+	case errors.Is(err, service.ErrDefaultLocale):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	case errors.Is(err, service.ErrGroupInUse):
+		http.Error(w, err.Error(), http.StatusConflict)
+	default:
+		s.Logger.ErrorContext(ctx, "failed to "+op, slog.Any("error", err))
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+	}
+}
+
+func (s *Server) getQuestionByIDHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	detail, err := s.QuestionService.GetQuestion(ctx, id)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "get question")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+}
+
+func (s *Server) updateQuestionHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	var body UpdateQuestionRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+	if err := validator.New().Struct(body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+	if !isValidRoundType(body.RoundType) {
+		http.Error(w, "Invalid round_type", http.StatusBadRequest)
+		return
+	}
+
+	detail, err := s.QuestionService.UpdateQuestion(ctx, id, body.GroupName, body.RoundType)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "update question")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+}
+
+func (s *Server) deleteQuestionHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	result, err := s.QuestionService.DeleteQuestion(ctx, id)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "delete question")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, deleteQuestionResponse{Deleted: result.Deleted, Disabled: result.Disabled})
+}
+
+func (s *Server) updateTranslationHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, locale, ok := questionLocaleFromPath(w, r)
+	if !ok {
+		return
+	}
+
+	var body NewQuestionTranslation
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+	if err := validator.New().Struct(body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	translation, err := s.QuestionService.UpdateTranslation(ctx, id, locale, body.Text)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "update translation")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, translationResponse{Locale: translation.Locale, Text: translation.Text})
+}
+
+func (s *Server) deleteTranslationHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, locale, ok := questionLocaleFromPath(w, r)
+	if !ok {
+		return
+	}
+
+	if err := s.QuestionService.DeleteTranslation(ctx, id, locale); err != nil {
+		s.writeQuestionError(ctx, w, err, "delete translation")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type groupResponse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+func (s *Server) updateGroupHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	var body UpdateGroupRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+	if err := validator.New().Struct(body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	group, err := s.QuestionService.UpdateGroup(ctx, id, body.Name, body.Type)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "update group")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, groupResponse{ID: group.ID, Name: group.Name, Type: group.Type})
+}
+
+func (s *Server) deleteGroupHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	if err := s.QuestionService.DeleteGroup(ctx, id); err != nil {
+		s.writeQuestionError(ctx, w, err, "delete group")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func toQuestionDetailResponse(detail service.QuestionDetail) questionDetailResponse {
+	resp := questionDetailResponse{
+		ID:           detail.ID,
+		GroupID:      detail.GroupID,
+		GroupName:    detail.GroupName,
+		GroupType:    detail.GroupType,
+		RoundType:    detail.RoundType,
+		Enabled:      detail.Enabled,
+		Translations: []translationResponse{},
+	}
+	for _, translation := range detail.Translations {
+		resp.Translations = append(resp.Translations, translationResponse{
+			Locale: translation.Locale,
+			Text:   translation.Text,
+		})
+	}
+	return resp
+}
+
+func isValidRoundType(roundType string) bool {
+	switch roundType {
+	case service.RoundTypeFreeForm, service.RoundTypeMultipleChoice, service.RoundTypeMostLikely:
+		return true
+	default:
+		return false
+	}
+}
+
+func questionLocaleFromPath(w http.ResponseWriter, r *http.Request) (uuid.UUID, string, bool) {
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return uuid.UUID{}, "", false
+	}
+
+	locale := r.PathValue("locale")
+	for _, allowed := range []string{"en-GB", "de-DE", "pt-PT"} {
+		if locale == allowed {
+			return id, locale, true
+		}
+	}
+
+	http.Error(w, "Invalid locale", http.StatusBadRequest)
+	return uuid.UUID{}, "", false
 }

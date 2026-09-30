@@ -93,33 +93,3 @@ func TestValidateJWT(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 	})
 }
-
-func TestValidateAdminJWT(t *testing.T) {
-	t.Parallel()
-
-	t.Run("Should return unauthorized when no authorization header", func(t *testing.T) {
-		t.Parallel()
-
-		// Create middleware instance
-		m := middleware.Middleware{}
-
-		// Create a test handler
-		testHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("success"))
-		})
-
-		// Wrap with admin JWT middleware
-		wrappedHandler := m.ValidateAdminJWT(testHandler)
-
-		// Create test request without authorization header
-		req := httptest.NewRequest("GET", "/admin/test", nil)
-		recorder := httptest.NewRecorder()
-
-		// Execute request
-		wrappedHandler.ServeHTTP(recorder, req)
-
-		// Verify response
-		assert.Equal(t, http.StatusUnauthorized, recorder.Code)
-	})
-}

@@ -23,7 +23,8 @@ func TestLoadConfig(t *testing.T) {
 			"BANTERBUS_LOG_LEVEL", "BANTERBUS_WEBSERVER_HOST", "BANTERBUS_WEBSERVER_PORT",
 			"BANTERBUS_DEFAULT_LOCALE", "BANTERBUS_DEFAULT_GAME", "BANTERBUS_MAX_ROUNDS",
 			"BANTERBUS_AUTO_RECONNECT", "BANTERBUS_DISABLE_TELEMETRY",
-			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "SHOW_QUESTION_SCREEN_FOR",
+			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "BANTERBUS_JWT_GROUPS_CLAIM",
+			"BANTERBUS_ROLE_MAP", "SHOW_QUESTION_SCREEN_FOR",
 			"SHOW_VOTING_SCREEN_FOR", "ALL_READY_TO_NEXT_SCREEN_FOR", "SHOW_REVEAL_SCREEN_FOR",
 			"SHOW_SCORE_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
 		}
@@ -66,8 +67,10 @@ func TestLoadConfig(t *testing.T) {
 				URI: "postgresql://:@:5432/banterbus",
 			},
 			JWT: config.JWT{
-				JWKSURL:    "",
-				AdminGroup: "",
+				JWKSURL:     "",
+				AdminGroup:  "admin",
+				GroupsClaim: "groups",
+				RoleMap:     map[string][]string{},
 			},
 			Timings: config.Timings{
 				ShowQuestionScreenFor:   time.Second * 45,
@@ -95,7 +98,8 @@ func TestLoadConfig(t *testing.T) {
 			"BANTERBUS_LOG_LEVEL", "BANTERBUS_WEBSERVER_HOST", "BANTERBUS_WEBSERVER_PORT",
 			"BANTERBUS_DEFAULT_LOCALE", "BANTERBUS_DEFAULT_GAME", "BANTERBUS_MAX_ROUNDS",
 			"BANTERBUS_AUTO_RECONNECT", "BANTERBUS_DISABLE_TELEMETRY",
-			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "SHOW_QUESTION_SCREEN_FOR",
+			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "BANTERBUS_JWT_GROUPS_CLAIM",
+			"BANTERBUS_ROLE_MAP", "SHOW_QUESTION_SCREEN_FOR",
 			"SHOW_VOTING_SCREEN_FOR", "ALL_READY_TO_NEXT_SCREEN_FOR", "SHOW_REVEAL_SCREEN_FOR",
 			"SHOW_SCORE_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
 		}
@@ -140,8 +144,10 @@ func TestLoadConfig(t *testing.T) {
 				URI: "postgresql:///banterbus?host=/run/postgresql",
 			},
 			JWT: config.JWT{
-				JWKSURL:    "",
-				AdminGroup: "",
+				JWKSURL:     "",
+				AdminGroup:  "admin",
+				GroupsClaim: "groups",
+				RoleMap:     map[string][]string{},
 			},
 			Timings: config.Timings{
 				ShowQuestionScreenFor:   time.Second * 45,
@@ -158,5 +164,22 @@ func TestLoadConfig(t *testing.T) {
 		}
 
 		assert.Equal(t, expectedUnixCfg, actualCfg)
+	})
+}
+
+func TestLoadConfigRoleMap(t *testing.T) {
+	t.Run("Should parse a role map from JSON", func(t *testing.T) {
+		t.Setenv("BANTERBUS_ROLE_MAP", `{"admins":["questions:read","questions:write"]}`)
+
+		cfg, err := config.LoadConfig(t.Context())
+		assert.NoError(t, err)
+		assert.Equal(t, []string{"questions:read", "questions:write"}, cfg.JWT.RoleMap["admins"])
+	})
+
+	t.Run("Should reject an invalid role map", func(t *testing.T) {
+		t.Setenv("BANTERBUS_ROLE_MAP", "not-json")
+
+		_, err := config.LoadConfig(t.Context())
+		assert.Error(t, err)
 	})
 }

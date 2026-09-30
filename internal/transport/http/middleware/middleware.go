@@ -12,4 +12,6 @@ type Middleware struct {
 	Keyfunc       jwt.Keyfunc
 	DisableAuth   bool
 	AdminGroup    string
+	GroupsClaim   string
+	RoleMap       map[string][]string
 }

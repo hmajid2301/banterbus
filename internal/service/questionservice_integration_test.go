@@ -807,3 +807,39 @@ func translationText(detail service.QuestionDetail, locale string) string {
 	}
 	return ""
 }
+
+func TestIntegrationQuestionServiceSoftDelete(t *testing.T) {
+	t.Parallel()
+
+	pool, teardown := setupSubtest(t)
+	t.Cleanup(teardown)
+
+	str := db.NewDB(pool, 3, 100*time.Millisecond)
+	randomizer := randomizer.NewUserRandomizer()
+	ctx, err := getI18nCtx(t.Context())
+	require.NoError(t, err)
+
+	lobbySrv := service.NewLobbyService(str, randomizer, "en-GB")
+	playerSrv := service.NewPlayerService(str, randomizer)
+	svc := service.NewQuestionService(str, randomizer, "en-GB")
+
+	// Start a real game so a round references a seeded question.
+	_, err = startGame(ctx, lobbySrv, playerSrv)
+	require.NoError(t, err)
+
+	var questionID uuid.UUID
+	err = pool.QueryRow(
+		ctx,
+		"SELECT normal_question_id FROM fibbing_it_rounds ORDER BY created_at DESC LIMIT 1",
+	).Scan(&questionID)
+	require.NoError(t, err)
+
+	result, err := svc.DeleteQuestion(ctx, questionID)
+	require.NoError(t, err)
+	assert.True(t, result.Disabled, "question referenced by a round must be disabled, not deleted")
+	assert.False(t, result.Deleted)
+
+	detail, err := svc.GetQuestion(ctx, questionID)
+	require.NoError(t, err)
+	assert.False(t, detail.Enabled)
+}

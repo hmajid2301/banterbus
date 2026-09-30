@@ -111,6 +111,52 @@ func (m *mockQuestionServicer) GetGroups(ctx context.Context) ([]service.Group, 
 	return m.groups, nil
 }
 
+func (m *mockQuestionServicer) GetQuestion(context.Context, uuid.UUID) (service.QuestionDetail, error) {
+	return service.QuestionDetail{}, m.getErr
+}
+
+func (m *mockQuestionServicer) UpdateQuestion(
+	context.Context,
+	uuid.UUID,
+	string,
+	string,
+) (service.QuestionDetail, error) {
+	return service.QuestionDetail{}, m.addErr
+}
+
+func (m *mockQuestionServicer) UpdateTranslation(
+	context.Context,
+	uuid.UUID,
+	string,
+	string,
+) (service.QuestionTranslation, error) {
+	return service.QuestionTranslation{}, m.addErr
+}
+
+func (m *mockQuestionServicer) DeleteTranslation(context.Context, uuid.UUID, string) error {
+	return m.addErr
+}
+
+func (m *mockQuestionServicer) DeleteQuestion(
+	context.Context,
+	uuid.UUID,
+) (service.DeleteQuestionResult, error) {
+	return service.DeleteQuestionResult{}, m.addErr
+}
+
+func (m *mockQuestionServicer) UpdateGroup(
+	context.Context,
+	uuid.UUID,
+	string,
+	string,
+) (service.Group, error) {
+	return service.Group{}, m.addErr
+}
+
+func (m *mockQuestionServicer) DeleteGroup(context.Context, uuid.UUID) error {
+	return m.addErr
+}
+
 func setupGameHandlersTest(t *testing.T) (*httptest.Server, *httpTransport.Server) {
 	loc := i18n.Code("en-GB")
 	internal.InitializeLocales()

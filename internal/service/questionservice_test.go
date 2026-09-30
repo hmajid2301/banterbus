@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -635,5 +636,44 @@ func TestQuestionServiceGroupMutations(t *testing.T) {
 
 		err := srv.DeleteGroup(ctx, id)
 		assert.ErrorIs(t, err, service.ErrGroupNotFound)
+	})
+}
+
+func TestQuestionServiceDeleteRacesForeignKeys(t *testing.T) {
+	t.Parallel()
+
+	id, err := uuid.NewV7()
+	require.NoError(t, err)
+
+	t.Run("Should fall back to disabling when a round appears mid-delete", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
+		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(0), nil)
+		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
+		mockStore.EXPECT().DisableQuestion(ctx, id).Return(db.Question{}, nil)
+
+		got, err := srv.DeleteQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, service.DeleteQuestionResult{Disabled: true}, got)
+	})
+
+	t.Run("Should map a group FK race to ErrGroupInUse", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
+		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(0), nil)
+		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(0), &pgconn.PgError{Code: "23503"})
+
+		err := srv.DeleteGroup(ctx, id)
+		assert.ErrorIs(t, err, service.ErrGroupInUse)
 	})
 }

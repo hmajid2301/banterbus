@@ -7,6 +7,15 @@
 ALTER TABLE questions_i18n
     DROP CONSTRAINT IF EXISTS questions_i18n_question_locale_key;
 
+-- The old constraint permitted duplicate locales for one question. Drop the
+-- duplicates deterministically (keep the newest row per question/locale)
+-- before adding the new key, or the ADD CONSTRAINT below aborts the migration.
+DELETE FROM questions_i18n duplicates
+USING questions_i18n originals
+WHERE duplicates.question_id = originals.question_id
+    AND duplicates.locale = originals.locale
+    AND duplicates.ctid < originals.ctid;
+
 ALTER TABLE questions_i18n
     ADD CONSTRAINT questions_i18n_question_id_locale_key UNIQUE (question_id, locale);
 

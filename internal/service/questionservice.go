@@ -6,6 +6,7 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
@@ -118,17 +119,6 @@ type GetQuestionFilters struct {
 	Enabled   string
 }
 
-// PaginatedQuestionsResult represents paginated question results
-type PaginatedQuestionsResult struct {
-	Questions   []Question `json:"questions"`
-	TotalCount  int32      `json:"total_count"`
-	CurrentPage int32      `json:"current_page"`
-	PageSize    int32      `json:"page_size"`
-	TotalPages  int32      `json:"total_pages"`
-	HasNext     bool       `json:"has_next"`
-	HasPrev     bool       `json:"has_prev"`
-}
-
 // GetQuestions retrieves questions with filters and pagination
 func (q QuestionService) GetQuestions(
 	ctx context.Context,
@@ -171,47 +161,6 @@ func (q QuestionService) GetQuestions(
 	}
 
 	return questions, err
-}
-
-// GetQuestionsWithPagination retrieves questions with complete pagination information
-func (q QuestionService) GetQuestionsWithPagination(
-	ctx context.Context,
-	filters GetQuestionFilters,
-	limit int32,
-	pageNum int32,
-) (PaginatedQuestionsResult, error) {
-
-	if limit <= 0 {
-		limit = 10
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	if pageNum <= 0 {
-		pageNum = 1
-	}
-
-	totalCount := int32(0)
-
-	questions, err := q.GetQuestions(ctx, filters, limit, pageNum)
-	if err != nil {
-		return PaginatedQuestionsResult{}, err
-	}
-
-	totalPages := (totalCount + limit - 1) / limit // Ceiling division
-	if totalPages == 0 {
-		totalPages = 1
-	}
-
-	return PaginatedQuestionsResult{
-		Questions:   questions,
-		TotalCount:  totalCount,
-		CurrentPage: pageNum,
-		PageSize:    limit,
-		TotalPages:  totalPages,
-		HasNext:     pageNum < totalPages,
-		HasPrev:     pageNum > 1,
-	}, nil
 }
 
 func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ...string) (Group, error) {
@@ -390,6 +339,15 @@ func (q QuestionService) DeleteQuestion(ctx context.Context, id uuid.UUID) (Dele
 	}
 
 	if _, err := q.store.DeleteQuestionCascade(ctx, id); err != nil {
+		// A round can be created between the count above and this delete. When
+		// that happens the FK rejects the delete; fall back to disabling so the
+		// caller still gets the intended soft-delete behaviour.
+		if isForeignKeyViolation(err) {
+			if _, disableErr := q.store.DisableQuestion(ctx, id); disableErr != nil {
+				return DeleteQuestionResult{}, disableErr
+			}
+			return DeleteQuestionResult{Disabled: true}, nil
+		}
 		return DeleteQuestionResult{}, err
 	}
 
@@ -440,8 +398,18 @@ func (q QuestionService) DeleteGroup(ctx context.Context, id uuid.UUID) error {
 	}
 
 	if _, err := q.store.DeleteGroup(ctx, id); err != nil {
+		// A question can be added between the count above and this delete; the
+		// FK then rejects the delete, which still means the group is in use.
+		if isForeignKeyViolation(err) {
+			return ErrGroupInUse
+		}
 		return err
 	}
 
 	return nil
+}
+
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }

@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/url"
@@ -39,8 +40,10 @@ type Redis struct {
 }
 
 type JWT struct {
-	JWKSURL    string
-	AdminGroup string
+	JWKSURL     string
+	AdminGroup  string
+	GroupsClaim string
+	RoleMap     map[string][]string
 }
 
 type App struct {
@@ -89,8 +92,10 @@ type In struct {
 	MaxRounds     int    `env:"BANTERBUS_MAX_ROUNDS, default=3"`
 	AutoReconnect bool   `env:"BANTERBUS_AUTO_RECONNECT, default=false"`
 
-	JWKSURL    string `env:"BANTERBUS_JWKS_URL"`
-	AdminGroup string `env:"BANTERBUS_JWT_ADMIN_GROUP"`
+	JWKSURL     string `env:"BANTERBUS_JWKS_URL"`
+	AdminGroup  string `env:"BANTERBUS_JWT_ADMIN_GROUP, default=admin"`
+	GroupsClaim string `env:"BANTERBUS_JWT_GROUPS_CLAIM, default=groups"`
+	RoleMap     string `env:"BANTERBUS_ROLE_MAP"`
 
 	ShowQuestionScreenFor   time.Duration `env:"SHOW_QUESTION_SCREEN_FOR, default=45s"`
 	ShowVotingScreenFor     time.Duration `env:"SHOW_VOTING_SCREEN_FOR, default=60s"`
@@ -111,6 +116,11 @@ func LoadConfig(ctx context.Context) (Config, error) {
 
 	if err := validateServerConfig(input); err != nil {
 		return Config{}, err
+	}
+
+	roleMap, err := parseRoleMap(input.RoleMap)
+	if err != nil {
+		return Config{}, fmt.Errorf("failed to parse role map: %w", err)
 	}
 
 	userinfo := url.UserPassword(input.DBUsername, input.DBPassword)
@@ -144,8 +154,10 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			Address: input.RedisAddress,
 		},
 		JWT: JWT{
-			JWKSURL:    input.JWKSURL,
-			AdminGroup: input.AdminGroup,
+			JWKSURL:     input.JWKSURL,
+			AdminGroup:  input.AdminGroup,
+			GroupsClaim: input.GroupsClaim,
+			RoleMap:     roleMap,
 		},
 		App: App{
 			Environment:   input.Environment,
@@ -185,6 +197,19 @@ func validateServerConfig(cfg In) error {
 	}
 
 	return nil
+}
+
+func parseRoleMap(raw string) (map[string][]string, error) {
+	roleMap := map[string][]string{}
+	if strings.TrimSpace(raw) == "" {
+		return roleMap, nil
+	}
+
+	if err := json.Unmarshal([]byte(raw), &roleMap); err != nil {
+		return nil, err
+	}
+
+	return roleMap, nil
 }
 
 func parseLogLevel(logLevel string) minsev.Severity {

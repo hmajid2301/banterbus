@@ -109,13 +109,15 @@ paths:
         '101':
           description: WebSocket connection established
 
-  # Question Management API
+  # Read-only question listing used by the game client.
   /question:
     get:
       tags:
         - Questions
       summary: Get questions
-      description: Retrieves a paginated list of game questions with optional filters
+      description: |
+        Retrieves a paginated list of game questions with optional filters.
+        Read-only; any authenticated user. Management lives under `/admin/questions`.
       parameters:
         - name: group_name
           in: query
@@ -128,40 +130,32 @@ paths:
           description: Filter by round type
           schema:
             type: string
-            enum: [fibbing_it]
-            example: "fibbing_it"
-        - name: enabled
-          in: query
-          description: Filter by enabled status
-          schema:
-            type: boolean
-            example: true
+            enum: [free_form, multiple_choice, most_likely]
         - name: limit
           in: query
-          description: Number of results per page
           schema:
             type: integer
             minimum: 1
             maximum: 100
-            default: 20
-            example: 20
-        - name: page
+            default: 100
+        - name: page_num
           in: query
-          description: Page number (1-based)
           schema:
             type: integer
             minimum: 1
             default: 1
-            example: 1
       responses:
         '200':
           description: List of questions
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Question'
+                type: object
+                properties:
+                  Questions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Question'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -169,176 +163,258 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-    post:
-      tags:
-        - Questions
-      summary: Create new question
-      description: Creates a new game question
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NewQuestion'
-      responses:
-        '201':
-          description: Question created successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Question'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /question/{id}/locale/{locale}:
-    post:
-      tags:
-        - Questions
-      summary: Add question translation
-      description: Adds a translation for an existing question
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Question ID
-          schema:
-            type: string
-            format: uuid
-        - name: locale
-          in: path
-          required: true
-          description: Locale code (e.g., en, es, fr)
-          schema:
-            type: string
-            pattern: '^[a-z]{2}(-[A-Z]{2})?$'
-            example: "en"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NewQuestionTranslation'
-      responses:
-        '201':
-          description: Translation added successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/QuestionTranslation'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /question/group:
+  # Admin question management. Every route states the permission it requires.
+  /admin/questions:
     get:
-      tags:
-        - Questions
-      summary: Get question groups
-      description: Retrieves all available question groups
+      tags: [Admin]
+      summary: List questions
+      description: Requires the `questions:read` permission.
+      parameters:
+        - name: group_name
+          in: query
+          schema: { type: string }
+        - name: round_type
+          in: query
+          schema:
+            type: string
+            enum: [free_form, multiple_choice, most_likely]
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: page_num
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
       responses:
         '200':
-          description: List of question groups
+          description: List of questions
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Group'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
+                type: object
+                properties:
+                  Questions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Question'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
     post:
-      tags:
-        - Questions
-      summary: Create question group
-      description: Creates a new question group
+      tags: [Admin]
+      summary: Create question
+      description: Requires the `questions:write` permission.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/NewGroup'
+            schema: { $ref: '#/components/schemas/NewQuestion' }
       responses:
-        '201':
-          description: Group created successfully
+        '201': { description: Question created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /admin/questions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/QuestionId'
+    get:
+      tags: [Admin]
+      summary: Get question
+      description: Requires the `questions:read` permission.
+      responses:
+        '200':
+          description: Question with all translations
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Question' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    put:
+      tags: [Admin]
+      summary: Update question
+      description: Replaces the question's round type and group. Requires `questions:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateQuestion' }
+      responses:
+        '200':
+          description: Updated question
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Question' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    delete:
+      tags: [Admin]
+      summary: Delete question
+      description: |
+        Hard-deletes an unplayed question. When a `fibbing_it_round` references it the
+        question is soft-deleted (`enabled=false`) instead. Requires `questions:write`.
+      responses:
+        '200':
+          description: Delete or soft-delete outcome
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeleteQuestionResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /admin/questions/{id}/translations/{locale}:
+    parameters:
+      - $ref: '#/components/parameters/QuestionId'
+      - $ref: '#/components/parameters/Locale'
+    put:
+      tags: [Admin]
+      summary: Upsert question translation
+      description: Inserts or updates the text for a locale. Requires `questions:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewQuestionTranslation' }
+      responses:
+        '200':
+          description: Translation upserted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionTranslation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    delete:
+      tags: [Admin]
+      summary: Delete question translation
+      description: |
+        Deletes a non-default locale; deleting the default locale is a 400.
+        Requires `questions:write`.
+      responses:
+        '204': { description: Translation deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /admin/questions/{id}/enable:
+    parameters:
+      - $ref: '#/components/parameters/QuestionId'
+    post:
+      tags: [Admin]
+      summary: Enable question
+      description: Requires the `questions:write` permission.
+      responses:
+        '200': { description: Question enabled }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /admin/questions/{id}/disable:
+    parameters:
+      - $ref: '#/components/parameters/QuestionId'
+    post:
+      tags: [Admin]
+      summary: Disable question
+      description: Requires the `questions:write` permission.
+      responses:
+        '200': { description: Question disabled }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /admin/groups:
+    get:
+      tags: [Admin]
+      summary: List question groups
+      description: Requires the `groups:read` permission.
+      responses:
+        '200':
+          description: List of groups
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Group'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                type: object
+                properties:
+                  Groups:
+                    type: array
+                    items: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    post:
+      tags: [Admin]
+      summary: Create question group
+      description: Requires the `groups:write` permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewGroup' }
+      responses:
+        '201': { description: Group created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
 
-  # Admin Question Management
-  /question/{id}/enable:
+  /admin/groups/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Group ID
+        schema: { type: string, format: uuid }
     put:
-      tags:
-        - Admin
-      summary: Enable question
-      description: Enables a disabled question (Admin only)
-      security:
-        - BearerAuth: [admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Question ID
-          schema:
-            type: string
-            format: uuid
+      tags: [Admin]
+      summary: Update question group
+      description: Requires the `groups:write` permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateGroup' }
       responses:
         '200':
-          description: Question enabled successfully
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /question/{id}/disable:
-    put:
-      tags:
-        - Admin
-      summary: Disable question
-      description: Disables an active question (Admin only)
-      security:
-        - BearerAuth: [admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Question ID
-          schema:
-            type: string
-            format: uuid
+          description: Updated group
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    delete:
+      tags: [Admin]
+      summary: Delete question group
+      description: |
+        Only allowed when no questions reference the group (otherwise 409).
+        Requires `groups:write`.
       responses:
-        '200':
-          description: Question disabled successfully
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        '204': { description: Group deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Group still has questions
+          content:
+            text/plain:
+              schema: { type: string }
+        '500': { $ref: '#/components/responses/InternalServerError' }
 
 components:
   securitySchemes:
@@ -346,7 +422,29 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: JWT token obtained from your authentication provider
+      description: |
+        JWT token obtained from your authentication provider. Admin routes
+        additionally require the permissions granted by the token's groups claim
+        (see `BANTERBUS_ROLE_MAP`).
+
+  parameters:
+    QuestionId:
+      name: id
+      in: path
+      required: true
+      description: Question ID
+      schema:
+        type: string
+        format: uuid
+    Locale:
+      name: locale
+      in: path
+      required: true
+      description: Locale code
+      schema:
+        type: string
+        enum: [en-GB, de-DE, pt-PT]
+        example: "en-GB"
 
   schemas:
     Question:
@@ -366,7 +464,7 @@ components:
           example: "general"
         round_type:
           type: string
-          enum: [fibbing_it]
+          enum: [free_form, multiple_choice, most_likely]
           description: The type of game round this question is for
         enabled:
           type: boolean
@@ -406,7 +504,7 @@ components:
           maxLength: 100
         round_type:
           type: string
-          enum: [fibbing_it]
+          enum: [free_form, multiple_choice, most_likely]
           description: The type of game round this question is for
 
     QuestionTranslation:
@@ -456,6 +554,10 @@ components:
           type: string
           description: Group name
           example: "general"
+        type:
+          type: string
+          description: Group type
+          example: "questions"
         created_at:
           type: string
           format: date-time
@@ -473,6 +575,46 @@ components:
           minLength: 1
           maxLength: 100
 
+    UpdateQuestion:
+      type: object
+      required:
+        - group_name
+        - round_type
+      properties:
+        group_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "general"
+        round_type:
+          type: string
+          enum: [free_form, multiple_choice, most_likely]
+
+    UpdateGroup:
+      type: object
+      required:
+        - group_name
+        - group_type
+      properties:
+        group_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "general"
+        group_type:
+          type: string
+          example: "questions"
+
+    DeleteQuestionResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          description: True when the question was hard-deleted
+        disabled:
+          type: boolean
+          description: True when the question was soft-deleted because a round references it
+
     Error:
       type: object
       properties:
@@ -487,51 +629,37 @@ components:
     BadRequest:
       description: Invalid request parameters or body
       content:
-        application/json:
+        text/plain:
           schema:
-            $ref: '#/components/schemas/Error'
-          examples:
-            validation_error:
-              summary: Validation error
-              value:
-                error: "Validation failed"
-                details: "Field 'text' is required"
+            type: string
 
     Unauthorized:
       description: Authentication required or invalid token
       content:
-        application/json:
+        text/plain:
           schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: "Unauthorized"
+            type: string
 
     Forbidden:
       description: Insufficient permissions
       content:
-        application/json:
+        text/plain:
           schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: "Forbidden"
+            type: string
 
     NotFound:
       description: Resource not found
       content:
-        application/json:
+        text/plain:
           schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: "Not found"
+            type: string
 
     InternalServerError:
       description: Internal server error
       content:
-        application/json:
+        text/plain:
           schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: "Internal server error"
+            type: string
 
 tags:
   - name: Health

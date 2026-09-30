@@ -29,6 +29,9 @@ type ServerConfig struct {
 	Environment   string
 	DefaultLocale i18n.Code
 	AuthDisabled  bool
+	AdminGroup    string
+	GroupsClaim   string
+	RoleMap       map[string][]string
 }
 
 type websocketer interface {
@@ -70,7 +73,9 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 		Logger:        s.Logger,
 		Keyfunc:       keyfunc,
 		DisableAuth:   config.AuthDisabled,
-		AdminGroup:    "admin",
+		AdminGroup:    config.AdminGroup,
+		GroupsClaim:   config.GroupsClaim,
+		RoleMap:       config.RoleMap,
 	}
 
 	router := middleware.NewRouter()
@@ -87,17 +92,40 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	gameGroup.HandleFunc("/join/{room_code}", s.joinHandler)
 	gameGroup.Handle("/play-again", s.methodHandler(http.MethodPost, s.playAgainHandler))
 
-	// API routes (with locale + auth + CSRF middleware)
+	// API routes (with locale + auth + CSRF middleware). Read-only for the game.
 	csrfMiddleware := middleware.NewCSRFMiddleware()
 	apiGroup := router.Group("api", m.Locale, m.ValidateJWT, csrfMiddleware.CSRF)
-	apiGroup.Handle("/question", s.questionHandler())
-	apiGroup.HandleFunc("/question/{id}/locale/{locale}", s.addQuestionTranslationHandler)
-	apiGroup.Handle("/question/group", s.questionGroupHandler())
+	apiGroup.Handle("GET /question", http.HandlerFunc(s.getQuestionsHandler))
 
-	// Admin routes (with locale + admin auth + CSRF middleware)
-	adminGroup := router.Group("admin", m.Locale, m.ValidateAdminJWT, csrfMiddleware.CSRF)
-	adminGroup.Handle("/question/{id}/enable", s.methodHandler("PUT", s.enableQuestionHandler))
-	adminGroup.Handle("/question/{id}/disable", s.methodHandler("PUT", s.disableQuestionHandler))
+	// Admin routes (with locale + CSRF middleware). The router does not prefix
+	// routes by group name, so every path carries an explicit /admin prefix, and
+	// each route declares the permission it needs (reads included).
+	adminGroup := router.Group("admin", m.Locale, csrfMiddleware.CSRF)
+	questionsRead := adminGroup.With(m.RequirePermission(middleware.PermissionQuestionsRead))
+	questionsWrite := adminGroup.With(m.RequirePermission(middleware.PermissionQuestionsWrite))
+	groupsRead := adminGroup.With(m.RequirePermission(middleware.PermissionGroupsRead))
+	groupsWrite := adminGroup.With(m.RequirePermission(middleware.PermissionGroupsWrite))
+
+	questionsRead.Handle("GET /admin/questions", http.HandlerFunc(s.getQuestionsHandler))
+	questionsWrite.Handle("POST /admin/questions", http.HandlerFunc(s.addQuestionHandler))
+	questionsRead.Handle("GET /admin/questions/{id}", http.HandlerFunc(s.getQuestionByIDHandler))
+	questionsWrite.Handle("PUT /admin/questions/{id}", http.HandlerFunc(s.updateQuestionHandler))
+	questionsWrite.Handle("DELETE /admin/questions/{id}", http.HandlerFunc(s.deleteQuestionHandler))
+	questionsWrite.Handle(
+		"PUT /admin/questions/{id}/translations/{locale}",
+		http.HandlerFunc(s.updateTranslationHandler),
+	)
+	questionsWrite.Handle(
+		"DELETE /admin/questions/{id}/translations/{locale}",
+		http.HandlerFunc(s.deleteTranslationHandler),
+	)
+	questionsWrite.Handle("POST /admin/questions/{id}/enable", http.HandlerFunc(s.enableQuestionHandler))
+	questionsWrite.Handle("POST /admin/questions/{id}/disable", http.HandlerFunc(s.disableQuestionHandler))
+
+	groupsRead.Handle("GET /admin/groups", http.HandlerFunc(s.getGroupsHandler))
+	groupsWrite.Handle("POST /admin/groups", http.HandlerFunc(s.addGroupHandler))
+	groupsWrite.Handle("PUT /admin/groups/{id}", http.HandlerFunc(s.updateGroupHandler))
+	groupsWrite.Handle("DELETE /admin/groups/{id}", http.HandlerFunc(s.deleteGroupHandler))
 
 	s.registerDebugRoutes(router)
 
@@ -127,6 +155,17 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	return finalMux
 }
 
+// methodHandler restricts a handler to a specific HTTP method.
+func (s *Server) methodHandler(method string, handler http.HandlerFunc) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == method {
+			handler(w, r)
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+}
+
 func (s *Server) Serve(ctx context.Context) error {
 	s.Logger.InfoContext(ctx, "serving server")
 	err := s.Server.ListenAndServe()
@@ -141,45 +180,4 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.Logger.InfoContext(ctx, "shutting down server")
 	err := s.Server.Shutdown(ctx)
 	return err
-}
-
-// Helper methods for route organization
-
-// questionHandler handles both GET and POST requests for /question
-func (s *Server) questionHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodPost:
-			s.addQuestionHandler(w, r)
-		case http.MethodGet:
-			s.getQuestionsHandler(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-}
-
-// questionGroupHandler handles both GET and POST requests for /question/group
-func (s *Server) questionGroupHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodPost:
-			s.addGroupHandler(w, r)
-		case http.MethodGet:
-			s.getGroupsHandler(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-}
-
-// methodHandler restricts a handler to a specific HTTP method
-func (s *Server) methodHandler(method string, handler http.HandlerFunc) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == method {
-			handler(w, r)
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
 }
