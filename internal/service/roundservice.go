@@ -35,7 +35,10 @@ type RoundStore interface {
 	GetFibberByRoundID(ctx context.Context, roundID uuid.UUID) (db.FibbingItPlayerRole, error)
 	GetAllPlayersByGameStateID(ctx context.Context, id uuid.UUID) ([]db.GetAllPlayersByGameStateIDRow, error)
 	GetAllPlayersInRoom(ctx context.Context, playerID uuid.UUID) ([]db.GetAllPlayersInRoomRow, error)
-	GetAllPlayersQuestionStateByGameStateID(ctx context.Context, id uuid.UUID) ([]db.GetAllPlayersQuestionStateByGameStateIDRow, error)
+	GetAllPlayersQuestionStateByGameStateID(
+		ctx context.Context,
+		id uuid.UUID,
+	) ([]db.GetAllPlayersQuestionStateByGameStateIDRow, error)
 	UpsertFibbingItAnswer(ctx context.Context, arg db.UpsertFibbingItAnswerParams) (db.FibbingItAnswer, error)
 	GetAnswerIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	ToggleAnswerIsReady(ctx context.Context, playerID uuid.UUID) (db.FibbingItAnswer, error)
@@ -49,8 +52,14 @@ type RoundStore interface {
 	GetAllPlayersVotingIsReady(ctx context.Context, id uuid.UUID) (bool, error)
 	GetAllPlayersVotingIsReadyByPlayerID(ctx context.Context, playerID uuid.UUID) (bool, error)
 	GetVotingState(ctx context.Context, roundID uuid.UUID) ([]db.GetVotingStateRow, error)
-	GetAllVotesForRoundByGameStateID(ctx context.Context, arg db.GetAllVotesForRoundByGameStateIDParams) ([]db.GetAllVotesForRoundByGameStateIDRow, error)
-	GetTotalScoresByGameStateID(ctx context.Context, arg db.GetTotalScoresByGameStateIDParams) ([]db.GetTotalScoresByGameStateIDRow, error)
+	GetAllVotesForRoundByGameStateID(
+		ctx context.Context,
+		arg db.GetAllVotesForRoundByGameStateIDParams,
+	) ([]db.GetAllVotesForRoundByGameStateIDRow, error)
+	GetTotalScoresByGameStateID(
+		ctx context.Context,
+		arg db.GetTotalScoresByGameStateIDParams,
+	) ([]db.GetTotalScoresByGameStateIDRow, error)
 	GetRoomByPlayerID(ctx context.Context, playerID uuid.UUID) (db.Room, error)
 	UpdateRoomState(ctx context.Context, arg db.UpdateRoomStateParams) (db.Room, error)
 	FinishRoom(ctx context.Context, roomID uuid.UUID) (int64, error)
@@ -58,8 +67,14 @@ type RoundStore interface {
 	UpdateStateToReveal(ctx context.Context, arg db.UpdateStateToRevealArgs) (db.UpdateStateToRevealResult, error)
 	UpdateStateToScore(ctx context.Context, arg db.UpdateStateToScoreArgs) (db.UpdateStateToScoreResult, error)
 	UpdateStateToQuestion(ctx context.Context, arg db.UpdateStateToQuestionArgs) (db.UpdateStateToQuestionResult, error)
-	GetRandomQuestionByRound(ctx context.Context, arg db.GetRandomQuestionByRoundParams) ([]db.GetRandomQuestionByRoundRow, error)
-	GetRandomQuestionInGroup(ctx context.Context, arg db.GetRandomQuestionInGroupParams) ([]db.GetRandomQuestionInGroupRow, error)
+	GetRandomQuestionByRound(
+		ctx context.Context,
+		arg db.GetRandomQuestionByRoundParams,
+	) ([]db.GetRandomQuestionByRoundRow, error)
+	GetRandomQuestionInGroup(
+		ctx context.Context,
+		arg db.GetRandomQuestionInGroupParams,
+	) ([]db.GetRandomQuestionInGroupRow, error)
 	PauseGame(ctx context.Context, arg db.PauseGameParams) (db.GameState, error)
 	ResumeGame(ctx context.Context, id uuid.UUID) (db.GameState, error)
 	GetPauseStatus(ctx context.Context, id uuid.UUID) (db.GetPauseStatusRow, error)
@@ -752,7 +767,10 @@ func (r *RoundService) GetQuestionState(ctx context.Context, playerID uuid.UUID)
 	return questionState, nil
 }
 
-func (r *RoundService) getQuestionStateByGameStateID(ctx context.Context, gameStateID uuid.UUID) (QuestionState, error) {
+func (r *RoundService) getQuestionStateByGameStateID(
+	ctx context.Context,
+	gameStateID uuid.UUID,
+) (QuestionState, error) {
 	playersData, err := r.store.GetAllPlayersQuestionStateByGameStateID(ctx, gameStateID)
 	if err != nil {
 		return QuestionState{}, err
@@ -1058,7 +1076,9 @@ func (r *RoundService) UpdateStateToWinner(
 	if err != nil {
 		return WinnerState{}, err
 	} else if gameState != db.FibbingItReveal && gameState != db.FibbingItScoring && gameState != db.FibbingItWinner {
-		return WinnerState{}, errors.New("game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state")
+		return WinnerState{}, errors.New(
+			"game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state",
+		)
 	}
 
 	// Re-entering the winner state (recovery or a duplicate start) refreshes the
@@ -1303,6 +1323,9 @@ func (r *RoundService) GetPauseStatus(ctx context.Context, gameStateID uuid.UUID
 	return status, nil
 }
 
-func (r *RoundService) GetAllPlayersByGameStateID(ctx context.Context, gameStateID uuid.UUID) ([]db.GetAllPlayersByGameStateIDRow, error) {
+func (r *RoundService) GetAllPlayersByGameStateID(
+	ctx context.Context,
+	gameStateID uuid.UUID,
+) ([]db.GetAllPlayersByGameStateIDRow, error) {
 	return r.store.GetAllPlayersByGameStateID(ctx, gameStateID)
 }

@@ -129,9 +129,9 @@ services:
         "/etc/alloy/config.alloy",
       ]
     ports:
-      - 14317:4317
-      - 14318:4318
-      - 12345:12345
+      - ${OTEL_GRPC_PORT:-14317}:4317
+      - ${OTEL_HTTP_PORT:-14318}:4318
+      - ${ALLOY_UI_PORT:-12345}:12345
     volumes:
       - ./docker/config.alloy:/etc/alloy/config.alloy
     depends_on:
