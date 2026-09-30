@@ -173,6 +173,7 @@ func setupGameHandlersTest(t *testing.T) (*httptest.Server, *httpTransport.Serve
 		http.Dir("../../../static"),
 		nil,
 		mockQS,
+		nil,
 		httpTransport.ServerConfig{
 			Host:          "localhost",
 			Port:          8080,
@@ -262,6 +263,7 @@ func TestGameHandlerSubscribe(t *testing.T) {
 			http.Dir("../../../static"),
 			nil,
 			mockQS,
+			nil,
 			httpTransport.ServerConfig{
 				Host:          "localhost",
 				Port:          8080,
@@ -301,6 +303,7 @@ func TestGameHandlerSubscribe(t *testing.T) {
 			http.Dir("../../../static"),
 			nil,
 			mockQS,
+			nil,
 			httpTransport.ServerConfig{
 				Host:          "localhost",
 				Port:          8080,

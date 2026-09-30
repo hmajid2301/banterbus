@@ -1,6 +1,7 @@
 package middleware_test
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"net/http"
@@ -121,4 +122,93 @@ func TestRequirePermissionDisabledAuth(t *testing.T) {
 	m.RequirePermission(middleware.PermissionQuestionsWrite)(okHandler).ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+type stubRefresher struct {
+	access    string
+	refresh   string
+	expiresIn int
+	err       error
+}
+
+func (s stubRefresher) RefreshToken(
+	context.Context,
+	string,
+) (string, string, int, error) {
+	return s.access, s.refresh, s.expiresIn, s.err
+}
+
+func TestRequirePermissionAcceptsAccessTokenCookie(t *testing.T) {
+	t.Parallel()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	m := middleware.Middleware{
+		Keyfunc:     func(*jwt.Token) (any, error) { return &key.PublicKey, nil },
+		GroupsClaim: "groups",
+		RoleMap:     map[string][]string{"question-readers": {"questions:read"}},
+	}
+
+	token := signedToken(t, key, jwt.MapClaims{"groups": []any{"question-readers"}})
+	req := httptest.NewRequest(http.MethodGet, "/admin/questions", nil)
+	req.AddCookie(&http.Cookie{Name: "access_token", Value: token})
+	rec := httptest.NewRecorder()
+	m.RequirePermission(middleware.PermissionQuestionsRead)(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }),
+	).ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestRequirePermissionRefreshesExpiredCookie(t *testing.T) {
+	t.Parallel()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	expired := signedToken(t, key, jwt.MapClaims{
+		"groups": []any{"question-readers"},
+		"exp":    time.Now().Add(-time.Hour).Unix(),
+	})
+	fresh := signedToken(t, key, jwt.MapClaims{"groups": []any{"question-readers"}})
+
+	m := middleware.Middleware{
+		Keyfunc:        func(*jwt.Token) (any, error) { return &key.PublicKey, nil },
+		GroupsClaim:    "groups",
+		RoleMap:        map[string][]string{"question-readers": {"questions:read"}},
+		TokenRefresher: stubRefresher{access: fresh, refresh: "new-refresh", expiresIn: 60},
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/admin/questions", nil)
+	req.AddCookie(&http.Cookie{Name: "access_token", Value: expired})
+	req.AddCookie(&http.Cookie{Name: "refresh_token", Value: "old-refresh"})
+	rec := httptest.NewRecorder()
+	m.RequirePermission(middleware.PermissionQuestionsRead)(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }),
+	).ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	var refreshed string
+	for _, cookie := range rec.Result().Cookies() {
+		if cookie.Name == "access_token" {
+			refreshed = cookie.Value
+		}
+	}
+	assert.Equal(t, fresh, refreshed)
+}
+
+func TestRequirePermissionRedirectsHTMXToLogin(t *testing.T) {
+	t.Parallel()
+
+	m := middleware.Middleware{}
+	req := httptest.NewRequest(http.MethodGet, "/admin/questions", nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	m.RequirePermission(middleware.PermissionQuestionsRead)(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }),
+	).ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/login", rec.Header().Get("HX-Redirect"))
 }

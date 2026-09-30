@@ -21,6 +21,7 @@ type Server struct {
 	Config          ServerConfig
 	Server          *http.Server
 	QuestionService QuestionServicer
+	AuthHandler     *AuthHandler
 }
 
 type ServerConfig struct {
@@ -32,6 +33,8 @@ type ServerConfig struct {
 	AdminGroup    string
 	GroupsClaim   string
 	RoleMap       map[string][]string
+	TokenIssuer   string
+	TokenAudience string
 }
 
 type websocketer interface {
@@ -44,6 +47,7 @@ func NewServer(
 	staticFS http.FileSystem,
 	keyfunc jwt.Keyfunc,
 	questionService QuestionServicer,
+	authHandler *AuthHandler,
 	config ServerConfig,
 
 ) *Server {
@@ -52,9 +56,10 @@ func NewServer(
 		Logger:          logger,
 		Config:          config,
 		QuestionService: questionService,
+		AuthHandler:     authHandler,
 	}
 
-	handler := s.setupHTTPRoutes(config, keyfunc, staticFS)
+	handler := s.setupHTTPRoutes(config, keyfunc, staticFS, authHandler)
 	writeTimeout := 10
 	httpServer := &http.Server{
 		Addr:         fmt.Sprintf("%s:%d", s.Config.Host, s.Config.Port),
@@ -67,7 +72,12 @@ func NewServer(
 	return s
 }
 
-func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, staticFS http.FileSystem) http.Handler {
+func (s *Server) setupHTTPRoutes(
+	config ServerConfig,
+	keyfunc jwt.Keyfunc,
+	staticFS http.FileSystem,
+	authHandler *AuthHandler,
+) http.Handler {
 	m := middleware.Middleware{
 		DefaultLocale: config.DefaultLocale.String(),
 		Logger:        s.Logger,
@@ -76,6 +86,11 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 		AdminGroup:    config.AdminGroup,
 		GroupsClaim:   config.GroupsClaim,
 		RoleMap:       config.RoleMap,
+		TokenIssuer:   config.TokenIssuer,
+		TokenAudience: config.TokenAudience,
+	}
+	if authHandler != nil {
+		m.TokenRefresher = authHandler
 	}
 
 	router := middleware.NewRouter()
@@ -85,6 +100,14 @@ func (s *Server) setupHTTPRoutes(config ServerConfig, keyfunc jwt.Keyfunc, stati
 	publicGroup.HandleFunc("/health", s.healthHandler)
 	publicGroup.HandleFunc("/readiness", s.readinessHandler)
 	publicGroup.Handle("/static/", http.StripPrefix("/static", http.FileServer(staticFS)))
+
+	// Browser login flow (OIDC authorization code). Only registered when OIDC
+	// is configured; otherwise clients must send a bearer token.
+	if authHandler != nil {
+		publicGroup.HandleFunc("GET /login", authHandler.Login)
+		publicGroup.HandleFunc("GET /callback", authHandler.Callback)
+		publicGroup.HandleFunc("GET /logout", authHandler.Logout)
+	}
 
 	// Game routes (with locale middleware)
 	gameGroup := router.Group("game", m.Locale)

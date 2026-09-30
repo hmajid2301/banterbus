@@ -5,9 +5,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/golang-jwt/jwt/v5"
+	"gitlab.com/hmajid2301/banterbus/internal/identity"
 )
 
+// ValidateJWT requires a verified token but no particular permission. It
+// accepts a bearer token or the access_token cookie and populates the identity
+// in the request context.
 func (m Middleware) ValidateJWT(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if m.DisableAuth {
@@ -15,19 +18,14 @@ func (m Middleware) ValidateJWT(next http.Handler) http.Handler {
 			return
 		}
 
-		bearerToken, err := getBearerToken(r.Header.Get("authorization"))
+		claims, err := m.authenticate(w, r)
 		if err != nil {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			m.unauthorized(w, r)
 			return
 		}
 
-		token, err := jwt.Parse(bearerToken, m.Keyfunc)
-		if err != nil || !token.Valid {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		next.ServeHTTP(w, r)
+		ctx := identity.SetInContext(r.Context(), m.identityFromClaims(claims))
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

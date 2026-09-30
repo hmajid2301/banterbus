@@ -151,9 +151,31 @@ func mainLogic() error {
 		}
 	}()
 
+	var authHandler *transporthttp.AuthHandler
+	tokenIssuer := conf.OIDC.IssuerURL
+	jwksURL := conf.JWT.JWKSURL
+	if conf.OIDC.IssuerURL != "" {
+		provider, err := transporthttp.DiscoverOIDC(ctx, conf.OIDC.IssuerURL)
+		if err != nil {
+			return fmt.Errorf("failed to discover OIDC provider: %w", err)
+		}
+		// Discovery is authoritative for the JWKS location and issuer.
+		jwksURL = provider.JWKSURL
+		if provider.IssuerURL != "" {
+			tokenIssuer = provider.IssuerURL
+		}
+		authHandler = transporthttp.NewAuthHandler(
+			logger,
+			provider,
+			conf.OIDC.ClientID,
+			conf.OIDC.ClientSecret,
+		)
+		authHandler.RedirectURL = conf.OIDC.RedirectURL
+	}
+
 	var k keyfunc.Keyfunc
-	if conf.JWT.JWKSURL != "" {
-		storage, err := jwkset.NewStorageFromHTTP(conf.JWT.JWKSURL, jwkset.HTTPClientStorageOptions{Ctx: ctx})
+	if jwksURL != "" {
+		storage, err := jwkset.NewStorageFromHTTP(jwksURL, jwkset.HTTPClientStorageOptions{Ctx: ctx})
 		if err != nil {
 			logger.WarnContext(ctx, "failed to setup jwkset storage, JWT validation disabled", slog.Any("error", err))
 		} else {
@@ -174,12 +196,22 @@ func mainLogic() error {
 		AdminGroup:    conf.JWT.AdminGroup,
 		GroupsClaim:   conf.JWT.GroupsClaim,
 		RoleMap:       conf.JWT.RoleMap,
+		TokenIssuer:   tokenIssuer,
+		TokenAudience: conf.OIDC.Audience,
 	}
 	var keyFunc func(token *jwt.Token) (interface{}, error)
 	if k != nil {
 		keyFunc = k.Keyfunc
 	}
-	server := transporthttp.NewServer(subscriber, logger, http.FS(fsys), keyFunc, questionService, serverConfig)
+	server := transporthttp.NewServer(
+		subscriber,
+		logger,
+		http.FS(fsys),
+		keyFunc,
+		questionService,
+		authHandler,
+		serverConfig,
+	)
 
 	go func() {
 		logger.InfoContext(

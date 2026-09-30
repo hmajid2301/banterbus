@@ -22,6 +22,7 @@ type Config struct {
 	Redis   Redis
 	App     App
 	JWT     JWT
+	OIDC    OIDC
 	Timings Timings
 	Scoring Scoring
 }
@@ -44,6 +45,20 @@ type JWT struct {
 	AdminGroup  string
 	GroupsClaim string
 	RoleMap     map[string][]string
+}
+
+// OIDC configures the browser login flow. When IssuerURL is empty the login
+// routes are not registered and only bearer tokens are accepted.
+type OIDC struct {
+	IssuerURL    string
+	ClientID     string
+	ClientSecret string
+	// Audience is the expected token audience. Optional: when empty, aud is
+	// not validated (some dev issuers do not set a client-id audience).
+	Audience string
+	// RedirectURL is the registered callback URL. Optional: when empty it is
+	// derived from the request host (dev only).
+	RedirectURL string
 }
 
 type App struct {
@@ -96,6 +111,12 @@ type In struct {
 	AdminGroup  string `env:"BANTERBUS_JWT_ADMIN_GROUP, default=admin"`
 	GroupsClaim string `env:"BANTERBUS_JWT_GROUPS_CLAIM, default=groups"`
 	RoleMap     string `env:"BANTERBUS_ROLE_MAP"`
+
+	OIDCIssuerURL    string `env:"BANTERBUS_OIDC_ISSUER_URL"`
+	OIDCClientID     string `env:"BANTERBUS_OIDC_CLIENT_ID"`
+	OIDCClientSecret string `env:"BANTERBUS_OIDC_CLIENT_SECRET"`
+	OIDCAudience     string `env:"BANTERBUS_OIDC_AUDIENCE"`
+	OIDCRedirectURL  string `env:"BANTERBUS_OIDC_REDIRECT_URI"`
 
 	ShowQuestionScreenFor   time.Duration `env:"SHOW_QUESTION_SCREEN_FOR, default=45s"`
 	ShowVotingScreenFor     time.Duration `env:"SHOW_VOTING_SCREEN_FOR, default=60s"`
@@ -158,6 +179,13 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			AdminGroup:  input.AdminGroup,
 			GroupsClaim: input.GroupsClaim,
 			RoleMap:     roleMap,
+		},
+		OIDC: OIDC{
+			IssuerURL:    input.OIDCIssuerURL,
+			ClientID:     input.OIDCClientID,
+			ClientSecret: input.OIDCClientSecret,
+			Audience:     input.OIDCAudience,
+			RedirectURL:  input.OIDCRedirectURL,
 		},
 		App: App{
 			Environment:   input.Environment,

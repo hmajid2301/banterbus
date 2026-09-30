@@ -120,6 +120,7 @@ func newPlayAgainTestServer(t *testing.T) *playAgainTestServer {
 		http.Dir("../../../static"),
 		nil,
 		nil,
+		nil,
 		httpTransport.ServerConfig{
 			Host:          "localhost",
 			Port:          0,

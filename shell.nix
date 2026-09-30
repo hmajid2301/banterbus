@@ -41,7 +41,13 @@ pkgs.mkShell {
     export BANTERBUS_REDIS_ADDRESS="localhost:''${REDIS_PORT:-16379}"
     export BANTERBUS_ENVIRONMENT=local
     export BANTERBUS_AUTO_RECONNECT=true
-    export BANTERBUS_JWKS_URL=http://localhost:9091/default/jwks
+    export BANTERBUS_JWKS_URL="http://localhost:''${OAUTH2_PORT:-19091}/default/jwks"
+    # Dev OIDC via mock-oauth2-server (started by `task dev`, test profile).
+    # Log in with username `admin` for full admin rights, anything else is a viewer.
+    export BANTERBUS_OIDC_ISSUER_URL="http://localhost:''${OAUTH2_PORT:-19091}/default"
+    export BANTERBUS_OIDC_CLIENT_ID=banterbus
+    export BANTERBUS_OIDC_CLIENT_SECRET=secret
+    export BANTERBUS_ROLE_MAP='{"viewer":["questions:read","groups:read"]}'
     export CGO_ENABLED=0
     export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:14318
     export GO_NO_VENDOR_CHECKS=1
