@@ -151,7 +151,6 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 
 	h.setTokenCookies(w, r, tokens)
 
-	// Clear the one-time state cookie.
 	//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
 	http.SetCookie(w, &http.Cookie{
 		Name:     oauthStateCookieName,
@@ -166,8 +165,7 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusFound)
 }
 
-// Logout clears the session cookies and, when the issuer supports it, ends the
-// IdP session too.
+// Logout clears the session and ends the IdP session when supported.
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	for _, name := range []string{accessTokenCookie, refreshTokenCookie, oauthStateCookieName} {
 		//nolint:gosec // Secure is derived from the request scheme to support local HTTP development.
@@ -202,8 +200,7 @@ type tokenResponse struct {
 	IDToken      string `json:"id_token"`
 }
 
-// RefreshToken exchanges a refresh token for a new access token. It satisfies
-// middleware.TokenRefresher.
+// RefreshToken exchanges a refresh token for a new access token.
 func (h *AuthHandler) RefreshToken(
 	ctx context.Context,
 	refreshToken string,

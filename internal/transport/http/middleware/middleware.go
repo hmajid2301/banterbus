@@ -15,8 +15,7 @@ type Middleware struct {
 	GroupsClaim    string
 	RoleMap        map[string][]string
 	TokenRefresher TokenRefresher
-	// TokenIssuer and TokenAudience are optional token claim checks. When set,
-	// a verified token must match them.
+	// Optional token claim checks; enforced only when set.
 	TokenIssuer   string
 	TokenAudience string
 }

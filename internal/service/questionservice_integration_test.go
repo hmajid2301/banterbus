@@ -112,14 +112,14 @@ func TestIntegrationQuestionGetGroupNames(t *testing.T) {
 
 		// Note: These are question groups, not answers. The test verifies group structure correctly.
 		expectedGroups := []service.Group{
-			{ID: "01945c66-891a-7894-ae92-c18087c73a23", Name: "programming"},
-			{ID: "01947acd-d953-76d1-881b-247a59906035", Name: "person"},
-			{ID: "01945c66-891c-7942-9a2a-339a62a74800", Name: "horse"},
-			{ID: "01947acd-d953-76d1-881b-247a59906036", Name: "food"},
-			{ID: "01945c66-891c-7aa2-b6ca-088679706a5b", Name: "colour"},
-			{ID: "01945c66-891b-7d3e-804c-f2e170b0b0ce", Name: "cat"},
-			{ID: "01945c66-891c-74d5-9870-7a8777e37588", Name: "bike"},
-			{ID: "01945c66-891c-7d8a-b404-be384c9515a6", Name: "animal"},
+			{ID: "01945c66-891a-7894-ae92-c18087c73a23", Name: "programming", Type: "questions"},
+			{ID: "01947acd-d953-76d1-881b-247a59906035", Name: "person", Type: "questions"},
+			{ID: "01945c66-891c-7942-9a2a-339a62a74800", Name: "horse", Type: "questions"},
+			{ID: "01947acd-d953-76d1-881b-247a59906036", Name: "food", Type: "questions"},
+			{ID: "01945c66-891c-7aa2-b6ca-088679706a5b", Name: "colour", Type: "questions"},
+			{ID: "01945c66-891b-7d3e-804c-f2e170b0b0ce", Name: "cat", Type: "questions"},
+			{ID: "01945c66-891c-74d5-9870-7a8777e37588", Name: "bike", Type: "questions"},
+			{ID: "01945c66-891c-7d8a-b404-be384c9515a6", Name: "animal", Type: "questions"},
 		}
 		for _, exp := range expectedGroups {
 			assert.Contains(t, groups, exp)
@@ -631,14 +631,18 @@ func TestIntegrationQuestionAddGroup(t *testing.T) {
 
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
-		group, err := questionService.AddGroup(ctx, "cat")
+		group, err := questionService.AddGroup(ctx, "cat-"+uuid.Must(uuid.NewV4()).String())
 		assert.NoError(t, err)
 		expectedGroup := service.Group{
 			ID:   group.ID,
-			Name: "cat",
+			Name: group.Name,
 			Type: "questions",
 		}
 		assert.Equal(t, expectedGroup, group)
+
+		// A duplicate name is rejected by the unique constraint.
+		_, err = questionService.AddGroup(ctx, group.Name)
+		assert.ErrorIs(t, err, service.ErrGroupExists)
 	})
 }
 

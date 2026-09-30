@@ -14,7 +14,7 @@ DELETE FROM questions_i18n duplicates
 USING questions_i18n originals
 WHERE duplicates.question_id = originals.question_id
     AND duplicates.locale = originals.locale
-    AND duplicates.ctid < originals.ctid;
+    AND (duplicates.created_at, duplicates.ctid) < (originals.created_at, originals.ctid);
 
 ALTER TABLE questions_i18n
     ADD CONSTRAINT questions_i18n_question_id_locale_key UNIQUE (question_id, locale);

@@ -421,18 +421,18 @@ WHERE
     ($1::text = '' OR qi.locale = $1)
     AND ($2::text = '' OR q.round_type = $2)
     AND ($3::text = '' OR qg.group_name = $3)
-    AND ($4::boolean IS NULL OR q.enabled = $4)
+    AND q.enabled = COALESCE($4::boolean, q.enabled)
 ORDER BY q.created_at DESC
-LIMIT $5 OFFSET $6
+LIMIT $6 OFFSET $5
 `
 
 type GetQuestionsParams struct {
-	Column1 string
-	Column2 string
-	Column3 string
-	Column4 bool
-	Limit   int32
-	Offset  int32
+	Column1     string
+	Column2     string
+	Column3     string
+	Enabled     pgtype.Bool
+	OffsetCount int32
+	LimitCount  int32
 }
 
 type GetQuestionsRow struct {
@@ -454,9 +454,9 @@ func (q *Queries) GetQuestions(ctx context.Context, arg GetQuestionsParams) ([]G
 		arg.Column1,
 		arg.Column2,
 		arg.Column3,
-		arg.Column4,
-		arg.Limit,
-		arg.Offset,
+		arg.Enabled,
+		arg.OffsetCount,
+		arg.LimitCount,
 	)
 	if err != nil {
 		return nil, err

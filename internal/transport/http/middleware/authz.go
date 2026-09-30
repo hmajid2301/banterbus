@@ -24,8 +24,7 @@ const (
 	refreshTokenCookie = "refresh_token"
 
 	tokenRefreshLeeway = 5 * time.Minute
-	// refreshTokenTTL is deliberately much longer than an access token so the
-	// session survives past access-token expiry.
+	// refreshTokenTTL outlives access tokens so sessions survive expiry.
 	refreshTokenTTL = 30 * 24 * time.Hour
 )
 
@@ -35,9 +34,8 @@ type TokenRefresher interface {
 	RefreshToken(ctx context.Context, refreshToken string) (accessToken, newRefreshToken string, expiresIn int, err error)
 }
 
-// RequirePermission builds middleware that allows the request only when the
-// presented token's groups grant the permission (or a permission that implies
-// it, i.e. a write permission implies the matching read permission).
+// RequirePermission requires a token whose groups grant the permission
+// (a write permission implies its matching read permission).
 func (m Middleware) RequirePermission(permission string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,8 +61,7 @@ func (m Middleware) RequirePermission(permission string) func(http.Handler) http
 	}
 }
 
-// authenticate resolves and verifies a token from the Authorization header or
-// the access_token cookie, transparently refreshing it when possible.
+// authenticate verifies the request token, refreshing it when possible.
 func (m Middleware) authenticate(w http.ResponseWriter, r *http.Request) (jwt.MapClaims, error) {
 	token := extractToken(r)
 	if token == "" {
@@ -162,8 +159,7 @@ func (m Middleware) tryRefresh(w http.ResponseWriter, r *http.Request) (bool, jw
 	return true, claims
 }
 
-// unauthorized redirects htmx requests to the login page and returns 401 for
-// everything else, so the admin UI can recover without a JSON error.
+// unauthorized redirects htmx requests to login and 401s everything else.
 func (m Middleware) unauthorized(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", "/login")

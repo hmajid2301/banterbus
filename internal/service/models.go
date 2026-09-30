@@ -137,18 +137,18 @@ type Scoring struct {
 }
 
 type Question struct {
-	ID        string
-	Text      string
-	GroupName string
-	Locale    string
-	RoundType string
-	Enabled   bool
+	ID        string `json:"id"`
+	Text      string `json:"text"`
+	GroupName string `json:"group_name"`
+	Locale    string `json:"locale"`
+	RoundType string `json:"round_type"`
+	Enabled   bool   `json:"enabled"`
 }
 
 type Group struct {
-	ID   string
-	Name string
-	Type string
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
 }
 
 type QuestionTranslation struct {

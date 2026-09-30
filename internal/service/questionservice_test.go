@@ -225,12 +225,12 @@ func TestQuestionServiceGetQuestions(t *testing.T) {
 			},
 		}
 		mockStore.EXPECT().GetQuestions(ctx, db.GetQuestionsParams{
-			Column1: "en-GB",
-			Column2: "free_form",
-			Column3: "cat",
-			Column4: true,
-			Limit:   100,
-			Offset:  0,
+			Column1:     "en-GB",
+			Column2:     "free_form",
+			Column3:     "cat",
+			Enabled:     pgtype.Bool{},
+			LimitCount:  100,
+			OffsetCount: 0,
 		}).Return(questionsDB, nil)
 
 		filters := service.GetQuestionFilters{
@@ -270,12 +270,12 @@ func TestQuestionServiceGetQuestions(t *testing.T) {
 		ctx := t.Context()
 
 		mockStore.EXPECT().GetQuestions(ctx, db.GetQuestionsParams{
-			Column1: "en-GB",
-			Column2: "free_form",
-			Column3: "cat",
-			Column4: true,
-			Limit:   100,
-			Offset:  0,
+			Column1:     "en-GB",
+			Column2:     "free_form",
+			Column3:     "cat",
+			Enabled:     pgtype.Bool{},
+			LimitCount:  100,
+			OffsetCount: 0,
 		}).Return(nil, fmt.Errorf("fail to get questions"))
 
 		filters := service.GetQuestionFilters{

@@ -131,6 +131,13 @@ paths:
           schema:
             type: string
             enum: [free_form, multiple_choice, most_likely]
+        - name: enabled
+          in: query
+          description: Filter by enabled state. Defaults to true; use `all` to include disabled.
+          schema:
+            type: string
+            enum: [true, false, all]
+            default: "true"
         - name: limit
           in: query
           schema:
@@ -152,7 +159,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  Questions:
+                  questions:
                     type: array
                     items:
                       $ref: '#/components/schemas/Question'
@@ -178,6 +185,13 @@ paths:
           schema:
             type: string
             enum: [free_form, multiple_choice, most_likely]
+        - name: enabled
+          in: query
+          description: Filter by enabled state. Defaults to true; use `all` to include disabled.
+          schema:
+            type: string
+            enum: [true, false, all]
+            default: "true"
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
@@ -192,7 +206,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  Questions:
+                  questions:
                     type: array
                     items:
                       $ref: '#/components/schemas/Question'
@@ -349,7 +363,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  Groups:
+                  groups:
                     type: array
                     items: { $ref: '#/components/schemas/Group' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -574,6 +588,10 @@ components:
           example: "general"
           minLength: 1
           maxLength: 100
+        group_type:
+          type: string
+          description: Group type
+          default: "questions"
 
     UpdateQuestion:
       type: object

@@ -104,17 +104,13 @@ func (r *LobbyService) Create(
 	var roomCode string
 	for {
 		roomCode = r.randomizer.GetRoomCode()
-		room, err := r.store.GetRoomByCode(ctx, roomCode)
+		_, err := r.store.GetRoomByCode(ctx, roomCode)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				break
 			}
 
 			return LobbyCreationResult{}, err
-		}
-
-		if room.RoomState == db.Finished.String() || room.RoomState == db.Abandoned.String() {
-			break
 		}
 	}
 

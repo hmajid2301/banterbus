@@ -156,7 +156,7 @@ func TestLobbyServiceCreate(t *testing.T) {
 		assert.Equal(t, expectedResult, result)
 	})
 
-	t.Run("Should create room successfully, code is used by room", func(t *testing.T) {
+	t.Run("Should create room successfully, retrying a taken code", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockLobbyStore(t)
 		mockRandom := mockService.NewMockRandomizer(t)
@@ -169,11 +169,11 @@ func TestLobbyServiceCreate(t *testing.T) {
 		mockRandom.EXPECT().GetRoomCode().Return(roomCode)
 		mockStore.EXPECT().
 			GetRoomByCode(ctx, roomCode).
-			Return(db.Room{RoomState: db.Created.String()}, nil).
+			Return(db.Room{RoomState: db.Finished.String()}, nil).
 			Times(1)
 		mockStore.EXPECT().
 			GetRoomByCode(ctx, roomCode).
-			Return(db.Room{RoomState: db.Abandoned.String()}, nil).
+			Return(db.Room{}, sql.ErrNoRows).
 			Times(1)
 		mockRandom.EXPECT().GetID().Return(roomID, nil)
 

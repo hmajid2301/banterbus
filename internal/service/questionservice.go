@@ -7,6 +7,7 @@ import (
 	"github.com/gofrs/uuid/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
@@ -105,7 +106,7 @@ func (q QuestionService) GetGroups(ctx context.Context) ([]Group, error) {
 
 	groups := []Group{}
 	for _, g := range groupsDB {
-		group := Group{Name: g.GroupName, ID: g.ID.String()}
+		group := Group{Name: g.GroupName, ID: g.ID.String(), Type: g.GroupType}
 		groups = append(groups, group)
 	}
 
@@ -116,7 +117,8 @@ type GetQuestionFilters struct {
 	Locale    string
 	RoundType string
 	GroupName string
-	Enabled   string
+	// Enabled filters by enabled state. nil means no filter.
+	Enabled *bool
 }
 
 // GetQuestions retrieves questions with filters and pagination
@@ -138,13 +140,18 @@ func (q QuestionService) GetQuestions(
 
 	offset := (pageNum - 1) * limit
 
+	enabled := pgtype.Bool{}
+	if filters.Enabled != nil {
+		enabled = pgtype.Bool{Bool: *filters.Enabled, Valid: true}
+	}
+
 	qq, err := q.store.GetQuestions(ctx, db.GetQuestionsParams{
-		Column1: filters.Locale,
-		Column2: filters.RoundType,
-		Column3: filters.GroupName,
-		Column4: true,
-		Limit:   limit,
-		Offset:  offset,
+		Column1:     filters.Locale,
+		Column2:     filters.RoundType,
+		Column3:     filters.GroupName,
+		Enabled:     enabled,
+		LimitCount:  limit,
+		OffsetCount: offset,
 	})
 
 	questions := make([]Question, 0, len(qq))
@@ -180,6 +187,9 @@ func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ..
 		GroupType: gType,
 	})
 	if err != nil {
+		if isUniqueViolation(err) {
+			return Group{}, ErrGroupExists
+		}
 		return Group{}, err
 	}
 
@@ -204,11 +214,12 @@ var (
 	ErrQuestionNotFound    = errors.New("question not found")
 	ErrGroupNotFound       = errors.New("group not found")
 	ErrGroupInUse          = errors.New("group has questions")
+	ErrGroupExists         = errors.New("group already exists")
 	ErrDefaultLocale       = errors.New("cannot delete the default locale")
 	ErrTranslationNotFound = errors.New("translation not found")
 )
 
-// GetQuestion retrieves a question with its group metadata and all translations.
+// GetQuestion returns a question with its group and all translations.
 func (q QuestionService) GetQuestion(ctx context.Context, id uuid.UUID) (QuestionDetail, error) {
 	row, err := q.store.GetQuestionByID(ctx, id)
 	if err != nil {
@@ -316,8 +327,8 @@ func (q QuestionService) DeleteTranslation(ctx context.Context, questionID uuid.
 	return nil
 }
 
-// DeleteQuestion hard deletes an unplayed question and soft deletes (disables) a
-// question that is referenced by existing rounds, so game history is preserved.
+// DeleteQuestion hard deletes an unplayed question, or disables one referenced
+// by a round so game history survives.
 func (q QuestionService) DeleteQuestion(ctx context.Context, id uuid.UUID) (DeleteQuestionResult, error) {
 	if _, err := q.store.GetQuestionByID(ctx, id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -374,6 +385,9 @@ func (q QuestionService) UpdateGroup(
 		GroupType: groupType,
 	})
 	if err != nil {
+		if isUniqueViolation(err) {
+			return Group{}, ErrGroupExists
+		}
 		return Group{}, err
 	}
 
@@ -412,4 +426,9 @@ func (q QuestionService) DeleteGroup(ctx context.Context, id uuid.UUID) error {
 func isForeignKeyViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }

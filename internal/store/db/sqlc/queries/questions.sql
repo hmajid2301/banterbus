@@ -113,9 +113,9 @@ WHERE
     ($1::text = '' OR qi.locale = $1)
     AND ($2::text = '' OR q.round_type = $2)
     AND ($3::text = '' OR qg.group_name = $3)
-    AND ($4::boolean IS NULL OR q.enabled = $4)
+    AND q.enabled = COALESCE(sqlc.narg(enabled)::boolean, q.enabled)
 ORDER BY q.created_at DESC
-LIMIT $5 OFFSET $6;
+LIMIT sqlc.arg(limit_count) OFFSET sqlc.arg(offset_count);
 
 
 -- name: GetQuestionByID :one

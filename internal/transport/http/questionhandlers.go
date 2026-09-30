@@ -101,7 +101,7 @@ type NewQuestionTranslation struct {
 }
 
 type Question struct {
-	Questions []service.Question
+	Questions []service.Question `json:"questions"`
 }
 
 func (s *Server) getQuestionsHandler(w http.ResponseWriter, r *http.Request) {
@@ -174,10 +174,26 @@ func (s *Server) getQuestionsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var enabled *bool
+	switch r.URL.Query().Get("enabled") {
+	case "", "true":
+		value := true
+		enabled = &value
+	case "false":
+		value := false
+		enabled = &value
+	case "all":
+		enabled = nil
+	default:
+		http.Error(w, "Invalid enabled. Valid values: true, false, all", http.StatusBadRequest)
+		return
+	}
+
 	filters := service.GetQuestionFilters{
 		Locale:    "",
 		RoundType: roundType,
 		GroupName: groupName,
+		Enabled:   enabled,
 	}
 
 	//nolint:gosec // disable G109
@@ -295,7 +311,7 @@ func (s *Server) addGroupHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type Group struct {
-	Groups []service.Group
+	Groups []service.Group `json:"groups"`
 }
 
 func (s *Server) getGroupsHandler(w http.ResponseWriter, r *http.Request) {
@@ -373,7 +389,7 @@ func (s *Server) writeQuestionError(ctx context.Context, w http.ResponseWriter, 
 		http.Error(w, err.Error(), http.StatusNotFound)
 	case errors.Is(err, service.ErrDefaultLocale):
 		http.Error(w, err.Error(), http.StatusBadRequest)
-	case errors.Is(err, service.ErrGroupInUse):
+	case errors.Is(err, service.ErrGroupInUse), errors.Is(err, service.ErrGroupExists):
 		http.Error(w, err.Error(), http.StatusConflict)
 	default:
 		s.Logger.ErrorContext(ctx, "failed to "+op, slog.Any("error", err))

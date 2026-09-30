@@ -53,11 +53,9 @@ type OIDC struct {
 	IssuerURL    string
 	ClientID     string
 	ClientSecret string
-	// Audience is the expected token audience. Optional: when empty, aud is
-	// not validated (some dev issuers do not set a client-id audience).
+	// Audience is validated when set.
 	Audience string
-	// RedirectURL is the registered callback URL. Optional: when empty it is
-	// derived from the request host (dev only).
+	// RedirectURL overrides the request-derived callback URL.
 	RedirectURL string
 }
 
