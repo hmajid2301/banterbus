@@ -25,6 +25,8 @@ type stubServicer struct {
 	updateQuestion    func(context.Context, uuid.UUID, string, string) (service.QuestionDetail, error)
 	updateTranslation func(context.Context, uuid.UUID, string, string) (service.QuestionTranslation, error)
 	updateGroup       func(context.Context, uuid.UUID, string, string) (service.Group, error)
+	getQuestions      func(context.Context, service.GetQuestionFilters, int32, int32) ([]service.Question, error)
+	getGroups         func(context.Context) ([]service.Group, error)
 }
 
 func (s stubServicer) GetQuestion(ctx context.Context, id uuid.UUID) (service.QuestionDetail, error) {
@@ -64,6 +66,19 @@ func (s stubServicer) UpdateGroup(
 	groupType string,
 ) (service.Group, error) {
 	return s.updateGroup(ctx, id, name, groupType)
+}
+
+func (s stubServicer) GetQuestions(
+	ctx context.Context,
+	filters service.GetQuestionFilters,
+	limit int32,
+	pageNum int32,
+) ([]service.Question, error) {
+	return s.getQuestions(ctx, filters, limit, pageNum)
+}
+
+func (s stubServicer) GetGroups(ctx context.Context) ([]service.Group, error) {
+	return s.getGroups(ctx)
 }
 
 func newQuestionTestServer(svc QuestionServicer) *Server {
@@ -315,6 +330,75 @@ func TestUpdateTranslationHandler(t *testing.T) {
 		req.SetPathValue("locale", "fr-FR")
 		rec := httptest.NewRecorder()
 		srv.updateTranslationHandler(rec, req)
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+}
+
+func TestPatchQuestionHandler(t *testing.T) {
+	t.Parallel()
+
+	id, err := uuid.NewV7()
+	require.NoError(t, err)
+
+	t.Run("Should patch only the supplied field", func(t *testing.T) {
+		t.Parallel()
+
+		var gotGroup, gotRound string
+		srv := newQuestionTestServer(stubServicer{
+			getQuestion: func(context.Context, uuid.UUID) (service.QuestionDetail, error) {
+				return service.QuestionDetail{ID: id.String(), GroupName: "cat", RoundType: "free_form"}, nil
+			},
+			updateQuestion: func(
+				_ context.Context, _ uuid.UUID, groupName string, roundType string,
+			) (service.QuestionDetail, error) {
+				gotGroup, gotRound = groupName, roundType
+				return service.QuestionDetail{ID: id.String(), GroupName: groupName, RoundType: roundType}, nil
+			},
+		})
+
+		req := httptest.NewRequest(
+			http.MethodPatch,
+			"/admin/questions/"+id.String(),
+			strings.NewReader(`{"round_type":"most_likely"}`),
+		)
+		req.SetPathValue("id", id.String())
+		rec := httptest.NewRecorder()
+		srv.patchQuestionHandler(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, "cat", gotGroup, "group must be preserved when omitted")
+		assert.Equal(t, "most_likely", gotRound)
+	})
+
+	t.Run("Should reject an empty patch", func(t *testing.T) {
+		t.Parallel()
+		srv := newQuestionTestServer(stubServicer{})
+
+		req := httptest.NewRequest(http.MethodPatch, "/admin/questions/"+id.String(), strings.NewReader(`{}`))
+		req.SetPathValue("id", id.String())
+		rec := httptest.NewRecorder()
+		srv.patchQuestionHandler(rec, req)
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+
+	t.Run("Should reject an invalid round type", func(t *testing.T) {
+		t.Parallel()
+		srv := newQuestionTestServer(stubServicer{
+			getQuestion: func(context.Context, uuid.UUID) (service.QuestionDetail, error) {
+				return service.QuestionDetail{ID: id.String(), GroupName: "cat", RoundType: "free_form"}, nil
+			},
+		})
+
+		req := httptest.NewRequest(
+			http.MethodPatch,
+			"/admin/questions/"+id.String(),
+			strings.NewReader(`{"round_type":"nonsense"}`),
+		)
+		req.SetPathValue("id", id.String())
+		rec := httptest.NewRecorder()
+		srv.patchQuestionHandler(rec, req)
 
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
 	})

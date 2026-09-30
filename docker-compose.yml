@@ -103,11 +103,13 @@ services:
     ports:
       - ${OAUTH2_PORT:-19091}:8080
     environment:
-      # Dev-only issuer. Interactive login where the username "admin" grants the
-      # admin group; any other username maps to a read-only viewer.
+      # Dev-only issuer configured like lettucego's mock: interactive login with
+      # claims templated from the username. `admin` gets the admin group, anyone
+      # else a read-only viewer.
       JSON_CONFIG: |
         {
           "interactiveLogin": true,
+          "httpServer": "NettyWrapper",
           "tokenCallbacks": [
             {
               "issuerId": "default",
@@ -116,18 +118,22 @@ services:
                   "requestParam": "subject",
                   "match": "admin",
                   "claims": {
-                    "groups": ["admin"],
-                    "email": "admin@banterbus.local",
-                    "name": "Dev Admin"
+                    "sub": "$${subject}",
+                    "aud": ["default"],
+                    "email": "$${subject}",
+                    "name": "Dev Admin",
+                    "groups": ["admin"]
                   }
                 },
                 {
                   "requestParam": "subject",
                   "match": ".*",
                   "claims": {
-                    "groups": ["viewer"],
-                    "email": "viewer@banterbus.local",
-                    "name": "Dev Viewer"
+                    "sub": "$${subject}",
+                    "aud": ["default"],
+                    "email": "$${subject}",
+                    "name": "$${subject}",
+                    "groups": ["viewer"]
                   }
                 }
               ]

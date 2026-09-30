@@ -1,0 +1,239 @@
+package pages
+
+import (
+	"gitlab.com/hmajid2301/banterbus/internal/service"
+	"gitlab.com/hmajid2301/banterbus/internal/views/layouts"
+)
+
+// AdminData is everything the admin page needs for its first render.
+type AdminData struct {
+	Languages   map[string]string
+	Environment string
+	User        string
+	Groups      []service.Group
+	Questions   []service.Question
+	RoundType   string
+	Enabled     string
+}
+
+templ Admin(data AdminData) {
+	@layouts.Base(data.Languages, data.Environment) {
+		<div class="w-full min-w-0 space-y-6 text-left">
+			<div class="flex justify-between items-center">
+				<div class="min-w-0">
+					<h2 class="text-2xl text-text font-header">Admin</h2>
+					<p class="text-sm text-subtext0">Manage questions, translations and groups.</p>
+				</div>
+				<div class="flex items-center space-x-3 text-sm text-subtext0">
+					<span class="truncate">{ data.User }</span>
+					<a href="/logout" class="inline-flex h-8 items-center rounded-md border px-3 hover:bg-surface1 border-surface1">Log out</a>
+				</div>
+			</div>
+
+			<form
+				class="flex flex-col gap-3 p-3 rounded-lg sm:flex-row sm:flex-wrap sm:items-end bg-surface0"
+				hx-get="/admin/questions/list"
+				hx-target="#questions-table"
+				hx-trigger="change, submit"
+			>
+				<label class="flex flex-col text-sm text-text2">
+					Round type
+					<select name="round_type" class="p-2 rounded bg-overlay0 text-text">
+						<option value="" selected?={ data.RoundType == "" }>Any</option>
+						for _, roundType := range roundTypes {
+							<option value={ roundType } selected?={ data.RoundType == roundType }>{ humanize(roundType) }</option>
+						}
+					</select>
+				</label>
+				<label class="flex flex-col text-sm text-text2">
+					Enabled
+					<select name="enabled" class="p-2 rounded bg-overlay0 text-text">
+						for _, option := range enabledOptions {
+							<option value={ option } selected?={ data.Enabled == option }>{ enabledLabel(option) }</option>
+						}
+					</select>
+				</label>
+				<button type="button" class="px-3 py-2 text-sm font-medium rounded-md bg-text2 text-black" hx-get="/admin/questions/new" hx-target="#question-form">
+					New question
+				</button>
+			</form>
+
+			<div id="questions-table">
+				@QuestionsTable(data.Questions)
+			</div>
+
+			<div id="question-form"></div>
+
+			<div id="groups-panel">
+				@GroupsPanel(data.Groups)
+			</div>
+		</div>
+		@adminScript()
+	}
+}
+
+templ QuestionsTable(questions []service.Question) {
+	<div class="overflow-x-auto rounded-xl border shadow-sm bg-surface0 border-surface1">
+		<table class="w-full min-w-[720px] text-sm text-left">
+			<thead class="sticky top-0 z-10 text-xs tracking-wide uppercase bg-surface0 text-subtext0">
+				<tr>
+					<th class="p-2">Question</th>
+					<th class="p-2">Group</th>
+					<th class="p-2">Round</th>
+					<th class="p-2">Locale</th>
+					<th class="p-2">Enabled</th>
+					<th class="p-2">Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				if len(questions) == 0 {
+					<tr>
+						<td class="p-3 text-text2" colspan="6">No questions found.</td>
+					</tr>
+				}
+				for _, question := range questions {
+					<tr class="border-t hover:bg-surface1/40 border-surface1">
+						<td class="p-2.5 text-text">{ question.Text }</td>
+						<td class="p-2.5"><span class="text-xs px-2 py-0.5 rounded-full border bg-base/40 text-subtext0 border-surface1 whitespace-nowrap">{ humanize(question.GroupName) }</span></td>
+						<td class="p-2.5"><span class="text-xs px-2 py-0.5 rounded-full border bg-base/40 text-subtext0 border-surface1 whitespace-nowrap">{ humanize(question.RoundType) }</span></td>
+						<td class="p-2.5"><span class="text-xs px-2 py-0.5 rounded-full border bg-base/40 text-subtext0 border-surface1 whitespace-nowrap">{ question.Locale }</span></td>
+						<td class="p-2">
+							if question.Enabled {
+								<span class="text-xs px-2 py-0.5 rounded-full bg-green text-black">enabled</span>
+							} else {
+								<span class="text-xs px-2 py-0.5 rounded-full bg-surface2 text-text2">disabled</span>
+							}
+						</td>
+						<td class="p-2.5">
+							<div class="flex gap-2 whitespace-nowrap">
+								<button
+									class="px-2.5 py-1.5 text-xs rounded-md border hover:bg-surface1 text-text border-surface1"
+									hx-get={ "/admin/questions/" + question.ID + "/edit" }
+									hx-target="#question-form"
+								>
+									Edit
+								</button>
+								<button
+									class="px-2.5 py-1.5 text-xs rounded-md border hover:bg-surface1 text-subtext1 border-surface1"
+									hx-post={ "/admin/questions/" + question.ID + "/toggle" }
+									hx-target="#questions-table"
+								>
+									Toggle
+								</button>
+								<button
+									class="px-2.5 py-1.5 text-xs rounded-md border hover:bg-red/10 text-red border-red/40"
+									hx-post={ "/admin/questions/" + question.ID + "/delete" }
+									hx-target="#questions-table"
+									hx-confirm="Delete this question?"
+								>
+									Delete
+								</button>
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ QuestionForm(question service.QuestionDetail, groups []service.Group, isNew bool) {
+	<div class="p-4 space-y-4 rounded-lg border bg-surface0 border-surface1">
+		<h3 class="text-lg text-text">
+			if isNew {
+				New question
+			} else {
+				Edit question
+			}
+		</h3>
+		<form class="space-y-3" hx-post="/admin/questions/save" hx-target="#questions-table">
+			<input type="hidden" name="id" value={ question.ID }/>
+			<label class="block text-sm text-text2">
+				Question text (en-GB)
+				<input name="text" class="p-2 w-full rounded bg-overlay0 text-text" value={ translationFor(question, "en-GB") }/>
+			</label>
+			<div class="flex gap-3">
+				<label class="flex-1 text-sm text-text2">
+					Group
+					<select name="group_name" class="p-2 w-full rounded bg-overlay0 text-text">
+						for _, group := range groups {
+							<option value={ group.Name } selected?={ group.Name == question.GroupName }>{ humanize(group.Name) }</option>
+						}
+					</select>
+				</label>
+				<label class="flex-1 text-sm text-text2">
+					Round type
+					<select name="round_type" class="p-2 w-full rounded bg-overlay0 text-text">
+						for _, roundType := range roundTypes {
+							<option value={ roundType } selected?={ roundType == question.RoundType }>{ humanize(roundType) }</option>
+						}
+					</select>
+				</label>
+			</div>
+			<div class="flex gap-2">
+				<button type="submit" class="px-3 py-2 rounded bg-text2 text-black">Save</button>
+				<button type="button" class="px-3 py-2 rounded bg-surface2 text-text" onclick="document.getElementById('question-form').innerHTML = ''">
+					Cancel
+				</button>
+			</div>
+		</form>
+
+		if !isNew {
+			<div class="pt-3 space-y-2 border-t border-surface1">
+				<h4 class="text-text">Translations</h4>
+				for _, locale := range locales {
+					<form class="flex gap-2 items-end" hx-post={ "/admin/questions/" + question.ID + "/translation" } hx-target="#question-form">
+						<input type="hidden" name="locale" value={ locale }/>
+						<label class="flex-1 text-sm text-text2">
+							{ locale }
+							<input name="text" class="p-2 w-full rounded bg-overlay0 text-text" value={ translationFor(question, locale) }/>
+						</label>
+						<button type="submit" class="px-2 py-1 rounded bg-surface2 text-text">Save</button>
+					</form>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ GroupsPanel(groups []service.Group) {
+	<div class="space-y-3">
+		<h3 class="text-lg text-text">Groups</h3>
+		<ul class="divide-y rounded-lg bg-surface0 divide-surface1">
+			for _, group := range groups {
+				<li class="flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
+					<form class="flex flex-1 gap-2 min-w-0" hx-post="/admin/groups/save" hx-target="#groups-panel">
+						<input type="hidden" name="id" value={ group.ID }/>
+						<input name="name" class="p-2 flex-1 min-w-0 rounded bg-overlay0 text-text" value={ group.Name }/>
+						<input name="type" class="p-2 min-w-0 rounded bg-overlay0 text-text" value={ group.Type }/>
+						<button type="submit" class="px-2 py-1 rounded bg-surface2 text-text">Rename</button>
+					</form>
+					<button
+						class="px-2 py-1 rounded bg-red text-black"
+						hx-post={ "/admin/groups/" + group.ID + "/delete" }
+						hx-target="#groups-panel"
+						hx-confirm="Delete this group?"
+					>
+						Delete
+					</button>
+				</li>
+			}
+		</ul>
+		<form class="flex flex-col gap-2 sm:flex-row" hx-post="/admin/groups/save" hx-target="#groups-panel">
+			<input name="name" placeholder="New group name" class="p-2 flex-1 min-w-0 rounded bg-overlay0 text-text"/>
+			<input type="hidden" name="type" value="questions"/>
+			<button type="submit" class="px-2 py-1 rounded bg-text2 text-black">Add group</button>
+		</form>
+	</div>
+}
+
+templ adminScript() {
+	<script>
+		document.addEventListener("htmx:configRequest", (event) => {
+			const match = document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);
+			if (match) {
+				event.detail.headers["X-CSRF-Token"] = decodeURIComponent(match[1]);
+			}
+		});
+	</script>
+}

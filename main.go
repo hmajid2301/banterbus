@@ -173,6 +173,12 @@ func mainLogic() error {
 		authHandler.RedirectURL = conf.OIDC.RedirectURL
 	}
 
+	if conf.OIDC.IssuerURL != "" && conf.OIDC.RedirectURL == "" && !isLocalEnvironment(conf.App.Environment) {
+		return fmt.Errorf(
+			"BANTERBUS_OIDC_REDIRECT_URI must be set when OIDC is configured outside local development",
+		)
+	}
+
 	var k keyfunc.Keyfunc
 	if jwksURL != "" {
 		storage, err := jwkset.NewStorageFromHTTP(jwksURL, jwkset.HTTPClientStorageOptions{Ctx: ctx})
@@ -228,6 +234,15 @@ func mainLogic() error {
 	terminateHandler(shutdownCtx, shutdownCancel, logger, server, subscriber)
 
 	return nil
+}
+
+func isLocalEnvironment(environment string) bool {
+	switch environment {
+	case "local", "test", "development":
+		return true
+	default:
+		return false
+	}
 }
 
 func terminateHandler(

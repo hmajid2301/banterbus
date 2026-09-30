@@ -44,12 +44,12 @@ templ Base(languages map[string]string, environment string) {
 				@components.Header(languages)
 				<section class="flex min-h-screen flex-col items-center justify-center px-3 sm:px-6 md:px-16 lg:px-20">
 					<div class="bg-surface0 w-full max-w-3xl rounded-xl py-4 sm:py-8">
-						<div class="flex flex-col items-center justify-center">
-							<div class="flex flex-col items-center space-y-6 sm:space-y-10">
+						<div class="flex flex-col items-center justify-center w-full min-w-0">
+							<div class="flex flex-col items-center space-y-6 sm:space-y-10 w-full max-w-full min-w-0">
 								<h1 class="text-text text-shadow-custom text-center font-header text-3xl tracking-tighter sm:text-5xl md:text-7xl lg:text-8xl">
 									Banter Bus
 								</h1>
-								<div id="page" class="w-full font-main">
+								<div id="page" class="w-full min-w-0 font-main">
 									{ children... }
 								</div>
 							</div>

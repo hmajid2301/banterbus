@@ -88,8 +88,7 @@ func (s *Server) addQuestionHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err = s.QuestionService.Add(ctx, newQuestion.Text, newQuestion.GroupName, newQuestion.RoundType)
 	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to add question", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		s.writeQuestionError(ctx, w, err, "add question")
 		return
 	}
 
@@ -239,8 +238,7 @@ func (s *Server) disableQuestionHandler(w http.ResponseWriter, r *http.Request) 
 
 	err = s.QuestionService.DisableQuestion(ctx, questionID)
 	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to disable question", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		s.writeQuestionError(ctx, w, err, "disable question")
 		return
 	}
 
@@ -261,8 +259,7 @@ func (s *Server) enableQuestionHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = s.QuestionService.EnableQuestion(ctx, questionID)
 	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to enable question", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		s.writeQuestionError(ctx, w, err, "enable question")
 		return
 	}
 
@@ -302,8 +299,7 @@ func (s *Server) addGroupHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err = s.QuestionService.AddGroup(ctx, newGroup.Name, newGroup.Type)
 	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to add groups", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		s.writeQuestionError(ctx, w, err, "add group")
 		return
 	}
 
@@ -370,6 +366,12 @@ type UpdateQuestionRequest struct {
 	RoundType string `json:"round_type" validate:"required"`
 }
 
+// PatchQuestionRequest updates only the supplied fields.
+type PatchQuestionRequest struct {
+	GroupName *string `json:"group_name"`
+	RoundType *string `json:"round_type"`
+}
+
 type UpdateGroupRequest struct {
 	Name string `json:"group_name" validate:"required"`
 	Type string `json:"group_type" validate:"required"`
@@ -387,7 +389,11 @@ func (s *Server) writeQuestionError(ctx context.Context, w http.ResponseWriter, 
 		errors.Is(err, service.ErrGroupNotFound),
 		errors.Is(err, service.ErrTranslationNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
-	case errors.Is(err, service.ErrDefaultLocale):
+	case errors.Is(err, service.ErrDefaultLocale),
+		errors.Is(err, service.ErrQuestionTextInvalid),
+		errors.Is(err, service.ErrGroupNameInvalid),
+		errors.Is(err, service.ErrGroupTypeInvalid),
+		errors.Is(err, service.ErrRoundTypeInvalid):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	case errors.Is(err, service.ErrGroupInUse), errors.Is(err, service.ErrGroupExists):
 		http.Error(w, err.Error(), http.StatusConflict)
@@ -437,6 +443,53 @@ func (s *Server) updateQuestionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	detail, err := s.QuestionService.UpdateQuestion(ctx, id, body.GroupName, body.RoundType)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "update question")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toQuestionDetailResponse(detail))
+}
+
+func (s *Server) patchQuestionHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := uuid.FromString(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	var body PatchQuestionRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return
+	}
+	if body.GroupName == nil && body.RoundType == nil {
+		http.Error(w, "at least one of group_name or round_type is required", http.StatusBadRequest)
+		return
+	}
+
+	current, err := s.QuestionService.GetQuestion(ctx, id)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "get question")
+		return
+	}
+
+	groupName := current.GroupName
+	if body.GroupName != nil {
+		groupName = *body.GroupName
+	}
+
+	roundType := current.RoundType
+	if body.RoundType != nil {
+		if !isValidRoundType(*body.RoundType) {
+			http.Error(w, "Invalid round_type", http.StatusBadRequest)
+			return
+		}
+		roundType = *body.RoundType
+	}
+
+	detail, err := s.QuestionService.UpdateQuestion(ctx, id, groupName, roundType)
 	if err != nil {
 		s.writeQuestionError(ctx, w, err, "update question")
 		return

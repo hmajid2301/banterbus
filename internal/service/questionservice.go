@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/jackc/pgx/v5"
@@ -57,6 +58,19 @@ func (q QuestionService) Add(
 	group string,
 	roundType string,
 ) (Question, error) {
+	text = strings.TrimSpace(text)
+	group = strings.TrimSpace(group)
+
+	if err := validateQuestionText(text); err != nil {
+		return Question{}, err
+	}
+	if err := validateGroupName(group); err != nil {
+		return Question{}, err
+	}
+	if err := validateRoundType(roundType); err != nil {
+		return Question{}, err
+	}
+
 	u, err := q.store.CreateQuestionWithTranslation(ctx, db.CreateQuestionArgs{
 		GameName:  DefaultGameName,
 		GroupName: group,
@@ -81,6 +95,11 @@ func (q QuestionService) AddTranslation(
 	text string,
 	locale string,
 ) (QuestionTranslation, error) {
+	text = strings.TrimSpace(text)
+	if err := validateQuestionText(text); err != nil {
+		return QuestionTranslation{}, err
+	}
+
 	u, err := q.randomizer.GetID()
 	if err != nil {
 		return QuestionTranslation{}, err
@@ -171,14 +190,22 @@ func (q QuestionService) GetQuestions(
 }
 
 func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ...string) (Group, error) {
-	u, err := q.randomizer.GetID()
-	if err != nil {
-		return Group{}, err
-	}
-
 	gType := "questions"
 	if len(groupType) > 0 {
 		gType = groupType[0]
+	}
+	name = strings.TrimSpace(name)
+
+	if err := validateGroupName(name); err != nil {
+		return Group{}, err
+	}
+	if !allowedGroupTypes[gType] {
+		return Group{}, ErrGroupTypeInvalid
+	}
+
+	u, err := q.randomizer.GetID()
+	if err != nil {
+		return Group{}, err
 	}
 
 	_, err = q.store.AddGroup(ctx, db.AddGroupParams{
@@ -202,13 +229,24 @@ func (q QuestionService) AddGroup(ctx context.Context, name string, groupType ..
 
 func (q QuestionService) DisableQuestion(ctx context.Context, id uuid.UUID) error {
 	_, err := q.store.DisableQuestion(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrQuestionNotFound
+	}
 	return err
 }
 
 func (q QuestionService) EnableQuestion(ctx context.Context, id uuid.UUID) error {
 	_, err := q.store.EnableQuestion(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrQuestionNotFound
+	}
 	return err
 }
+
+const (
+	MaxQuestionTextLength = 500
+	MaxGroupNameLength    = 100
+)
 
 var (
 	ErrQuestionNotFound    = errors.New("question not found")
@@ -217,7 +255,43 @@ var (
 	ErrGroupExists         = errors.New("group already exists")
 	ErrDefaultLocale       = errors.New("cannot delete the default locale")
 	ErrTranslationNotFound = errors.New("translation not found")
+	ErrQuestionTextInvalid = errors.New("question text must be 1-500 characters")
+	ErrGroupNameInvalid    = errors.New("group name must be 1-100 characters")
+	ErrGroupTypeInvalid    = errors.New("invalid group type")
+	ErrRoundTypeInvalid    = errors.New("invalid round type")
 )
+
+var (
+	allowedGroupTypes = map[string]bool{"questions": true}
+	allowedRoundTypes = map[string]bool{
+		RoundTypeFreeForm:       true,
+		RoundTypeMultipleChoice: true,
+		RoundTypeMostLikely:     true,
+	}
+)
+
+func validateRoundType(roundType string) error {
+	if !allowedRoundTypes[roundType] {
+		return ErrRoundTypeInvalid
+	}
+	return nil
+}
+
+func validateQuestionText(text string) error {
+	length := len([]rune(strings.TrimSpace(text)))
+	if length == 0 || length > MaxQuestionTextLength {
+		return ErrQuestionTextInvalid
+	}
+	return nil
+}
+
+func validateGroupName(name string) error {
+	length := len([]rune(strings.TrimSpace(name)))
+	if length == 0 || length > MaxGroupNameLength {
+		return ErrGroupNameInvalid
+	}
+	return nil
+}
 
 // GetQuestion returns a question with its group and all translations.
 func (q QuestionService) GetQuestion(ctx context.Context, id uuid.UUID) (QuestionDetail, error) {
@@ -259,6 +333,14 @@ func (q QuestionService) UpdateQuestion(
 	groupName string,
 	roundType string,
 ) (QuestionDetail, error) {
+	groupName = strings.TrimSpace(groupName)
+	if err := validateGroupName(groupName); err != nil {
+		return QuestionDetail{}, err
+	}
+	if err := validateRoundType(roundType); err != nil {
+		return QuestionDetail{}, err
+	}
+
 	group, err := q.store.GetGroupByName(ctx, groupName)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -289,6 +371,11 @@ func (q QuestionService) UpdateTranslation(
 	locale string,
 	text string,
 ) (QuestionTranslation, error) {
+	text = strings.TrimSpace(text)
+	if err := validateQuestionText(text); err != nil {
+		return QuestionTranslation{}, err
+	}
+
 	u, err := q.randomizer.GetID()
 	if err != nil {
 		return QuestionTranslation{}, err
@@ -372,6 +459,14 @@ func (q QuestionService) UpdateGroup(
 	name string,
 	groupType string,
 ) (Group, error) {
+	name = strings.TrimSpace(name)
+	if err := validateGroupName(name); err != nil {
+		return Group{}, err
+	}
+	if !allowedGroupTypes[groupType] {
+		return Group{}, ErrGroupTypeInvalid
+	}
+
 	if _, err := q.store.GetGroupByID(ctx, id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Group{}, ErrGroupNotFound

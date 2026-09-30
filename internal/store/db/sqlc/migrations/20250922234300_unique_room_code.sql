@@ -3,7 +3,10 @@
 
 -- Renumber any pre-existing duplicate room codes before enforcing uniqueness.
 WITH ranked AS (
-    SELECT id, row_number() OVER (PARTITION BY room_code ORDER BY created_at, id) AS rn
+    SELECT id, row_number() OVER (
+        PARTITION BY room_code
+        ORDER BY (room_state IN ('Finished', 'Abandoned')) ASC, created_at DESC, id DESC
+    ) AS rn
     FROM rooms
 )
 UPDATE rooms r

@@ -128,11 +128,21 @@ func (s *Server) setupHTTPRoutes(
 	questionsWrite := adminGroup.With(m.RequirePermission(middleware.PermissionQuestionsWrite))
 	groupsRead := adminGroup.With(m.RequirePermission(middleware.PermissionGroupsRead))
 	groupsWrite := adminGroup.With(m.RequirePermission(middleware.PermissionGroupsWrite))
+	// The admin page and its forms read groups as well as questions.
+	pageRead := adminGroup.With(
+		m.RequirePermission(middleware.PermissionQuestionsRead),
+		m.RequirePermission(middleware.PermissionGroupsRead),
+	)
+	pageWrite := adminGroup.With(
+		m.RequirePermission(middleware.PermissionQuestionsWrite),
+		m.RequirePermission(middleware.PermissionGroupsRead),
+	)
 
 	questionsRead.Handle("GET /admin/questions", http.HandlerFunc(s.getQuestionsHandler))
 	questionsWrite.Handle("POST /admin/questions", http.HandlerFunc(s.addQuestionHandler))
 	questionsRead.Handle("GET /admin/questions/{id}", http.HandlerFunc(s.getQuestionByIDHandler))
 	questionsWrite.Handle("PUT /admin/questions/{id}", http.HandlerFunc(s.updateQuestionHandler))
+	questionsWrite.Handle("PATCH /admin/questions/{id}", http.HandlerFunc(s.patchQuestionHandler))
 	questionsWrite.Handle("DELETE /admin/questions/{id}", http.HandlerFunc(s.deleteQuestionHandler))
 	questionsWrite.Handle(
 		"PUT /admin/questions/{id}/translations/{locale}",
@@ -149,6 +159,20 @@ func (s *Server) setupHTTPRoutes(
 	groupsWrite.Handle("POST /admin/groups", http.HandlerFunc(s.addGroupHandler))
 	groupsWrite.Handle("PUT /admin/groups/{id}", http.HandlerFunc(s.updateGroupHandler))
 	groupsWrite.Handle("DELETE /admin/groups/{id}", http.HandlerFunc(s.deleteGroupHandler))
+
+	// Admin UI (server-rendered htmx fragments).
+	pageRead.Handle("GET /admin", http.HandlerFunc(s.adminPageHandler))
+	questionsRead.Handle("GET /admin/questions/list", http.HandlerFunc(s.adminQuestionsTableHandler))
+	pageRead.Handle("GET /admin/questions/new", http.HandlerFunc(s.adminNewQuestionFormHandler))
+	pageRead.Handle("GET /admin/questions/{id}/edit", http.HandlerFunc(s.adminEditQuestionFormHandler))
+	pageWrite.Handle("POST /admin/questions/save", http.HandlerFunc(s.adminSaveQuestionHandler))
+	questionsWrite.Handle("POST /admin/questions/{id}/delete", http.HandlerFunc(s.adminDeleteQuestionHandler))
+	questionsWrite.Handle("POST /admin/questions/{id}/toggle", http.HandlerFunc(s.adminToggleQuestionHandler))
+	pageWrite.Handle("POST /admin/questions/{id}/translation", http.HandlerFunc(s.adminSaveTranslationHandler))
+	groupsWrite.Handle("POST /admin/groups/save", http.HandlerFunc(s.adminSaveGroupHandler))
+	groupsWrite.Handle("POST /admin/groups/{id}/delete", http.HandlerFunc(s.adminDeleteGroupHandler))
+
+	// Admin UI shares the composite permission below (page + forms read groups too).
 
 	s.registerDebugRoutes(router)
 

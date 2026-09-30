@@ -3,6 +3,7 @@ package service_test
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
@@ -412,6 +413,56 @@ func TestQuestionServiceAddGroup(t *testing.T) {
 
 		_, err = srv.AddGroup(ctx, "cat")
 		assert.Error(t, err)
+	})
+}
+
+func TestQuestionServiceValidation(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	longText := strings.Repeat("a", service.MaxQuestionTextLength+1)
+	longName := strings.Repeat("a", service.MaxGroupNameLength+1)
+
+	t.Run("Should reject empty question text", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.Add(ctx, "   ", "cat", "free_form")
+		assert.ErrorIs(t, err, service.ErrQuestionTextInvalid)
+	})
+
+	t.Run("Should reject over-long question text", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.Add(ctx, longText, "cat", "free_form")
+		assert.ErrorIs(t, err, service.ErrQuestionTextInvalid)
+	})
+
+	t.Run("Should reject over-long group names", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.AddGroup(ctx, longName)
+		assert.ErrorIs(t, err, service.ErrGroupNameInvalid)
+	})
+
+	t.Run("Should reject an unknown round type", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.Add(ctx, "valid text", "cat", "nonsense")
+		assert.ErrorIs(t, err, service.ErrRoundTypeInvalid)
+	})
+
+	t.Run("Should reject an unknown group type", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.AddGroup(ctx, "valid-name", "nonsense")
+		assert.ErrorIs(t, err, service.ErrGroupTypeInvalid)
+	})
+
+	t.Run("Should reject an unknown group type on update", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewQuestionService(mockService.NewMockQuestionStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		_, err := srv.UpdateGroup(ctx, uuid.Must(uuid.NewV7()), "valid-name", "nonsense")
+		assert.ErrorIs(t, err, service.ErrGroupTypeInvalid)
 	})
 }
 

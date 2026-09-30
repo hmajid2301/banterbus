@@ -27,6 +27,14 @@ ALTER TABLE questions_i18n
 ALTER TABLE questions_i18n
     DROP CONSTRAINT IF EXISTS questions_i18n_question_id_locale_key;
 
+-- The new regime allows identical text across questions, which the old key
+-- rejects. Dedupe before restoring it so a rollback cannot abort.
+DELETE FROM questions_i18n duplicates
+USING questions_i18n originals
+WHERE duplicates.question = originals.question
+    AND duplicates.locale = originals.locale
+    AND (duplicates.created_at, duplicates.ctid) < (originals.created_at, originals.ctid);
+
 ALTER TABLE questions_i18n
     ADD CONSTRAINT questions_i18n_question_locale_key UNIQUE (question, locale);
 
