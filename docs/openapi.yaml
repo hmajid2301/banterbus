@@ -373,24 +373,6 @@ paths:
         '500': { $ref: '#/components/responses/InternalServerError' }
 
   /admin/groups:
-    get:
-      tags: [Admin]
-      summary: List question groups
-      description: Requires the `groups:read` permission.
-      responses:
-        '200':
-          description: List of groups
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  groups:
-                    type: array
-                    items: { $ref: '#/components/schemas/Group' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalServerError' }
     post:
       tags: [Admin]
       summary: Create question group

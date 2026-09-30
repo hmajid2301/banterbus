@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/a-h/templ"
 	"github.com/gofrs/uuid/v5"
@@ -17,7 +18,7 @@ import (
 
 const (
 	adminDefaultLocale = "en-GB"
-	adminPageSize      = 100
+	adminPageSize      = 20
 	adminPageNumber    = 1
 )
 
@@ -37,15 +38,9 @@ func (s *Server) adminPageHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	enabled := true
-	questions, err := s.QuestionService.GetQuestions(
-		ctx,
-		service.GetQuestionFilters{Enabled: &enabled},
-		adminPageSize,
-		adminPageNumber,
-	)
-	if err != nil {
-		s.writeQuestionError(ctx, w, err, "get questions")
+	page := adminPageParam(r)
+	questions, hasNext, ok := s.adminQuestionsPage(w, r, page, adminFilters(r))
+	if !ok {
 		return
 	}
 
@@ -57,7 +52,13 @@ func (s *Server) adminPageHandler(w http.ResponseWriter, r *http.Request) {
 		User:              adminUserName(ctx),
 		Groups:            groups,
 		Questions:         questions,
-		Enabled:           "true",
+		GameName:          service.DefaultGameName,
+		RoundType:         r.FormValue("filter_round_type"),
+		Enabled:           r.FormValue("enabled"),
+		GroupName:         r.FormValue("filter_group_name"),
+		SearchText:        r.FormValue("filter_text"),
+		Page:              page,
+		HasNext:           hasNext,
 		CanWriteQuestions: canWriteQuestions,
 		CanWriteGroups:    canWriteGroups,
 		CanEditQuestions:  canWriteQuestions && canReadGroups,
@@ -66,16 +67,59 @@ func (s *Server) adminPageHandler(w http.ResponseWriter, r *http.Request) {
 	templ.Handler(pages.Admin(data)).ServeHTTP(w, r)
 }
 
-func (s *Server) adminQuestionsTableHandler(w http.ResponseWriter, r *http.Request) {
-	questions, err := s.QuestionService.GetQuestions(r.Context(), adminFilters(r), adminPageSize, adminPageNumber)
+func (s *Server) adminGroupsPageHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	languages, err := views.ListLanguages()
 	if err != nil {
-		s.writeQuestionError(r.Context(), w, err, "get questions")
+		s.Logger.ErrorContext(ctx, "failed to list supported languages", slog.Any("error", err))
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
+	groups, err := s.QuestionService.GetGroups(ctx)
+	if err != nil {
+		s.writeQuestionError(ctx, w, err, "get groups")
+		return
+	}
+
+	_, canWriteGroups, _ := s.adminPermissions(ctx)
+
+	data := pages.AdminGroupsData{
+		Languages:      languages,
+		Environment:    s.Config.Environment,
+		User:           adminUserName(ctx),
+		Groups:         groups,
+		CanWriteGroups: canWriteGroups,
+	}
+
+	templ.Handler(pages.AdminGroups(data)).ServeHTTP(w, r)
+}
+
+func (s *Server) adminQuestionsPage(
+	w http.ResponseWriter,
+	r *http.Request,
+	page int32,
+	filters service.GetQuestionFilters,
+) ([]service.Question, bool, bool) {
+	questions, err := s.QuestionService.GetQuestions(r.Context(), filters, adminPageSize+1, page)
+	if err != nil {
+		s.writeQuestionError(r.Context(), w, err, "get questions")
+		return nil, false, false
+	}
+	questions, hasNext := trimQuestionsPage(questions)
+	return questions, hasNext, true
+}
+
+func (s *Server) adminQuestionsTableHandler(w http.ResponseWriter, r *http.Request) {
+	page := adminPageParam(r)
+	questions, hasNext, ok := s.adminQuestionsPage(w, r, page, adminFilters(r))
+	if !ok {
+		return
+	}
 	canWriteQuestions, _, canReadGroups := s.adminPermissions(r.Context())
 	canEdit := canWriteQuestions && canReadGroups
-	renderTempl(w, r, pages.QuestionsTable(questions, canWriteQuestions, canEdit))
+	renderTempl(w, r, pages.QuestionsTable(questions, canWriteQuestions, canEdit, page, hasNext))
 }
 
 func (s *Server) adminNewQuestionFormHandler(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +202,22 @@ func (s *Server) adminDeleteQuestionHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	s.adminQuestionsTableHandler(w, r)
+	page := adminPageParam(r)
+	questions, hasNext, ok := s.adminQuestionsPage(w, r, page, adminFilters(r))
+	if !ok {
+		return
+	}
+	if len(questions) == 0 && page > 1 {
+		page--
+		questions, hasNext, ok = s.adminQuestionsPage(w, r, page, adminFilters(r))
+		if !ok {
+			return
+		}
+	}
+
+	canWriteQuestions, _, canReadGroups := s.adminPermissions(r.Context())
+	canEdit := canWriteQuestions && canReadGroups
+	renderTempl(w, r, pages.QuestionsTable(questions, canWriteQuestions, canEdit, page, hasNext))
 }
 
 func (s *Server) adminToggleQuestionHandler(w http.ResponseWriter, r *http.Request) {
@@ -299,8 +358,28 @@ func validLocale(locale string) bool {
 	return false
 }
 
+func adminPageParam(r *http.Request) int32 {
+	page, err := strconv.ParseInt(r.FormValue("page"), 10, 32)
+	if err != nil || page < adminPageNumber {
+		return adminPageNumber
+	}
+	return int32(page)
+}
+
+func trimQuestionsPage(questions []service.Question) ([]service.Question, bool) {
+	if len(questions) <= adminPageSize {
+		return questions, false
+	}
+	return questions[:adminPageSize], true
+}
+
 func adminFilters(r *http.Request) service.GetQuestionFilters {
-	filters := service.GetQuestionFilters{RoundType: r.FormValue("filter_round_type")}
+	filters := service.GetQuestionFilters{
+		RoundType: r.FormValue("filter_round_type"),
+		GroupName: r.FormValue("filter_group_name"),
+		Text:      r.FormValue("filter_text"),
+		Game:      service.DefaultGameName,
+	}
 
 	switch r.FormValue("enabled") {
 	case "all":

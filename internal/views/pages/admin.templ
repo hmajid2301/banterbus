@@ -1,185 +1,381 @@
 package pages
 
 import (
+	"strconv"
+
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/layouts"
 )
 
-// AdminData is everything the admin page needs for its first render.
 type AdminData struct {
 	Languages         map[string]string
 	Environment       string
 	User              string
 	Groups            []service.Group
 	Questions         []service.Question
+	GameName          string
 	RoundType         string
 	Enabled           string
+	GroupName         string
+	SearchText        string
+	Page              int32
+	HasNext           bool
 	CanWriteQuestions bool
 	CanWriteGroups    bool
 	CanEditQuestions  bool
 }
 
+type AdminGroupsData struct {
+	Languages      map[string]string
+	Environment    string
+	User           string
+	Groups         []service.Group
+	CanWriteGroups bool
+}
+
 templ Admin(data AdminData) {
-	@layouts.Base(data.Languages, data.Environment) {
-		<div class="w-full min-w-0 space-y-6 text-left">
-			<div class="flex items-center justify-between">
-				<div class="min-w-0">
-					<h2 class="text-text font-header text-2xl">Admin</h2>
-					<p class="text-subtext0 text-sm">Manage questions, translations and groups.</p>
+	@layouts.Base(data.Languages, data.Environment, true) {
+		<div class="w-full min-w-0 space-y-6 text-left max-md:pb-24">
+			@adminHeader(data.User)
+			@adminTabs("questions")
+			<div class="min-w-0 space-y-4">
+				<form
+					id="admin-filters"
+					class="bg-surface0 border-surface1 grid grid-cols-2 gap-x-2 gap-y-3 rounded-xl border p-4 sm:flex sm:flex-wrap sm:items-end sm:gap-x-6 sm:gap-y-3"
+					hx-get="/admin/questions/list"
+					hx-target="#questions-table"
+					hx-trigger="change, keyup delay:300ms, submit"
+				>
+					<label class="col-span-2 flex flex-col gap-1">
+						<span class="text-subtext0 text-xs">Search</span>
+						<input
+							type="search"
+							name="filter_text"
+							value={ data.SearchText }
+							placeholder="Question text"
+							class="bg-overlay0 text-text placeholder:text-subtext0 h-11 w-full rounded-md border-0 px-3 sm:w-40"
+						/>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-subtext0 text-xs">Game</span>
+						<select name="game" disabled class="bg-overlay0 text-text h-11 w-full rounded-md border-0 px-3 sm:w-40">
+							<option value={ data.GameName } selected>{ humanize(data.GameName) }</option>
+						</select>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-subtext0 text-xs">Group</span>
+						<select name="filter_group_name" class="bg-overlay0 text-text h-11 w-full rounded-md border-0 px-3 sm:w-40">
+							<option value="" selected?={ data.GroupName == "" }>Any</option>
+							for _, group := range data.Groups {
+								<option value={ group.Name } selected?={ data.GroupName == group.Name }>{ humanize(group.Name) }</option>
+							}
+						</select>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-subtext0 text-xs">Round type</span>
+						<select name="filter_round_type" class="bg-overlay0 text-text h-11 w-full rounded-md border-0 px-3 sm:w-40">
+							<option value="" selected?={ data.RoundType == "" }>Any</option>
+							for _, roundType := range roundTypes {
+								<option value={ roundType } selected?={ data.RoundType == roundType }>{ humanize(roundType) }</option>
+							}
+						</select>
+					</label>
+					<label class="flex flex-col gap-1">
+						<span class="text-subtext0 text-xs">Status</span>
+						<select name="enabled" class="bg-overlay0 text-text h-11 w-full rounded-md border-0 px-3 sm:w-40">
+							for _, option := range enabledOptions {
+								<option value={ option } selected?={ data.Enabled == option }>{ enabledLabel(option) }</option>
+							}
+						</select>
+					</label>
+					if data.CanWriteQuestions {
+						<div class="hidden self-end sm:block">
+							<button type="button" class="bg-text2 rounded-md px-4 py-3 text-sm font-medium text-black" hx-get="/admin/questions/new" hx-target="#question-form" hx-swap="innerHTML show:window:top">
+								New question
+							</button>
+						</div>
+					}
+				</form>
+				<div id="questions-table">
+					@QuestionsTable(data.Questions, data.CanWriteQuestions, data.CanEditQuestions, data.Page, data.HasNext)
 				</div>
-				<div class="text-subtext0 flex items-center space-x-3 text-sm">
-					<span class="truncate">{ data.User }</span>
+				<div
+					id="question-form"
+					class="max-md:fixed max-md:inset-0 max-md:z-40 max-md:flex max-md:overflow-y-auto max-md:bg-black/75 max-md:p-4"
+					x-data
+					@keydown.escape.window="document.getElementById('question-form').innerHTML = ''"
+					onclick="if (event.target === this) this.innerHTML = ''"
+				></div>
+				if data.CanWriteQuestions {
 					<button
 						type="button"
-						class="hover:bg-surface1 border-surface1 inline-flex h-8 items-center rounded-md border px-3"
-						hx-post="/logout"
+						class="admin-fab bg-text2 fixed right-4 bottom-4 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg md:hidden"
+						aria-label="New question"
+						hx-get="/admin/questions/new"
+						hx-target="#question-form"
+						hx-swap="innerHTML show:window:top"
 					>
-						Log out
-					</button>
-				</div>
-			</div>
-			<form
-				id="admin-filters"
-				class="bg-surface0 flex flex-col gap-3 rounded-lg p-3 sm:flex-row sm:flex-wrap sm:items-end"
-				hx-get="/admin/questions/list"
-				hx-target="#questions-table"
-				hx-trigger="change, submit"
-			>
-				<label class="text-text2 flex flex-col text-sm">
-					Round type
-					<select name="filter_round_type" class="bg-overlay0 text-text rounded p-2">
-						<option value="" selected?={ data.RoundType == "" }>Any</option>
-						for _, roundType := range roundTypes {
-							<option value={ roundType } selected?={ data.RoundType == roundType }>{ humanize(roundType) }</option>
-						}
-					</select>
-				</label>
-				<label class="text-text2 flex flex-col text-sm">
-					Enabled
-					<select name="enabled" class="bg-overlay0 text-text rounded p-2">
-						for _, option := range enabledOptions {
-							<option value={ option } selected?={ data.Enabled == option }>{ enabledLabel(option) }</option>
-						}
-					</select>
-				</label>
-				if data.CanWriteQuestions {
-					<button type="button" class="bg-text2 rounded-md px-3 py-2 text-sm font-medium text-black" hx-get="/admin/questions/new" hx-target="#question-form">
-						New question
+						<svg class="h-6 w-6 text-black" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"></path>
+						</svg>
 					</button>
 				}
-			</form>
-			<div id="questions-table">
-				@QuestionsTable(data.Questions, data.CanWriteQuestions, data.CanEditQuestions)
-			</div>
-			<div id="question-form"></div>
-			<div id="groups-panel">
-				@GroupsPanel(data.Groups, data.CanWriteGroups)
 			</div>
 		</div>
 		@adminScript()
 	}
 }
 
-templ QuestionsTable(questions []service.Question, canWrite, canEdit bool) {
-	<div class="bg-surface0 border-surface1 overflow-x-auto rounded-xl border shadow-sm">
-		<table class="w-full min-w-[720px] text-left text-sm">
-			<thead class="bg-surface0 text-subtext0 sticky top-0 z-10 text-xs tracking-wide uppercase">
-				<tr>
-					<th class="p-2">Question</th>
-					<th class="p-2">Group</th>
-					<th class="p-2">Round</th>
-					<th class="p-2">Locale</th>
-					<th class="p-2">Enabled</th>
-					<th class="p-2">Actions</th>
-				</tr>
-			</thead>
-			<tbody>
-				if len(questions) == 0 {
-					<tr>
-						<td class="text-text2 p-3" colspan="6">No questions found.</td>
-					</tr>
-				}
-				for _, question := range questions {
-					<tr class="hover:bg-surface1/40 border-surface1 border-t">
-						<td class="text-text p-2.5">{ question.Text }</td>
-						<td class="p-2.5"><span class="bg-base/40 text-subtext0 border-surface1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap">{ humanize(question.GroupName) }</span></td>
-						<td class="p-2.5"><span class="bg-base/40 text-subtext0 border-surface1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap">{ humanize(question.RoundType) }</span></td>
-						<td class="p-2.5"><span class="bg-base/40 text-subtext0 border-surface1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap">{ question.Locale }</span></td>
-						<td class="p-2">
-							if question.Enabled {
-								<span class="bg-green rounded-full px-2 py-0.5 text-xs text-black">enabled</span>
-							} else {
-								<span class="bg-surface2 text-text2 rounded-full px-2 py-0.5 text-xs">disabled</span>
-							}
-						</td>
-						<td class="p-2.5">
-							if canEdit || canWrite {
-								<div class="flex gap-2 whitespace-nowrap">
-									if canEdit {
-										<button
-											class="hover:bg-surface1 text-text border-surface1 rounded-md border px-2.5 py-1.5 text-xs"
-											hx-get={ "/admin/questions/" + question.ID + "/edit" }
-											hx-target="#question-form"
-										>
-											Edit
-										</button>
-									}
-									if canWrite {
-										<button
-											class="hover:bg-surface1 text-subtext1 border-surface1 rounded-md border px-2.5 py-1.5 text-xs"
-											hx-post={ "/admin/questions/" + question.ID + "/toggle" }
-											hx-target="#questions-table"
-											hx-include="#admin-filters"
-										>
-											Toggle
-										</button>
-										<button
-											class="hover:bg-red/10 text-red border-red/40 rounded-md border px-2.5 py-1.5 text-xs"
-											hx-post={ "/admin/questions/" + question.ID + "/delete" }
-											hx-target="#questions-table"
-											hx-include="#admin-filters"
-											hx-confirm="Delete this question?"
-										>
-											Delete
-										</button>
-									}
-								</div>
-							}
-						</td>
-					</tr>
-				}
-			</tbody>
-		</table>
+templ AdminGroups(data AdminGroupsData) {
+	@layouts.Base(data.Languages, data.Environment, true) {
+		<div class="w-full min-w-0 space-y-6 text-left">
+			@adminHeader(data.User)
+			@adminTabs("groups")
+			<div class="max-w-3xl">
+				<div id="groups-panel">
+					@GroupsPanel(data.Groups, data.CanWriteGroups)
+				</div>
+			</div>
+		</div>
+		@adminScript()
+	}
+}
+
+templ adminHeader(user string) {
+	<div class="border-surface1 flex items-center justify-between gap-4 border-b pb-4">
+		<div class="min-w-0">
+			<h2 class="text-text font-header text-2xl">Admin</h2>
+			<p class="text-subtext0 text-sm">Manage questions and groups.</p>
+		</div>
+		<div class="flex shrink-0 items-center gap-3">
+			<span class="text-subtext1 text-sm">{ user }</span>
+			<button
+				type="button"
+				class="border-surface1 text-subtext0 hover:bg-surface1 hover:text-text inline-flex h-8 items-center rounded-md border px-3 text-sm"
+				hx-post="/logout"
+			>
+				Log out
+			</button>
+		</div>
 	</div>
 }
 
-templ QuestionForm(question service.QuestionDetail, groups []service.Group, isNew bool) {
-	<div class="bg-surface0 border-surface1 space-y-4 rounded-lg border p-4">
-		<h3 class="text-text text-lg">
-			if isNew {
-				New question
-			} else {
-				Edit question
+templ adminTabs(active string) {
+	<nav class="border-surface1 -mt-2 flex gap-6 border-b">
+		<a
+			href="/admin"
+			class={ "border-b-2 pb-3 pt-1 text-sm", templ.KV("border-text text-text", active == "questions"), templ.KV("border-transparent text-subtext0 hover:text-text", active != "questions") }
+		>Questions</a>
+		<a
+			href="/admin/groups"
+			class={ "border-b-2 pb-3 pt-1 text-sm", templ.KV("border-text text-text", active == "groups"), templ.KV("border-transparent text-subtext0 hover:text-text", active != "groups") }
+		>Groups</a>
+	</nav>
+}
+
+templ QuestionsTable(questions []service.Question, canWrite, canEdit bool, page int32, hasNext bool) {
+	<div class="bg-surface0 border-surface1 overflow-hidden rounded-xl border shadow-sm">
+		<input type="hidden" id="list-page" name="page" value={ strconv.Itoa(int(page)) }/>
+		<div class="border-surface1 border-b px-4 py-2.5">
+			<h3 class="text-text font-header text-lg">Questions</h3>
+		</div>
+		<div class="hidden overflow-x-auto md:block">
+			<table class="w-full min-w-[640px] text-left text-sm">
+				<thead class="text-subtext1 border-surface1 border-b text-xs">
+					<tr>
+						<th class="w-1/2 px-4 py-2 font-medium">Question</th>
+						<th class="px-4 py-2 font-medium">Group</th>
+						<th class="px-4 py-2 font-medium">Round type</th>
+						<th class="px-4 py-2 font-medium">Status</th>
+						if canEdit || canWrite {
+							<th class="px-4 py-2 font-medium"></th>
+						}
+					</tr>
+				</thead>
+				<tbody class="divide-surface1 divide-y">
+					if len(questions) == 0 {
+						<tr>
+							<td class="text-subtext0 px-4 py-8 text-center" colspan="5">No questions found.</td>
+						</tr>
+					}
+					for _, question := range questions {
+						<tr class="hover:bg-surface1/40 transition-colors">
+							<td class="text-text px-4 py-2.5 font-medium">{ question.Text }</td>
+							<td class="px-4 py-2.5"><span class={ "rounded-md px-2 py-1 text-xs whitespace-nowrap", groupChipClasses(question.GroupName) }>{ humanize(question.GroupName) }</span></td>
+							<td class="px-4 py-2.5"><span class="text-subtext1 text-xs whitespace-nowrap">{ humanize(question.RoundType) }</span></td>
+							<td class="px-4 py-2.5">
+								@EnabledBadge(question.Enabled)
+							</td>
+							if canEdit || canWrite {
+								<td class="px-4 py-2.5">
+									<div class="flex justify-end gap-1">
+										@QuestionActions(question, canWrite, canEdit)
+									</div>
+								</td>
+							}
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<div class="divide-surface1 divide-y md:hidden">
+			if len(questions) == 0 {
+				<p class="text-subtext0 px-4 py-8 text-center text-sm">No questions found.</p>
 			}
-		</h3>
-		<form class="space-y-3" hx-post="/admin/questions/save" hx-target="#questions-table" hx-include="#admin-filters">
+			for _, question := range questions {
+				<div
+					class="space-y-2 px-4 py-3"
+					x-data="{ open: false, timer: null }"
+					@touchstart.passive="timer = setTimeout(() => (open = !open), 400)"
+					@touchend.passive="clearTimeout(timer)"
+					@touchmove.passive="clearTimeout(timer)"
+				>
+					<p class="text-text text-sm font-medium">{ question.Text }</p>
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+						<span class={ "rounded-md px-2 py-1 text-xs whitespace-nowrap", groupChipClasses(question.GroupName) }>{ humanize(question.GroupName) }</span>
+						<span class="text-subtext1 text-xs whitespace-nowrap">{ humanize(question.RoundType) }</span>
+						@EnabledBadge(question.Enabled)
+					</div>
+					if canEdit || canWrite {
+						<div class="flex justify-end gap-1" x-show="open" x-cloak>
+							@QuestionActions(question, canWrite, canEdit)
+						</div>
+					}
+				</div>
+			}
+		</div>
+		@listPagination(page, hasNext)
+	</div>
+}
+
+templ EnabledBadge(enabled bool) {
+	if enabled {
+		<span class="text-subtext1 inline-flex items-center gap-1.5 text-xs">
+			<span class="bg-green h-1.5 w-1.5 rounded-full"></span>
+			Enabled
+		</span>
+	} else {
+		<span class="text-subtext0 inline-flex items-center gap-1.5 text-xs">
+			<span class="bg-overlay0 h-1.5 w-1.5 rounded-full"></span>
+			Disabled
+		</span>
+	}
+}
+
+templ QuestionActions(question service.Question, canWrite, canEdit bool) {
+	if canEdit {
+		<button
+			class="text-subtext1 hover:bg-surface1 hover:text-text rounded-md px-2 py-1 text-xs"
+			hx-get={ "/admin/questions/" + question.ID + "/edit" }
+			hx-target="#question-form"
+			hx-swap="innerHTML show:window:top"
+		>
+			Edit
+		</button>
+	}
+	if canWrite {
+		if question.Enabled {
+			<button
+				class="text-peach hover:bg-peach/10 rounded-md px-2 py-1 text-xs"
+				hx-post={ "/admin/questions/" + question.ID + "/toggle" }
+				hx-target="#questions-table"
+				hx-include="#admin-filters, #list-page"
+			>
+				Disable
+			</button>
+		} else {
+			<button
+				class="text-green hover:bg-green/10 rounded-md px-2 py-1 text-xs"
+				hx-post={ "/admin/questions/" + question.ID + "/toggle" }
+				hx-target="#questions-table"
+				hx-include="#admin-filters, #list-page"
+			>
+				Enable
+			</button>
+		}
+		<button
+			class="text-red hover:bg-red/10 rounded-md px-2 py-1 text-xs"
+			hx-post={ "/admin/questions/" + question.ID + "/delete" }
+			hx-target="#questions-table"
+			hx-include="#admin-filters, #list-page"
+			hx-confirm="Delete this question?"
+		>
+			Delete
+		</button>
+	}
+}
+
+templ listPagination(page int32, hasNext bool) {
+	if page > 1 || hasNext {
+		<div class="border-surface1 flex items-center justify-between border-t px-4 py-3">
+			if page > 1 {
+				<button
+					class="border-surface1 text-subtext1 hover:bg-surface1 hover:text-text rounded-md border px-3 py-1.5 text-xs"
+					hx-get={ "/admin/questions/list?page=" + strconv.Itoa(int(page-1)) }
+					hx-include="#admin-filters"
+					hx-target="#questions-table"
+				>
+					Previous
+				</button>
+			} else {
+				<span></span>
+			}
+			<span class="text-subtext0 text-xs">Page { strconv.Itoa(int(page)) }</span>
+			if hasNext {
+				<button
+					class="border-surface1 text-subtext1 hover:bg-surface1 hover:text-text rounded-md border px-3 py-1.5 text-xs"
+					hx-get={ "/admin/questions/list?page=" + strconv.Itoa(int(page+1)) }
+					hx-include="#admin-filters"
+					hx-target="#questions-table"
+				>
+					Next
+				</button>
+			} else {
+				<span></span>
+			}
+		</div>
+	}
+}
+
+templ QuestionForm(question service.QuestionDetail, groups []service.Group, isNew bool) {
+	<div class="bg-surface0 border-surface1 space-y-4 rounded-xl border p-5 shadow-sm max-md:pointer-events-auto max-md:my-auto max-md:max-h-[85dvh] max-md:max-w-lg max-md:overflow-y-auto max-md:rounded-2xl max-md:shadow-2xl">
+		<div class="flex items-center justify-between">
+			<h3 class="text-text font-header text-lg">
+				if isNew {
+					New question
+				} else {
+					Edit question
+				}
+			</h3>
+			<button
+				type="button"
+				aria-label="Close"
+				class="text-subtext1 hover:bg-surface1 hover:text-text rounded-md p-3"
+				onclick="document.getElementById('question-form').innerHTML = ''"
+			>
+				<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+				</svg>
+			</button>
+		</div>
+		<form class="space-y-4" hx-post="/admin/questions/save" hx-target="#questions-table" hx-include="#admin-filters, #list-page" hx-on::after:request="if (ctx.response.status < 400) document.getElementById('question-form').innerHTML = ''">
 			<input type="hidden" name="id" value={ question.ID }/>
-			<label class="text-text2 block text-sm">
-				Question text (en-GB)
-				<input name="text" class="bg-overlay0 text-text w-full rounded p-2" value={ translationFor(question, "en-GB") }/>
+			<label class="block">
+				<span class="text-subtext1 text-xs">Question text (en-GB) <span class="text-peach">*</span></span>
+				<textarea name="text" required rows="3" class="bg-overlay0 border-surface1 text-text mt-1 w-full resize-none rounded-md border p-3">{ translationFor(question, "en-GB") }</textarea>
 			</label>
-			<div class="flex gap-3">
-				<label class="text-text2 flex-1 text-sm">
-					Group
-					<select name="group_name" class="bg-overlay0 text-text w-full rounded p-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<label class="block">
+					<span class="text-subtext1 text-xs">Group</span>
+					<select name="group_name" class="bg-overlay0 border-surface1 text-text mt-1 w-full rounded-md border p-3">
 						for _, group := range groups {
 							<option value={ group.Name } selected?={ group.Name == question.GroupName }>{ humanize(group.Name) }</option>
 						}
 					</select>
 				</label>
-				<label class="text-text2 flex-1 text-sm">
-					Round type
-					<select name="round_type" class="bg-overlay0 text-text w-full rounded p-2">
+				<label class="block">
+					<span class="text-subtext1 text-xs">Round type</span>
+					<select name="round_type" class="bg-overlay0 border-surface1 text-text mt-1 w-full rounded-md border p-3">
 						for _, roundType := range roundTypes {
 							<option value={ roundType } selected?={ roundType == question.RoundType }>{ humanize(roundType) }</option>
 						}
@@ -187,23 +383,23 @@ templ QuestionForm(question service.QuestionDetail, groups []service.Group, isNe
 				</label>
 			</div>
 			<div class="flex gap-2">
-				<button type="submit" class="bg-text2 rounded px-3 py-2 text-black">Save</button>
-				<button type="button" class="bg-surface2 text-text rounded px-3 py-2" onclick="document.getElementById('question-form').innerHTML = ''">
+				<button type="submit" class="bg-text2 rounded-md px-4 py-3 text-sm font-medium text-black max-md:flex-1">Save</button>
+				<button type="button" class="text-subtext1 hover:bg-surface1 hover:text-text rounded-md px-4 py-3 text-sm max-md:flex-1" onclick="document.getElementById('question-form').innerHTML = ''">
 					Cancel
 				</button>
 			</div>
 		</form>
 		if !isNew {
-			<div class="border-surface1 space-y-2 border-t pt-3">
-				<h4 class="text-text">Translations</h4>
+			<div class="border-surface1 space-y-3 border-t pt-4">
+				<h4 class="text-subtext0 text-xs">Translations</h4>
 				for _, locale := range locales {
 					<form class="flex items-end gap-2" hx-post={ "/admin/questions/" + question.ID + "/translation" } hx-target="#question-form">
 						<input type="hidden" name="locale" value={ locale }/>
-						<label class="text-text2 flex-1 text-sm">
-							{ locale }
-							<input name="text" class="bg-overlay0 text-text w-full rounded p-2" value={ translationFor(question, locale) }/>
+						<label class="flex-1">
+							<span class="text-subtext0 text-xs">{ locale }</span>
+							<input name="text" class="bg-overlay0 border-surface1 text-text mt-1 h-11 w-full rounded-md border px-3" value={ translationFor(question, locale) }/>
 						</label>
-						<button type="submit" class="bg-surface2 text-text rounded px-2 py-1">Save</button>
+						<button type="submit" class="bg-surface2 text-subtext1 hover:bg-surface1 hover:text-text rounded-md px-3 py-3 text-sm">Save</button>
 					</form>
 				}
 			</div>
@@ -212,20 +408,24 @@ templ QuestionForm(question service.QuestionDetail, groups []service.Group, isNe
 }
 
 templ GroupsPanel(groups []service.Group, canWrite bool) {
-	<div class="space-y-3">
-		<h3 class="text-text text-lg">Groups</h3>
-		<ul class="bg-surface0 divide-surface1 divide-y rounded-lg">
+	<div class="bg-surface0 border-surface1 rounded-xl border shadow-sm">
+		<div class="border-surface1 flex items-center justify-between border-b px-4 py-2.5">
+			<h3 class="text-text font-header text-lg">Groups</h3>
+			<span class="text-subtext0 text-xs">{ strconv.Itoa(len(groups)) }</span>
+		</div>
+		<ul class="divide-surface1 divide-y">
 			for _, group := range groups {
-				<li class="flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
+				<li class="flex items-center gap-2 px-4 py-2.5">
+					<span class={ "h-1.5 w-1.5 shrink-0 rounded-full", groupDotClasses(group.Name) }></span>
 					if canWrite {
-						<form class="flex min-w-0 flex-1 gap-2" hx-post="/admin/groups/save" hx-target="#groups-panel">
+						<form class="flex min-w-0 flex-1 items-center gap-2" hx-post="/admin/groups/save" hx-target="#groups-panel">
 							<input type="hidden" name="id" value={ group.ID }/>
-							<input name="name" class="bg-overlay0 text-text min-w-0 flex-1 rounded p-2" value={ group.Name }/>
-							<input name="type" class="bg-overlay0 text-text min-w-0 rounded p-2" value={ group.Type }/>
-							<button type="submit" class="bg-surface2 text-text rounded px-2 py-1">Rename</button>
+							<input name="name" class="text-text min-w-0 flex-1 border-0 bg-transparent p-1" value={ group.Name }/>
+							<input type="hidden" name="type" value={ group.Type }/>
+							<span class="text-subtext0 text-xs">{ group.Type }</span>
 						</form>
 						<button
-							class="bg-red rounded px-2 py-1 text-black"
+							class="text-red hover:bg-red/10 rounded-md px-2 py-1 text-xs"
 							hx-post={ "/admin/groups/" + group.ID + "/delete" }
 							hx-target="#groups-panel"
 							hx-confirm="Delete this group?"
@@ -233,16 +433,17 @@ templ GroupsPanel(groups []service.Group, canWrite bool) {
 							Delete
 						</button>
 					} else {
-						<span class="text-text flex-1">{ group.Name }</span>
+						<span class="text-text min-w-0 flex-1 truncate">{ group.Name }</span>
+						<span class="text-subtext0 text-xs">{ group.Type }</span>
 					}
 				</li>
 			}
 		</ul>
 		if canWrite {
-			<form class="flex flex-col gap-2 sm:flex-row" hx-post="/admin/groups/save" hx-target="#groups-panel">
-				<input name="name" placeholder="New group name" class="bg-overlay0 text-text min-w-0 flex-1 rounded p-2"/>
+			<form class="border-surface1 flex gap-2 border-t p-3" hx-post="/admin/groups/save" hx-target="#groups-panel">
+				<input name="name" placeholder="New group name" class="bg-overlay0 text-text min-w-0 flex-1 rounded-md border-0 p-2"/>
 				<input type="hidden" name="type" value="questions"/>
-				<button type="submit" class="bg-text2 rounded px-2 py-1 text-black">Add group</button>
+				<button type="submit" class="bg-surface2 text-subtext0 hover:text-text rounded-md px-3 py-2 text-sm">Add group</button>
 			</form>
 		}
 	</div>
@@ -253,7 +454,9 @@ templ adminScript() {
 		document.addEventListener("htmx:config:request", (event) => {
 			const match = document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);
 			if (match) {
-				event.detail.ctx.request.headers["X-CSRF-Token"] = decodeURIComponent(match[1]);
+				event.detail.ctx.request.headers["X-CSRF-Token"] = decodeURIComponent(
+					match[1],
+				);
 			}
 		});
 	</script>

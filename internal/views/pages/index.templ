@@ -7,7 +7,7 @@ import (
 )
 
 templ Index(languages map[string]string, environment string) {
-	@layouts.Base(languages, environment) {
+	@layouts.Base(languages, environment, false) {
 		<div class="flex flex-col space-y-2">
 			<div x-data="{ action: '' }">
 				<form hx-ws:send x-bind:hx-vals="action" class="space-y-4">

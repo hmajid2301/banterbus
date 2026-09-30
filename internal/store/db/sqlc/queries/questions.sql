@@ -113,6 +113,8 @@ WHERE
     ($1::text = '' OR qi.locale = $1)
     AND ($2::text = '' OR q.round_type = $2)
     AND ($3::text = '' OR qg.group_name = $3)
+    AND ($4::text = '' OR qi.question ILIKE '%' || $4 || '%')
+    AND q.game_name = sqlc.arg(game_name)
     AND q.enabled = COALESCE(sqlc.narg(enabled)::boolean, q.enabled)
 ORDER BY q.created_at DESC
 LIMIT sqlc.arg(limit_count) OFFSET sqlc.arg(offset_count);

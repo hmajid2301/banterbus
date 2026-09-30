@@ -154,7 +154,7 @@ func (s *Server) setupHTTPRoutes(
 	questionsWrite.Handle("POST /admin/questions/{id}/enable", http.HandlerFunc(s.enableQuestionHandler))
 	questionsWrite.Handle("POST /admin/questions/{id}/disable", http.HandlerFunc(s.disableQuestionHandler))
 
-	groupsRead.Handle("GET /admin/groups", http.HandlerFunc(s.getGroupsHandler))
+	groupsRead.Handle("GET /admin/groups", http.HandlerFunc(s.adminGroupsPageHandler))
 	groupsWrite.Handle("POST /admin/groups", http.HandlerFunc(s.addGroupHandler))
 	groupsWrite.Handle("PUT /admin/groups/{id}", http.HandlerFunc(s.updateGroupHandler))
 	groupsWrite.Handle("DELETE /admin/groups/{id}", http.HandlerFunc(s.deleteGroupHandler))

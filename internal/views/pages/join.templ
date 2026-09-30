@@ -7,7 +7,7 @@ import (
 )
 
 templ Join(languages map[string]string, environment string, roomCode string) {
-	@layouts.Base(languages, environment) {
+	@layouts.Base(languages, environment, false) {
 		<div class="flex flex-col space-y-2">
 			<div class="mb-4 text-center">
 				<h2 class="text-text mb-2 text-2xl font-semibold sm:text-3xl">{ i18n.T(ctx, "join.join_game_room") }</h2>

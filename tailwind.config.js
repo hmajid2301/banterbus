@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   mode: "jit",
-  content: ["./internal/views/**/*.templ"],
+  content: ["./internal/views/**/*.{templ,go}"],
   theme: {
     extend: {
       fontFamily: {

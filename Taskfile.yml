@@ -86,7 +86,6 @@ tasks:
       - sqlfluff format internal/store/db/sqlc/ --dialect postgres --disable-progress-bar
       - templ fmt internal/views
       - rustywind internal/views/ --write
-      - tofu fmt -recursive
 
   tests:
     desc: Runs all the tests.
@@ -340,6 +339,12 @@ tasks:
           echo "No plan cache found, running apply without plan file"
           tofu apply -auto-approve
         fi
+
+  tf:format:
+    desc: Format OpenTofu files
+    dir: infra/tf
+    cmds:
+      - tofu fmt -recursive
 
   tf:validate:
     desc: Validate OpenTofu configuration

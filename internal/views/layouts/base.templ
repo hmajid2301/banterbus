@@ -2,7 +2,8 @@ package layouts
 
 import "gitlab.com/hmajid2301/banterbus/internal/views/components"
 
-templ Base(languages map[string]string, environment string) {
+// wide drops the game hero and width cap for tool-like pages (admin).
+templ Base(languages map[string]string, environment string, wide bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -38,17 +39,19 @@ templ Base(languages map[string]string, environment string) {
 		<body data-environment={ environment }>
 			@components.Toast()
 			<div
-				class="bg-mantle bg-background min-h-screen w-full bg-cover bg-center bg-no-repeat text-base sm:text-lg"
-				hx-ws:connect="/ws"
+				class={ "bg-mantle min-h-screen w-full text-base sm:text-lg", templ.KV("bg-background bg-cover bg-center bg-no-repeat", !wide) }
+				{ wsAttributes(wide)... }
 			>
 				@components.Header(languages)
-				<section class="flex min-h-screen flex-col items-center justify-center px-3 sm:px-6 md:px-16 lg:px-20">
-					<div class="bg-surface0 w-full max-w-3xl rounded-xl py-4 sm:py-8">
+				<section class={ "flex min-h-screen flex-col items-center px-3 sm:px-6 md:px-16 lg:px-20", templ.KV("justify-center", !wide), templ.KV("justify-start py-4 sm:py-8", wide) }>
+					<div class={ "w-full rounded-xl py-4 sm:py-8", templ.KV("bg-surface0 max-w-3xl", !wide), templ.KV("max-w-7xl px-4 sm:px-8", wide) }>
 						<div class="flex w-full min-w-0 flex-col items-center justify-center">
 							<div class="flex w-full max-w-full min-w-0 flex-col items-center space-y-6 sm:space-y-10">
-								<h1 class="text-text text-shadow-custom text-center font-header text-3xl tracking-tighter sm:text-5xl md:text-7xl lg:text-8xl">
-									Banter Bus
-								</h1>
+								if !wide {
+									<h1 class="text-text text-shadow-custom text-center font-header text-3xl tracking-tighter sm:text-5xl md:text-7xl lg:text-8xl">
+										Banter Bus
+									</h1>
+								}
 								<div id="page" class="w-full min-w-0 font-main">
 									{ children... }
 								</div>
@@ -59,40 +62,42 @@ templ Base(languages map[string]string, environment string) {
 			</div>
 		</body>
 		<script src="/static/js/htmx.min.js"></script>
-		<script src="/static/js/hx-ws.min.js"></script>
 		<script src="/static/js/hx-alpine-compat.min.js"></script>
-		<script>
-			// The server treats any socket close as the player leaving the room, so do
-			// not let htmx pause (close) the connection when the tab is backgrounded.
-			htmx.config.ws = Object.assign(
-				{ pauseOnBackground: false },
-				htmx.config.ws,
-			);
-		</script>
-		<script src="/static/js/alpine.min.js" defer></script>
-		<script src="/static/js/connection-status.js"></script>
-		<script>
-			htmx.on("htmx:ws:before:message:incoming", (evt) => {
-				const raw = evt.detail.message.data;
-				if (typeof raw !== "string" || !raw.trimStart().startsWith("{")) {
-					return;
-				}
-				try {
-					const { message, type } = JSON.parse(raw);
-					if (typeof message !== "string" || typeof type !== "string") {
+		if !wide {
+			<script src="/static/js/hx-ws.min.js"></script>
+			<script>
+				// The server treats any socket close as the player leaving the room, so do
+				// not let htmx pause (close) the connection when the tab is backgrounded.
+				htmx.config.ws = Object.assign(
+					{ pauseOnBackground: false },
+					htmx.config.ws,
+				);
+			</script>
+			<script src="/static/js/connection-status.js"></script>
+			<script>
+				htmx.on("htmx:ws:before:message:incoming", (evt) => {
+					const raw = evt.detail.message.data;
+					if (typeof raw !== "string" || !raw.trimStart().startsWith("{")) {
 						return;
 					}
-					window.toast(message, type);
-					if (type === "failure") {
-						console.log(message);
+					try {
+						const { message, type } = JSON.parse(raw);
+						if (typeof message !== "string" || typeof type !== "string") {
+							return;
+						}
+						window.toast(message, type);
+						if (type === "failure") {
+							console.log(message);
+						}
+						// Data-only message (e.g. toast): skip the built-in swap.
+						evt.preventDefault();
+					} catch (err) {
+						console.error("Failed to parse or handle message:", err, raw);
 					}
-					// Data-only message (e.g. toast): skip the built-in swap.
-					evt.preventDefault();
-				} catch (err) {
-					console.error("Failed to parse or handle message:", err, raw);
-				}
-			});
-		</script>
+				});
+			</script>
+		}
+		<script src="/static/js/alpine.min.js" defer></script>
 		<script>
 			!(function (t, e) {
 				var o, n, p, r;

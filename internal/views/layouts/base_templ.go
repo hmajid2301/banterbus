@@ -10,7 +10,8 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "gitlab.com/hmajid2301/banterbus/internal/views/components"
 
-func Base(languages map[string]string, environment string) templ.Component {
+// wide drops the game hero and width cap for tool-like pages (admin).
+func Base(languages map[string]string, environment string, wide bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -38,7 +39,7 @@ func Base(languages map[string]string, environment string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(environment)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layouts/base.templ`, Line: 38, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layouts/base.templ`, Line: 39, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -52,7 +53,33 @@ func Base(languages map[string]string, environment string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"bg-mantle bg-background min-h-screen w-full bg-cover bg-center bg-no-repeat text-base sm:text-lg\" hx-ws:connect=\"/ws\">")
+		var templ_7745c5c3_Var3 = []any{"bg-mantle min-h-screen w-full text-base sm:text-lg", templ.KV("bg-background bg-cover bg-center bg-no-repeat", !wide)}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var3...)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var3).String())
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layouts/base.templ`, Line: 1, Col: 0}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, wsAttributes(wide))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -60,7 +87,57 @@ func Base(languages map[string]string, environment string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<section class=\"flex min-h-screen flex-col items-center justify-center px-3 sm:px-6 md:px-16 lg:px-20\"><div class=\"bg-surface0 w-full max-w-3xl rounded-xl py-4 sm:py-8\"><div class=\"flex w-full min-w-0 flex-col items-center justify-center\"><div class=\"flex w-full max-w-full min-w-0 flex-col items-center space-y-6 sm:space-y-10\"><h1 class=\"text-text text-shadow-custom text-center font-header text-3xl tracking-tighter sm:text-5xl md:text-7xl lg:text-8xl\">Banter Bus</h1><div id=\"page\" class=\"w-full min-w-0 font-main\">")
+		var templ_7745c5c3_Var5 = []any{"flex min-h-screen flex-col items-center px-3 sm:px-6 md:px-16 lg:px-20", templ.KV("justify-center", !wide), templ.KV("justify-start py-4 sm:py-8", wide)}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var5...)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<section class=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var5).String())
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layouts/base.templ`, Line: 1, Col: 0}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var7 = []any{"w-full rounded-xl py-4 sm:py-8", templ.KV("bg-surface0 max-w-3xl", !wide), templ.KV("max-w-7xl px-4 sm:px-8", wide)}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var7...)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var7).String())
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layouts/base.templ`, Line: 1, Col: 0}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"><div class=\"flex w-full min-w-0 flex-col items-center justify-center\"><div class=\"flex w-full max-w-full min-w-0 flex-col items-center space-y-6 sm:space-y-10\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if !wide {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<h1 class=\"text-text text-shadow-custom text-center font-header text-3xl tracking-tighter sm:text-5xl md:text-7xl lg:text-8xl\">Banter Bus</h1>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div id=\"page\" class=\"w-full min-w-0 font-main\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -68,7 +145,17 @@ func Base(languages map[string]string, environment string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div></div></div></section></div></body><script src=\"/static/js/htmx.min.js\"></script><script src=\"/static/js/hx-ws.min.js\"></script><script src=\"/static/js/hx-alpine-compat.min.js\"></script><script>\n\t\t\t// The server treats any socket close as the player leaving the room, so do\n\t\t\t// not let htmx pause (close) the connection when the tab is backgrounded.\n\t\t\thtmx.config.ws = Object.assign(\n\t\t\t\t{ pauseOnBackground: false },\n\t\t\t\thtmx.config.ws,\n\t\t\t);\n\t\t</script><script src=\"/static/js/alpine.min.js\" defer></script><script src=\"/static/js/connection-status.js\"></script><script>\n\t\t\thtmx.on(\"htmx:ws:before:message:incoming\", (evt) => {\n\t\t\t\tconst raw = evt.detail.message.data;\n\t\t\t\tif (typeof raw !== \"string\" || !raw.trimStart().startsWith(\"{\")) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\ttry {\n\t\t\t\t\tconst { message, type } = JSON.parse(raw);\n\t\t\t\t\tif (typeof message !== \"string\" || typeof type !== \"string\") {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\twindow.toast(message, type);\n\t\t\t\t\tif (type === \"failure\") {\n\t\t\t\t\t\tconsole.log(message);\n\t\t\t\t\t}\n\t\t\t\t\t// Data-only message (e.g. toast): skip the built-in swap.\n\t\t\t\t\tevt.preventDefault();\n\t\t\t\t} catch (err) {\n\t\t\t\t\tconsole.error(\"Failed to parse or handle message:\", err, raw);\n\t\t\t\t}\n\t\t\t});\n\t\t</script><script>\n\t\t\t!(function (t, e) {\n\t\t\t\tvar o, n, p, r;\n\t\t\t\te.__SV ||\n\t\t\t\t\t((window.posthog = e),\n\t\t\t\t\t(e._i = []),\n\t\t\t\t\t(e.init = function (i, s, a) {\n\t\t\t\t\t\tfunction g(t, e) {\n\t\t\t\t\t\t\tvar o = e.split(\".\");\n\t\t\t\t\t\t\t(2 == o.length && ((t = t[o[0]]), (e = o[1])),\n\t\t\t\t\t\t\t\t(t[e] = function () {\n\t\t\t\t\t\t\t\t\tt.push([e].concat(Array.prototype.slice.call(arguments, 0)));\n\t\t\t\t\t\t\t\t}));\n\t\t\t\t\t\t}\n\t\t\t\t\t\t(((p = t.createElement(\"script\")).type = \"text/javascript\"),\n\t\t\t\t\t\t\t(p.crossOrigin = \"anonymous\"),\n\t\t\t\t\t\t\t(p.async = !0),\n\t\t\t\t\t\t\t(p.src =\n\t\t\t\t\t\t\t\ts.api_host.replace(\".i.posthog.com\", \"-assets.i.posthog.com\") +\n\t\t\t\t\t\t\t\t\"/static/array.js\"),\n\t\t\t\t\t\t\t(r = t.getElementsByTagName(\"script\")[0]).parentNode.insertBefore(\n\t\t\t\t\t\t\t\tp,\n\t\t\t\t\t\t\t\tr,\n\t\t\t\t\t\t\t));\n\t\t\t\t\t\tvar u = e;\n\t\t\t\t\t\tfor (\n\t\t\t\t\t\t\tvoid 0 !== a ? (u = e[a] = []) : (a = \"posthog\"),\n\t\t\t\t\t\t\t\tu.people = u.people || [],\n\t\t\t\t\t\t\t\tu.toString = function (t) {\n\t\t\t\t\t\t\t\t\tvar e = \"posthog\";\n\t\t\t\t\t\t\t\t\treturn (\n\t\t\t\t\t\t\t\t\t\t\"posthog\" !== a && (e += \".\" + a),\n\t\t\t\t\t\t\t\t\t\tt || (e += \" (stub)\"),\n\t\t\t\t\t\t\t\t\t\te\n\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\tu.people.toString = function () {\n\t\t\t\t\t\t\t\t\treturn u.toString(1) + \".people (stub)\";\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\to =\n\t\t\t\t\t\t\t\t\t\"init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug\".split(\n\t\t\t\t\t\t\t\t\t\t\" \",\n\t\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t\t\tn = 0;\n\t\t\t\t\t\t\tn < o.length;\n\t\t\t\t\t\t\tn++\n\t\t\t\t\t\t)\n\t\t\t\t\t\t\tg(u, o[n]);\n\t\t\t\t\t\te._i.push([i, s, a]);\n\t\t\t\t\t}),\n\t\t\t\t\t(e.__SV = 1));\n\t\t\t})(document, window.posthog || []);\n\t\t\tposthog.init(\"phc_5olBGdkEj5ar0ZEqwwxzRneyYJBsXxCUIRmVWPTHbEh\", {\n\t\t\t\tapi_host: \"https://eu.i.posthog.com\",\n\t\t\t\tdefaults: \"2025-05-24\",\n\t\t\t});\n\t\t</script></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div></div></div></div></section></div></body><script src=\"/static/js/htmx.min.js\"></script><script src=\"/static/js/hx-alpine-compat.min.js\"></script>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if !wide {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<script src=\"/static/js/hx-ws.min.js\"></script> <script>\n\t\t\t\t// The server treats any socket close as the player leaving the room, so do\n\t\t\t\t// not let htmx pause (close) the connection when the tab is backgrounded.\n\t\t\t\thtmx.config.ws = Object.assign(\n\t\t\t\t\t{ pauseOnBackground: false },\n\t\t\t\t\thtmx.config.ws,\n\t\t\t\t);\n\t\t\t</script> <script src=\"/static/js/connection-status.js\"></script> <script>\n\t\t\t\thtmx.on(\"htmx:ws:before:message:incoming\", (evt) => {\n\t\t\t\t\tconst raw = evt.detail.message.data;\n\t\t\t\t\tif (typeof raw !== \"string\" || !raw.trimStart().startsWith(\"{\")) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\ttry {\n\t\t\t\t\t\tconst { message, type } = JSON.parse(raw);\n\t\t\t\t\t\tif (typeof message !== \"string\" || typeof type !== \"string\") {\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\twindow.toast(message, type);\n\t\t\t\t\t\tif (type === \"failure\") {\n\t\t\t\t\t\t\tconsole.log(message);\n\t\t\t\t\t\t}\n\t\t\t\t\t\t// Data-only message (e.g. toast): skip the built-in swap.\n\t\t\t\t\t\tevt.preventDefault();\n\t\t\t\t\t} catch (err) {\n\t\t\t\t\t\tconsole.error(\"Failed to parse or handle message:\", err, raw);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t</script>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<script src=\"/static/js/alpine.min.js\" defer></script><script>\n\t\t\t!(function (t, e) {\n\t\t\t\tvar o, n, p, r;\n\t\t\t\te.__SV ||\n\t\t\t\t\t((window.posthog = e),\n\t\t\t\t\t(e._i = []),\n\t\t\t\t\t(e.init = function (i, s, a) {\n\t\t\t\t\t\tfunction g(t, e) {\n\t\t\t\t\t\t\tvar o = e.split(\".\");\n\t\t\t\t\t\t\t(2 == o.length && ((t = t[o[0]]), (e = o[1])),\n\t\t\t\t\t\t\t\t(t[e] = function () {\n\t\t\t\t\t\t\t\t\tt.push([e].concat(Array.prototype.slice.call(arguments, 0)));\n\t\t\t\t\t\t\t\t}));\n\t\t\t\t\t\t}\n\t\t\t\t\t\t(((p = t.createElement(\"script\")).type = \"text/javascript\"),\n\t\t\t\t\t\t\t(p.crossOrigin = \"anonymous\"),\n\t\t\t\t\t\t\t(p.async = !0),\n\t\t\t\t\t\t\t(p.src =\n\t\t\t\t\t\t\t\ts.api_host.replace(\".i.posthog.com\", \"-assets.i.posthog.com\") +\n\t\t\t\t\t\t\t\t\"/static/array.js\"),\n\t\t\t\t\t\t\t(r = t.getElementsByTagName(\"script\")[0]).parentNode.insertBefore(\n\t\t\t\t\t\t\t\tp,\n\t\t\t\t\t\t\t\tr,\n\t\t\t\t\t\t\t));\n\t\t\t\t\t\tvar u = e;\n\t\t\t\t\t\tfor (\n\t\t\t\t\t\t\tvoid 0 !== a ? (u = e[a] = []) : (a = \"posthog\"),\n\t\t\t\t\t\t\t\tu.people = u.people || [],\n\t\t\t\t\t\t\t\tu.toString = function (t) {\n\t\t\t\t\t\t\t\t\tvar e = \"posthog\";\n\t\t\t\t\t\t\t\t\treturn (\n\t\t\t\t\t\t\t\t\t\t\"posthog\" !== a && (e += \".\" + a),\n\t\t\t\t\t\t\t\t\t\tt || (e += \" (stub)\"),\n\t\t\t\t\t\t\t\t\t\te\n\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\tu.people.toString = function () {\n\t\t\t\t\t\t\t\t\treturn u.toString(1) + \".people (stub)\";\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\to =\n\t\t\t\t\t\t\t\t\t\"init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug\".split(\n\t\t\t\t\t\t\t\t\t\t\" \",\n\t\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t\t\tn = 0;\n\t\t\t\t\t\t\tn < o.length;\n\t\t\t\t\t\t\tn++\n\t\t\t\t\t\t)\n\t\t\t\t\t\t\tg(u, o[n]);\n\t\t\t\t\t\te._i.push([i, s, a]);\n\t\t\t\t\t}),\n\t\t\t\t\t(e.__SV = 1));\n\t\t\t})(document, window.posthog || []);\n\t\t\tposthog.init(\"phc_5olBGdkEj5ar0ZEqwwxzRneyYJBsXxCUIRmVWPTHbEh\", {\n\t\t\t\tapi_host: \"https://eu.i.posthog.com\",\n\t\t\t\tdefaults: \"2025-05-24\",\n\t\t\t});\n\t\t</script></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

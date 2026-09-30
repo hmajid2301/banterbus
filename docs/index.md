@@ -15,7 +15,7 @@ cookie. `GET /question` stays read-only for the game client.
 | GET / PUT / DELETE | `/admin/questions/{id}` | `questions:read` / `questions:write` |
 | PUT / DELETE | `/admin/questions/{id}/translations/{locale}` | `questions:write` |
 | POST | `/admin/questions/{id}/enable` \| `/disable` | `questions:write` |
-| GET / POST | `/admin/groups` | `groups:read` / `groups:write` |
+| POST | `/admin/groups` | `groups:write` |
 | PUT / DELETE | `/admin/groups/{id}` | `groups:write` |
 
 Permissions come from the token's `groups` claim (`BANTERBUS_JWT_GROUPS_CLAIM`) mapped through

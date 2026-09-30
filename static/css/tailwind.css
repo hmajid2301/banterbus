@@ -172,3 +172,21 @@
 [x-cloak] {
   display: none !important;
 }
+
+/* INFO: Hide the mobile form overlay while empty so it never blocks taps */
+@media (max-width: 767px) {
+  #question-form:empty {
+    display: none;
+  }
+
+  /* INFO: Hide the FAB while the form overlay is open */
+  #question-form:not(:empty) ~ .admin-fab {
+    display: none;
+  }
+}
+
+/* INFO: Hide the UA-styled clear button on search inputs; the field is cleared by editing */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  display: none;
+}

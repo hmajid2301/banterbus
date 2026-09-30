@@ -145,7 +145,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
-		filters := service.GetQuestionFilters{}
+		filters := service.GetQuestionFilters{Game: service.DefaultGameName}
 		questions, err := questionService.GetQuestions(ctx, filters, 100, 1)
 		assert.NoError(t, err)
 
@@ -348,6 +348,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
 		filters := service.GetQuestionFilters{
+			Game:      service.DefaultGameName,
 			GroupName: "animal",
 		}
 		questions, err := questionService.GetQuestions(ctx, filters, 100, 1)
@@ -389,6 +390,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
 		filters := service.GetQuestionFilters{
+			Game:      service.DefaultGameName,
 			RoundType: "free_form",
 		}
 		questions, err := questionService.GetQuestions(ctx, filters, 100, 1)
@@ -521,6 +523,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
 		filters := service.GetQuestionFilters{
+			Game:      service.DefaultGameName,
 			GroupName: "cat",
 			RoundType: "free_form",
 		}
@@ -579,7 +582,7 @@ func TestIntegrationQuestionGetQuestions(t *testing.T) {
 
 		questionService := service.NewQuestionService(str, randomizer, "en-GB")
 
-		filters := service.GetQuestionFilters{}
+		filters := service.GetQuestionFilters{Game: service.DefaultGameName}
 		questions, err := questionService.GetQuestions(ctx, filters, 1, 1)
 		assert.NoError(t, err)
 		assert.Len(t, questions, 1)

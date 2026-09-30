@@ -282,41 +282,6 @@ func (s *Server) addGroupHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-type Group struct {
-	Groups []service.Group `json:"groups"`
-}
-
-func (s *Server) getGroupsHandler(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
-	groups, err := s.QuestionService.GetGroups(ctx)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to get groups", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	respBody := Group{
-		Groups: groups,
-	}
-
-	resp, err := json.Marshal(respBody)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to encode groups", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	_, err = w.Write(resp)
-	if err != nil {
-		s.Logger.ErrorContext(ctx, "failed to write JSON", slog.Any("error", err))
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-}
-
 type UpdateQuestionRequest struct {
 	GroupName string `json:"group_name"`
 	RoundType string `json:"round_type"`
@@ -351,7 +316,9 @@ func (s *Server) writeQuestionError(ctx context.Context, w http.ResponseWriter, 
 		errors.Is(err, service.ErrGroupTypeInvalid),
 		errors.Is(err, service.ErrRoundTypeInvalid):
 		http.Error(w, err.Error(), http.StatusBadRequest)
-	case errors.Is(err, service.ErrGroupInUse), errors.Is(err, service.ErrGroupExists), errors.Is(err, service.ErrQuestionExists):
+	case errors.Is(err, service.ErrGroupInUse),
+		errors.Is(err, service.ErrGroupExists),
+		errors.Is(err, service.ErrQuestionExists):
 		http.Error(w, err.Error(), http.StatusConflict)
 	default:
 		s.Logger.ErrorContext(ctx, "failed to "+op, slog.Any("error", err))

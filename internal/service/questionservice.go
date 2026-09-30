@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
@@ -142,8 +143,11 @@ type GetQuestionFilters struct {
 	Locale    string
 	RoundType string
 	GroupName string
+	Text      string
 	// Enabled filters by enabled state. nil means no filter.
 	Enabled *bool
+	// Game pins questions to a single game; the admin UI only supports one.
+	Game string
 }
 
 // GetQuestions retrieves questions with filters and pagination
@@ -162,6 +166,9 @@ func (q QuestionService) GetQuestions(
 	if pageNum <= 0 {
 		pageNum = 1
 	}
+	if maxPage := math.MaxInt32 / limit; pageNum > maxPage {
+		pageNum = maxPage
+	}
 
 	offset := (pageNum - 1) * limit
 
@@ -174,6 +181,8 @@ func (q QuestionService) GetQuestions(
 		Column1:     filters.Locale,
 		Column2:     filters.RoundType,
 		Column3:     filters.GroupName,
+		Column4:     filters.Text,
+		GameName:    filters.Game,
 		Enabled:     enabled,
 		LimitCount:  limit,
 		OffsetCount: offset,
