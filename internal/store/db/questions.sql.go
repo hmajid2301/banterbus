@@ -102,6 +102,75 @@ func (q *Queries) AddQuestionTranslation(ctx context.Context, arg AddQuestionTra
 	return i, err
 }
 
+const countQuestionsByGroup = `-- name: CountQuestionsByGroup :one
+SELECT count(*) FROM questions WHERE group_id = $1
+`
+
+func (q *Queries) CountQuestionsByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countQuestionsByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countRoundsByQuestion = `-- name: CountRoundsByQuestion :one
+SELECT count(*)
+FROM fibbing_it_rounds
+WHERE normal_question_id = $1 OR fibber_question_id = $1
+`
+
+func (q *Queries) CountRoundsByQuestion(ctx context.Context, questionID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countRoundsByQuestion, questionID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteGroup = `-- name: DeleteGroup :execrows
+DELETE FROM questions_groups WHERE id = $1
+`
+
+func (q *Queries) DeleteGroup(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteGroup, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteQuestionCascade = `-- name: DeleteQuestionCascade :execrows
+WITH deleted_translations AS (
+    DELETE FROM questions_i18n WHERE question_id = $1
+)
+DELETE FROM questions WHERE questions.id = $1
+`
+
+func (q *Queries) DeleteQuestionCascade(ctx context.Context, questionID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteQuestionCascade, questionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteQuestionTranslation = `-- name: DeleteQuestionTranslation :execrows
+DELETE FROM questions_i18n
+WHERE question_id = $1 AND locale = $2
+`
+
+type DeleteQuestionTranslationParams struct {
+	QuestionID uuid.UUID
+	Locale     string
+}
+
+func (q *Queries) DeleteQuestionTranslation(ctx context.Context, arg DeleteQuestionTranslationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteQuestionTranslation, arg.QuestionID, arg.Locale)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const disableQuestion = `-- name: DisableQuestion :one
 UPDATE questions SET enabled = FALSE
 WHERE id = $1 RETURNING id, created_at, updated_at, game_name, round_type, enabled, group_id
@@ -138,6 +207,25 @@ func (q *Queries) EnableQuestion(ctx context.Context, id uuid.UUID) (Question, e
 		&i.RoundType,
 		&i.Enabled,
 		&i.GroupID,
+	)
+	return i, err
+}
+
+const getGroupByID = `-- name: GetGroupByID :one
+SELECT id, created_at, updated_at, group_name, group_type
+FROM questions_groups
+WHERE id = $1
+`
+
+func (q *Queries) GetGroupByID(ctx context.Context, id uuid.UUID) (QuestionsGroup, error) {
+	row := q.db.QueryRow(ctx, getGroupByID, id)
+	var i QuestionsGroup
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.GroupName,
+		&i.GroupType,
 	)
 	return i, err
 }
@@ -185,6 +273,79 @@ func (q *Queries) GetGroups(ctx context.Context) ([]QuestionsGroup, error) {
 			&i.UpdatedAt,
 			&i.GroupName,
 			&i.GroupType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getQuestionByID = `-- name: GetQuestionByID :one
+SELECT
+    q.id, q.created_at, q.updated_at, q.game_name, q.round_type, q.enabled, q.group_id,
+    qg.group_name,
+    qg.group_type
+FROM questions q
+JOIN questions_groups qg ON q.group_id = qg.id
+WHERE q.id = $1
+`
+
+type GetQuestionByIDRow struct {
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
+	GameName  string
+	RoundType string
+	Enabled   pgtype.Bool
+	GroupID   uuid.UUID
+	GroupName string
+	GroupType string
+}
+
+func (q *Queries) GetQuestionByID(ctx context.Context, id uuid.UUID) (GetQuestionByIDRow, error) {
+	row := q.db.QueryRow(ctx, getQuestionByID, id)
+	var i GetQuestionByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.GameName,
+		&i.RoundType,
+		&i.Enabled,
+		&i.GroupID,
+		&i.GroupName,
+		&i.GroupType,
+	)
+	return i, err
+}
+
+const getQuestionTranslations = `-- name: GetQuestionTranslations :many
+SELECT id, created_at, updated_at, question, locale, question_id
+FROM questions_i18n
+WHERE question_id = $1
+ORDER BY locale
+`
+
+func (q *Queries) GetQuestionTranslations(ctx context.Context, questionID uuid.UUID) ([]QuestionsI18n, error) {
+	rows, err := q.db.Query(ctx, getQuestionTranslations, questionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []QuestionsI18n
+	for rows.Next() {
+		var i QuestionsI18n
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Question,
+			&i.Locale,
+			&i.QuestionID,
 		); err != nil {
 			return nil, err
 		}
@@ -471,4 +632,92 @@ func (q *Queries) GetRandomQuestionInGroup(ctx context.Context, arg GetRandomQue
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateGroup = `-- name: UpdateGroup :one
+UPDATE questions_groups
+SET group_name = $2, group_type = $3, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, created_at, updated_at, group_name, group_type
+`
+
+type UpdateGroupParams struct {
+	ID        uuid.UUID
+	GroupName string
+	GroupType string
+}
+
+func (q *Queries) UpdateGroup(ctx context.Context, arg UpdateGroupParams) (QuestionsGroup, error) {
+	row := q.db.QueryRow(ctx, updateGroup, arg.ID, arg.GroupName, arg.GroupType)
+	var i QuestionsGroup
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.GroupName,
+		&i.GroupType,
+	)
+	return i, err
+}
+
+const updateQuestion = `-- name: UpdateQuestion :one
+UPDATE questions
+SET round_type = $2, group_id = $3, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, created_at, updated_at, game_name, round_type, enabled, group_id
+`
+
+type UpdateQuestionParams struct {
+	ID        uuid.UUID
+	RoundType string
+	GroupID   uuid.UUID
+}
+
+func (q *Queries) UpdateQuestion(ctx context.Context, arg UpdateQuestionParams) (Question, error) {
+	row := q.db.QueryRow(ctx, updateQuestion, arg.ID, arg.RoundType, arg.GroupID)
+	var i Question
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.GameName,
+		&i.RoundType,
+		&i.Enabled,
+		&i.GroupID,
+	)
+	return i, err
+}
+
+const upsertQuestionTranslation = `-- name: UpsertQuestionTranslation :one
+INSERT INTO questions_i18n (id, question, locale, question_id)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (question_id, locale)
+DO UPDATE SET question = EXCLUDED.question, updated_at = CURRENT_TIMESTAMP
+RETURNING id, created_at, updated_at, question, locale, question_id
+`
+
+type UpsertQuestionTranslationParams struct {
+	ID         uuid.UUID
+	Question   string
+	Locale     string
+	QuestionID uuid.UUID
+}
+
+func (q *Queries) UpsertQuestionTranslation(ctx context.Context, arg UpsertQuestionTranslationParams) (QuestionsI18n, error) {
+	row := q.db.QueryRow(ctx, upsertQuestionTranslation,
+		arg.ID,
+		arg.Question,
+		arg.Locale,
+		arg.QuestionID,
+	)
+	var i QuestionsI18n
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Question,
+		&i.Locale,
+		&i.QuestionID,
+	)
+	return i, err
 }

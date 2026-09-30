@@ -156,6 +156,21 @@ type QuestionTranslation struct {
 	Locale string
 }
 
+type QuestionDetail struct {
+	ID           string
+	GroupID      string
+	GroupName    string
+	GroupType    string
+	RoundType    string
+	Enabled      bool
+	Translations []QuestionTranslation
+}
+
+type DeleteQuestionResult struct {
+	Deleted  bool
+	Disabled bool
+}
+
 type WinnerState struct {
 	Players []PlayerWithScoring
 }

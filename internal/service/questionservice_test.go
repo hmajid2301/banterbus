@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -409,5 +411,229 @@ func TestQuestionServiceAddGroup(t *testing.T) {
 
 		_, err = srv.AddGroup(ctx, "cat")
 		assert.Error(t, err)
+	})
+}
+
+func TestQuestionServiceGetQuestion(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should return question with all translations", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		id, err := uuid.NewV7()
+		require.NoError(t, err)
+
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{
+			ID:        id,
+			GroupName: "cat",
+			GroupType: "questions",
+			RoundType: "free_form",
+			Enabled:   pgtype.Bool{Bool: true, Valid: true},
+		}, nil)
+		mockStore.EXPECT().GetQuestionTranslations(ctx, id).Return([]db.QuestionsI18n{
+			{Question: "the cat question", Locale: "en-GB", QuestionID: id},
+			{Question: "die Katzenfrage", Locale: "de-DE", QuestionID: id},
+		}, nil)
+
+		got, err := srv.GetQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, "cat", got.GroupName)
+		assert.Equal(t, "free_form", got.RoundType)
+		assert.Len(t, got.Translations, 2)
+	})
+
+	t.Run("Should map no rows to ErrQuestionNotFound", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		id, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{}, pgx.ErrNoRows)
+
+		_, err = srv.GetQuestion(ctx, id)
+		assert.ErrorIs(t, err, service.ErrQuestionNotFound)
+	})
+}
+
+func TestQuestionServiceUpdateTranslation(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should upsert a translation", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		newID, err := uuid.NewV7()
+		require.NoError(t, err)
+		questionID, err := uuid.NewV7()
+		require.NoError(t, err)
+
+		mockRandom.EXPECT().GetID().Return(newID, nil)
+		mockStore.EXPECT().UpsertQuestionTranslation(ctx, db.UpsertQuestionTranslationParams{
+			ID: newID, Question: "hi", Locale: "de-DE", QuestionID: questionID,
+		}).Return(db.QuestionsI18n{}, nil)
+
+		got, err := srv.UpdateTranslation(ctx, questionID, "de-DE", "hi")
+		require.NoError(t, err)
+		assert.Equal(t, service.QuestionTranslation{Text: "hi", Locale: "de-DE"}, got)
+	})
+}
+
+func TestQuestionServiceDeleteTranslation(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should refuse to delete the default locale", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+
+		id, err := uuid.NewV7()
+		require.NoError(t, err)
+		err = srv.DeleteTranslation(t.Context(), id, "en-GB")
+		assert.ErrorIs(t, err, service.ErrDefaultLocale)
+	})
+
+	t.Run("Should report a missing translation", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		id, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockStore.EXPECT().DeleteQuestionTranslation(ctx, db.DeleteQuestionTranslationParams{
+			QuestionID: id, Locale: "de-DE",
+		}).Return(int64(0), nil)
+
+		err = srv.DeleteTranslation(ctx, id, "de-DE")
+		assert.ErrorIs(t, err, service.ErrTranslationNotFound)
+	})
+}
+
+func TestQuestionServiceDeleteQuestion(t *testing.T) {
+	t.Parallel()
+
+	id, err := uuid.NewV7()
+	require.NoError(t, err)
+
+	t.Run("Should hard delete an unplayed question", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
+		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(0), nil)
+		mockStore.EXPECT().DeleteQuestionCascade(ctx, id).Return(int64(1), nil)
+
+		got, err := srv.DeleteQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, service.DeleteQuestionResult{Deleted: true}, got)
+	})
+
+	t.Run("Should soft delete a played question", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{ID: id}, nil)
+		mockStore.EXPECT().CountRoundsByQuestion(ctx, id).Return(int64(3), nil)
+		mockStore.EXPECT().DisableQuestion(ctx, id).Return(db.Question{}, nil)
+
+		got, err := srv.DeleteQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, service.DeleteQuestionResult{Disabled: true}, got)
+	})
+
+	t.Run("Should map a missing question", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetQuestionByID(ctx, id).Return(db.GetQuestionByIDRow{}, pgx.ErrNoRows)
+
+		_, err := srv.DeleteQuestion(ctx, id)
+		assert.ErrorIs(t, err, service.ErrQuestionNotFound)
+	})
+}
+
+func TestQuestionServiceGroupMutations(t *testing.T) {
+	t.Parallel()
+
+	id, err := uuid.NewV7()
+	require.NoError(t, err)
+
+	t.Run("Should update a group", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
+		mockStore.EXPECT().UpdateGroup(ctx, db.UpdateGroupParams{
+			ID: id, GroupName: "animals", GroupType: "questions",
+		}).Return(db.QuestionsGroup{}, nil)
+
+		got, err := srv.UpdateGroup(ctx, id, "animals", "questions")
+		require.NoError(t, err)
+		assert.Equal(t, service.Group{ID: id.String(), Name: "animals", Type: "questions"}, got)
+	})
+
+	t.Run("Should refuse to delete a group in use", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
+		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(2), nil)
+
+		err := srv.DeleteGroup(ctx, id)
+		assert.ErrorIs(t, err, service.ErrGroupInUse)
+	})
+
+	t.Run("Should delete an empty group", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{ID: id}, nil)
+		mockStore.EXPECT().CountQuestionsByGroup(ctx, id).Return(int64(0), nil)
+		mockStore.EXPECT().DeleteGroup(ctx, id).Return(int64(1), nil)
+
+		assert.NoError(t, srv.DeleteGroup(ctx, id))
+	})
+
+	t.Run("Should map a missing group on delete", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockQuestionStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewQuestionService(mockStore, mockRandom, "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGroupByID(ctx, id).Return(db.QuestionsGroup{}, pgx.ErrNoRows)
+
+		err := srv.DeleteGroup(ctx, id)
+		assert.ErrorIs(t, err, service.ErrGroupNotFound)
 	})
 }

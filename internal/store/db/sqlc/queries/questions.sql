@@ -116,3 +116,74 @@ WHERE
     AND ($4::boolean IS NULL OR q.enabled = $4)
 ORDER BY q.created_at DESC
 LIMIT $5 OFFSET $6;
+
+
+-- name: GetQuestionByID :one
+SELECT
+    q.id, q.created_at, q.updated_at, q.game_name, q.round_type, q.enabled, q.group_id,
+    qg.group_name,
+    qg.group_type
+FROM questions q
+JOIN questions_groups qg ON q.group_id = qg.id
+WHERE q.id = $1;
+
+
+-- name: GetQuestionTranslations :many
+SELECT id, created_at, updated_at, question, locale, question_id
+FROM questions_i18n
+WHERE question_id = $1
+ORDER BY locale;
+
+
+-- name: UpdateQuestion :one
+UPDATE questions
+SET round_type = $2, group_id = $3, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, created_at, updated_at, game_name, round_type, enabled, group_id;
+
+
+-- name: DeleteQuestionCascade :execrows
+WITH deleted_translations AS (
+    DELETE FROM questions_i18n WHERE question_id = sqlc.arg(question_id)
+)
+DELETE FROM questions WHERE questions.id = sqlc.arg(question_id);
+
+
+-- name: CountRoundsByQuestion :one
+SELECT count(*)
+FROM fibbing_it_rounds
+WHERE normal_question_id = sqlc.arg(question_id) OR fibber_question_id = sqlc.arg(question_id);
+
+
+-- name: UpsertQuestionTranslation :one
+INSERT INTO questions_i18n (id, question, locale, question_id)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (question_id, locale)
+DO UPDATE SET question = EXCLUDED.question, updated_at = CURRENT_TIMESTAMP
+RETURNING id, created_at, updated_at, question, locale, question_id;
+
+
+-- name: DeleteQuestionTranslation :execrows
+DELETE FROM questions_i18n
+WHERE question_id = sqlc.arg(question_id) AND locale = sqlc.arg(locale);
+
+
+-- name: GetGroupByID :one
+SELECT id, created_at, updated_at, group_name, group_type
+FROM questions_groups
+WHERE id = $1;
+
+
+-- name: UpdateGroup :one
+UPDATE questions_groups
+SET group_name = $2, group_type = $3, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, created_at, updated_at, group_name, group_type;
+
+
+-- name: DeleteGroup :execrows
+DELETE FROM questions_groups WHERE id = $1;
+
+
+-- name: CountQuestionsByGroup :one
+SELECT count(*) FROM questions WHERE group_id = sqlc.arg(group_id);

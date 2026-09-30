@@ -63,7 +63,7 @@ INSERT INTO questions_i18n (id, question, locale, question_id) VALUES
     (gen_random_uuid(), 'What do you think about horses', 'en-GB', '68ed9133-dc58-41bb-b642-c48470998127'::uuid),
     (gen_random_uuid(), 'Are cats cute', 'en-GB', 'e90d613d-2e6c-4331-9204-9b685c0795b7'::uuid),
     (gen_random_uuid(), 'Dogs are cuter than cats', 'en-GB', '89deb03f-66be-4265-91e6-dedd9227718a'::uuid)
-ON CONFLICT (question, locale) DO NOTHING;
+ON CONFLICT (question_id, locale) DO NOTHING;
 
 -- Dummy questions (more seed data) — appended 2026-09-22
 
@@ -144,4 +144,4 @@ INSERT INTO questions_i18n (id, question, locale, question_id) VALUES
     (gen_random_uuid(), 'You would rather fight one horse-sized duck than a hundred duck-sized horses', 'en-GB', '04e892ae-58f5-49b3-998f-a24afd1ee024'::uuid),
     (gen_random_uuid(), 'Sleeping with socks on is comfortable', 'en-GB', 'c4b6e410-ecd7-4793-a78b-71b07bb59d4a'::uuid),
     (gen_random_uuid(), 'A hot dog is a sandwich', 'en-GB', 'ef2a3282-024d-4489-942f-01a93c178a32'::uuid)
-ON CONFLICT (question, locale) DO NOTHING;
+ON CONFLICT (question_id, locale) DO NOTHING;

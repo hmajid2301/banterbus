@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/gofrs/uuid/v5"
+	"github.com/jackc/pgx/v5"
 
 	"gitlab.com/hmajid2301/banterbus/internal/store/db"
 )
@@ -20,6 +22,21 @@ type QuestionStore interface {
 	AddGroup(ctx context.Context, arg db.AddGroupParams) (db.QuestionsGroup, error)
 	DisableQuestion(ctx context.Context, id uuid.UUID) (db.Question, error)
 	EnableQuestion(ctx context.Context, id uuid.UUID) (db.Question, error)
+	GetQuestionByID(ctx context.Context, id uuid.UUID) (db.GetQuestionByIDRow, error)
+	GetQuestionTranslations(ctx context.Context, questionID uuid.UUID) ([]db.QuestionsI18n, error)
+	UpdateQuestion(ctx context.Context, arg db.UpdateQuestionParams) (db.Question, error)
+	DeleteQuestionCascade(ctx context.Context, questionID uuid.UUID) (int64, error)
+	CountRoundsByQuestion(ctx context.Context, questionID uuid.UUID) (int64, error)
+	UpsertQuestionTranslation(
+		ctx context.Context,
+		arg db.UpsertQuestionTranslationParams,
+	) (db.QuestionsI18n, error)
+	DeleteQuestionTranslation(ctx context.Context, arg db.DeleteQuestionTranslationParams) (int64, error)
+	GetGroupByName(ctx context.Context, groupName string) (db.QuestionsGroup, error)
+	GetGroupByID(ctx context.Context, id uuid.UUID) (db.QuestionsGroup, error)
+	UpdateGroup(ctx context.Context, arg db.UpdateGroupParams) (db.QuestionsGroup, error)
+	DeleteGroup(ctx context.Context, id uuid.UUID) (int64, error)
+	CountQuestionsByGroup(ctx context.Context, groupID uuid.UUID) (int64, error)
 }
 
 type QuestionService struct {
@@ -232,4 +249,199 @@ func (q QuestionService) DisableQuestion(ctx context.Context, id uuid.UUID) erro
 func (q QuestionService) EnableQuestion(ctx context.Context, id uuid.UUID) error {
 	_, err := q.store.EnableQuestion(ctx, id)
 	return err
+}
+
+var (
+	ErrQuestionNotFound    = errors.New("question not found")
+	ErrGroupNotFound       = errors.New("group not found")
+	ErrGroupInUse          = errors.New("group has questions")
+	ErrDefaultLocale       = errors.New("cannot delete the default locale")
+	ErrTranslationNotFound = errors.New("translation not found")
+)
+
+// GetQuestion retrieves a question with its group metadata and all translations.
+func (q QuestionService) GetQuestion(ctx context.Context, id uuid.UUID) (QuestionDetail, error) {
+	row, err := q.store.GetQuestionByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return QuestionDetail{}, ErrQuestionNotFound
+		}
+		return QuestionDetail{}, err
+	}
+
+	translations, err := q.store.GetQuestionTranslations(ctx, id)
+	if err != nil {
+		return QuestionDetail{}, err
+	}
+
+	detail := QuestionDetail{
+		ID:        row.ID.String(),
+		GroupID:   row.GroupID.String(),
+		GroupName: row.GroupName,
+		GroupType: row.GroupType,
+		RoundType: row.RoundType,
+		Enabled:   row.Enabled.Bool,
+	}
+	for _, translation := range translations {
+		detail.Translations = append(detail.Translations, QuestionTranslation{
+			Text:   translation.Question,
+			Locale: translation.Locale,
+		})
+	}
+
+	return detail, nil
+}
+
+// UpdateQuestion changes a question's round type and group.
+func (q QuestionService) UpdateQuestion(
+	ctx context.Context,
+	id uuid.UUID,
+	groupName string,
+	roundType string,
+) (QuestionDetail, error) {
+	group, err := q.store.GetGroupByName(ctx, groupName)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return QuestionDetail{}, ErrGroupNotFound
+		}
+		return QuestionDetail{}, err
+	}
+
+	_, err = q.store.UpdateQuestion(ctx, db.UpdateQuestionParams{
+		ID:        id,
+		RoundType: roundType,
+		GroupID:   group.ID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return QuestionDetail{}, ErrQuestionNotFound
+		}
+		return QuestionDetail{}, err
+	}
+
+	return q.GetQuestion(ctx, id)
+}
+
+// UpdateTranslation inserts or updates the text for a question in a locale.
+func (q QuestionService) UpdateTranslation(
+	ctx context.Context,
+	questionID uuid.UUID,
+	locale string,
+	text string,
+) (QuestionTranslation, error) {
+	u, err := q.randomizer.GetID()
+	if err != nil {
+		return QuestionTranslation{}, err
+	}
+
+	_, err = q.store.UpsertQuestionTranslation(ctx, db.UpsertQuestionTranslationParams{
+		ID:         u,
+		Question:   text,
+		Locale:     locale,
+		QuestionID: questionID,
+	})
+	if err != nil {
+		return QuestionTranslation{}, err
+	}
+
+	return QuestionTranslation{Text: text, Locale: locale}, nil
+}
+
+// DeleteTranslation removes a non-default locale for a question.
+func (q QuestionService) DeleteTranslation(ctx context.Context, questionID uuid.UUID, locale string) error {
+	if locale == q.defaultLocale {
+		return ErrDefaultLocale
+	}
+
+	rows, err := q.store.DeleteQuestionTranslation(ctx, db.DeleteQuestionTranslationParams{
+		QuestionID: questionID,
+		Locale:     locale,
+	})
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return ErrTranslationNotFound
+	}
+
+	return nil
+}
+
+// DeleteQuestion hard deletes an unplayed question and soft deletes (disables) a
+// question that is referenced by existing rounds, so game history is preserved.
+func (q QuestionService) DeleteQuestion(ctx context.Context, id uuid.UUID) (DeleteQuestionResult, error) {
+	if _, err := q.store.GetQuestionByID(ctx, id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DeleteQuestionResult{}, ErrQuestionNotFound
+		}
+		return DeleteQuestionResult{}, err
+	}
+
+	rounds, err := q.store.CountRoundsByQuestion(ctx, id)
+	if err != nil {
+		return DeleteQuestionResult{}, err
+	}
+
+	if rounds > 0 {
+		if _, err := q.store.DisableQuestion(ctx, id); err != nil {
+			return DeleteQuestionResult{}, err
+		}
+		return DeleteQuestionResult{Disabled: true}, nil
+	}
+
+	if _, err := q.store.DeleteQuestionCascade(ctx, id); err != nil {
+		return DeleteQuestionResult{}, err
+	}
+
+	return DeleteQuestionResult{Deleted: true}, nil
+}
+
+// UpdateGroup renames a question group and/or changes its type.
+func (q QuestionService) UpdateGroup(
+	ctx context.Context,
+	id uuid.UUID,
+	name string,
+	groupType string,
+) (Group, error) {
+	if _, err := q.store.GetGroupByID(ctx, id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Group{}, ErrGroupNotFound
+		}
+		return Group{}, err
+	}
+
+	_, err := q.store.UpdateGroup(ctx, db.UpdateGroupParams{
+		ID:        id,
+		GroupName: name,
+		GroupType: groupType,
+	})
+	if err != nil {
+		return Group{}, err
+	}
+
+	return Group{ID: id.String(), Name: name, Type: groupType}, nil
+}
+
+// DeleteGroup removes a group only when no questions reference it.
+func (q QuestionService) DeleteGroup(ctx context.Context, id uuid.UUID) error {
+	if _, err := q.store.GetGroupByID(ctx, id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrGroupNotFound
+		}
+		return err
+	}
+
+	questions, err := q.store.CountQuestionsByGroup(ctx, id)
+	if err != nil {
+		return err
+	}
+	if questions > 0 {
+		return ErrGroupInUse
+	}
+
+	if _, err := q.store.DeleteGroup(ctx, id); err != nil {
+		return err
+	}
+
+	return nil
 }

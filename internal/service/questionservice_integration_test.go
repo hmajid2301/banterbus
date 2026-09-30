@@ -702,3 +702,108 @@ func TestIntegrationQuestionEnableQuestion(t *testing.T) {
 		assert.NoError(t, err)
 	})
 }
+
+func TestIntegrationQuestionServiceCRUD(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Should update a question and upsert translations", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		str := db.NewDB(pool, 3, 100*time.Millisecond)
+		randomizer := randomizer.NewUserRandomizer()
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+		svc := service.NewQuestionService(str, randomizer, "en-GB")
+
+		created, err := svc.Add(ctx, getDefaultText(), getDefaultGroup(), defaultRoundType)
+		require.NoError(t, err)
+		id, err := uuid.FromString(created.ID)
+		require.NoError(t, err)
+
+		_, err = svc.UpdateQuestion(ctx, id, "colour", "most_likely")
+		require.NoError(t, err)
+
+		_, err = svc.UpdateTranslation(ctx, id, "en-GB", "updated text")
+		require.NoError(t, err)
+		// second upsert on the same (question, locale) must not violate uniqueness
+		_, err = svc.UpdateTranslation(ctx, id, "en-GB", "updated again")
+		require.NoError(t, err)
+
+		got, err := svc.GetQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, "colour", got.GroupName)
+		assert.Equal(t, "most_likely", got.RoundType)
+		assert.Equal(t, "updated again", translationText(got, "en-GB"))
+	})
+
+	t.Run("Should hard delete an unplayed question", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		str := db.NewDB(pool, 3, 100*time.Millisecond)
+		randomizer := randomizer.NewUserRandomizer()
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+		svc := service.NewQuestionService(str, randomizer, "en-GB")
+
+		created, err := svc.Add(ctx, getDefaultText(), getDefaultGroup(), defaultRoundType)
+		require.NoError(t, err)
+		id, err := uuid.FromString(created.ID)
+		require.NoError(t, err)
+
+		res, err := svc.DeleteQuestion(ctx, id)
+		require.NoError(t, err)
+		assert.True(t, res.Deleted)
+		assert.False(t, res.Disabled)
+
+		_, err = svc.GetQuestion(ctx, id)
+		assert.ErrorIs(t, err, service.ErrQuestionNotFound)
+
+		_, err = svc.DeleteQuestion(ctx, id)
+		assert.ErrorIs(t, err, service.ErrQuestionNotFound)
+	})
+
+	t.Run("Should refuse to delete a group that has questions", func(t *testing.T) {
+		t.Parallel()
+		pool, teardown := setupSubtest(t)
+		t.Cleanup(teardown)
+
+		str := db.NewDB(pool, 3, 100*time.Millisecond)
+		randomizer := randomizer.NewUserRandomizer()
+		ctx, err := getI18nCtx(t.Context())
+		require.NoError(t, err)
+		svc := service.NewQuestionService(str, randomizer, "en-GB")
+
+		group, err := svc.AddGroup(ctx, "empty-group-"+uuid.Must(uuid.NewV4()).String())
+		require.NoError(t, err)
+		groupID, err := uuid.FromString(group.ID)
+		require.NoError(t, err)
+
+		require.NoError(t, svc.DeleteGroup(ctx, groupID))
+		assert.ErrorIs(t, svc.DeleteGroup(ctx, groupID), service.ErrGroupNotFound)
+
+		groups, err := svc.GetGroups(ctx)
+		require.NoError(t, err)
+		var catID uuid.UUID
+		for _, g := range groups {
+			if g.Name == "cat" {
+				catID, err = uuid.FromString(g.ID)
+				require.NoError(t, err)
+			}
+		}
+		require.NotEqual(t, uuid.UUID{}, catID)
+		assert.ErrorIs(t, svc.DeleteGroup(ctx, catID), service.ErrGroupInUse)
+	})
+}
+
+func translationText(detail service.QuestionDetail, locale string) string {
+	for _, translation := range detail.Translations {
+		if translation.Locale == locale {
+			return translation.Text
+		}
+	}
+	return ""
+}
