@@ -10,7 +10,7 @@ default:
     - docker
 
 variables:
-  IMAGE_TAG: v0.1.17
+  IMAGE_TAG: v0.1.22
   BANTERBUS_CI_IMAGE: $CI_REGISTRY_IMAGE/ci:$IMAGE_TAG
   OPENBAO_ADDRESS: https://openbao.homelab.haseebmajid.dev
   PLAN: plan.cache
