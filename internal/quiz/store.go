@@ -68,6 +68,12 @@ type Store struct {
 	byID     map[string]*Session
 	byToken  map[string]*Session
 	byPlayer map[uuid.UUID]*Session
+	players  map[uuid.UUID]*playerLock
+}
+
+type playerLock struct {
+	mu   sync.Mutex
+	refs int
 }
 
 func NewStore() *Store {
@@ -80,6 +86,7 @@ func NewStore() *Store {
 		byID:        map[string]*Session{},
 		byToken:     map[string]*Session{},
 		byPlayer:    map[uuid.UUID]*Session{},
+		players:     map[uuid.UUID]*playerLock{},
 	}
 }
 
@@ -161,12 +168,56 @@ func (s *Store) ByPlayer(id uuid.UUID) (*Session, bool) {
 	return sess, ok
 }
 
-// BindPlayer records which session a player joined. A player belongs to at
-// most one live session; joining another moves the binding.
-func (s *Store) BindPlayer(id uuid.UUID, sess *Session) {
+// Join atomically adds a player and moves their binding to a live session.
+func (s *Store) Join(sess *Session, id uuid.UUID, nickname string) error {
+	unlock := s.lockPlayer(id)
+	defer unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.byID[sess.ID] != sess {
+		return ErrNotFound
+	}
+	sess.Mu.Lock()
+	defer sess.Mu.Unlock()
+	if err := sess.Game.Join(id, nickname); err != nil {
+		return err
+	}
+	sess.Game.SetConnected(id, true)
 	s.byPlayer[id] = sess
+	return nil
+}
+
+// WithPlayerSession orders deliveries against each other and session switches.
+// The callback must not join or deliver again for the same player.
+func (s *Store) WithPlayerSession(id uuid.UUID, fn func(*Session) error) error {
+	unlock := s.lockPlayer(id)
+	defer unlock()
+	sess, ok := s.ByPlayer(id)
+	if !ok {
+		return ErrNotFound
+	}
+	return fn(sess)
+}
+
+func (s *Store) lockPlayer(id uuid.UUID) func() {
+	s.mu.Lock()
+	lock := s.players[id]
+	if lock == nil {
+		lock = &playerLock{}
+		s.players[id] = lock
+	}
+	lock.refs++
+	s.mu.Unlock()
+	lock.mu.Lock()
+	return func() {
+		lock.mu.Unlock()
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		lock.refs--
+		if lock.refs == 0 {
+			delete(s.players, id)
+		}
+	}
 }
 
 // Expire drops sessions older than SessionTTL.

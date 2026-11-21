@@ -66,12 +66,7 @@ func (j *QuizJoin) Handle(ctx context.Context, client *Client, sub *Subscriber) 
 		return sub.quizError(ctx, client.playerID, quiz.ErrRateLimited)
 	}
 
-	sess.Mu.Lock()
-	err = sess.Game.Join(client.playerID, j.PlayerNickname)
-	if err == nil {
-		sess.Game.SetConnected(client.playerID, true)
-	}
-	sess.Mu.Unlock()
+	err = store.Join(sess, client.playerID, j.PlayerNickname)
 	if errors.Is(err, quiz.ErrClosed) {
 		// INFO: a finished quiz looks the same as an unknown link.
 		err = quiz.ErrNotFound
@@ -80,7 +75,6 @@ func (j *QuizJoin) Handle(ctx context.Context, client *Client, sub *Subscriber) 
 		return sub.quizError(ctx, client.playerID, err)
 	}
 
-	store.BindPlayer(client.playerID, sess)
 	if err := sub.sendQuizView(ctx, sess, client.playerID); err != nil {
 		return err
 	}
@@ -157,37 +151,40 @@ func renderQuiz(ctx context.Context, view quiz.AudienceView, skin string) ([]byt
 }
 
 func (s *Subscriber) sendQuizView(ctx context.Context, sess *quiz.Session, playerID uuid.UUID) error {
-	sess.Mu.Lock()
-	view := sess.Game.AudienceView(playerID, time.Now())
-	skin := sess.Game.Skin()
-	sess.Mu.Unlock()
+	err := s.quiz.store.WithPlayerSession(playerID, func(current *quiz.Session) error {
+		if current != sess {
+			return nil
+		}
+		sess.Mu.Lock()
+		view := sess.Game.AudienceView(playerID, time.Now())
+		skin := sess.Game.Skin()
+		sess.Mu.Unlock()
 
-	msg, err := renderQuiz(ctx, view, skin)
-	if err != nil {
-		return err
+		ctx, cancel := context.WithTimeout(ctx, disconnectCleanupTimeout)
+		defer cancel()
+		msg, err := renderQuiz(ctx, view, skin)
+		if err != nil {
+			return err
+		}
+		return s.websocket.Publish(ctx, playerID, msg)
+	})
+	if errors.Is(err, quiz.ErrNotFound) {
+		return nil
 	}
-	return s.websocket.Publish(ctx, playerID, msg)
+	return err
 }
 
 // BroadcastQuiz sends every player in the session their own view.
 func (s *Subscriber) BroadcastQuiz(ctx context.Context, sess *quiz.Session) error {
-	now := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, disconnectCleanupTimeout)
+	defer cancel()
 	sess.Mu.Lock()
 	ids := sess.Game.Players()
-	views := make([]quiz.AudienceView, len(ids))
-	for i, id := range ids {
-		views[i] = sess.Game.AudienceView(id, now)
-	}
-	skin := sess.Game.Skin()
 	sess.Mu.Unlock()
 
 	var errs error
-	for i, id := range ids {
-		msg, err := renderQuiz(ctx, views[i], skin)
-		if err == nil {
-			err = s.websocket.Publish(ctx, id, msg)
-		}
-		if err != nil {
+	for _, id := range ids {
+		if err := s.sendQuizView(ctx, sess, id); err != nil {
 			errs = errors.Join(errs, fmt.Errorf("player %s: %w", id, err))
 		}
 	}
