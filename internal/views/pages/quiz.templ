@@ -1,0 +1,39 @@
+package pages
+
+import (
+	"gitlab.com/hmajid2301/banterbus/internal/views/components"
+	"gitlab.com/hmajid2301/banterbus/internal/views/layouts"
+)
+
+// Quiz is the anonymous join page for a live quiz. The page never reveals
+// whether the token exists; joining over the socket does. After joining, and
+// on reconnect, the server swaps #quiz-root with the current view.
+templ Quiz(languages map[string]string, environment string, token string) {
+	@layouts.Base(languages, environment, false) {
+		<div class="quiz">
+			<div id="quiz-status" role="status" aria-live="polite" class="sr-only"></div>
+			<div id="quiz-root">
+				<div class="quiz-skin quiz-neutral space-y-4">
+					<h2 class="quiz-display text-center text-2xl">Join the quiz</h2>
+					<form hx-ws:send hx-vals='{ "message_type": "quiz_join" }' class="quiz-panel space-y-4">
+						<input type="hidden" name="join_token" value={ token }/>
+						@components.TextInput(
+							components.TextInputProps{
+								LabelName:   "Nickname",
+								InputName:   "player_nickname",
+								Placeholder: "Pick a nickname",
+							},
+							templ.Attributes{"required": true, "autofocus": true, "autocomplete": "off"},
+						)
+						<p class="quiz-muted text-sm">
+							Your nickname appears on the big screen and may be published with the results. No account needed.
+						</p>
+						@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: "Join quiz"}, templ.Attributes{"type": "submit"}) {
+							<p>Join quiz</p>
+						}
+					</form>
+				</div>
+			</div>
+		</div>
+	}
+}

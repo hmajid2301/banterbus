@@ -21,6 +21,7 @@ import (
 
 	"gitlab.com/hmajid2301/banterbus/internal"
 	"gitlab.com/hmajid2301/banterbus/internal/config"
+	"gitlab.com/hmajid2301/banterbus/internal/quiz"
 	"gitlab.com/hmajid2301/banterbus/internal/recovery"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/service/randomizer"
@@ -210,6 +211,32 @@ func mainLogic() error {
 		tokenAudience = conf.OIDC.ClientID
 	}
 
+	// INFO: quiz mode is in memory, so it assumes a single instance per environment.
+	var quizHost *transporthttp.QuizHost
+	if conf.App.PublicURL != "" {
+		quizStore := quiz.NewStore()
+		subscriber.EnableQuiz(quizStore)
+		quizHost = &transporthttp.QuizHost{
+			Store:     quizStore,
+			Broadcast: subscriber,
+			PublicURL: conf.App.PublicURL,
+			Audience:  conf.App.QuizAudience,
+			Logger:    logger,
+		}
+		go func() {
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case now := <-ticker.C:
+					quizStore.Expire(now)
+				}
+			}
+		}()
+	}
+
 	serverConfig := transporthttp.ServerConfig{
 		Host:          conf.Server.Host,
 		Port:          conf.Server.Port,
@@ -220,6 +247,7 @@ func mainLogic() error {
 		RoleMap:       conf.JWT.RoleMap,
 		TokenIssuer:   tokenIssuer,
 		TokenAudience: tokenAudience,
+		QuizHost:      quizHost,
 	}
 	var keyFunc func(token *jwt.Token) (interface{}, error)
 	if k != nil {

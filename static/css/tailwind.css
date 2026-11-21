@@ -190,3 +190,93 @@ input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration {
   display: none;
 }
+
+/* Live quiz skins. Keep values in sync with the SIMD deck's styles/quiz-theme.css. */
+.quiz-neutral {
+  --quiz-bg: #f6f7f9;
+  --quiz-panel: #fff;
+  --quiz-ink: #192b3d;
+  --quiz-muted: #42566b;
+  --quiz-accent: #075c8b;
+  --quiz-accent-ink: #fff;
+  --quiz-line: #697b8b;
+  --quiz-display: "DM Sans", system-ui, sans-serif;
+  --quiz-radius: 10px;
+  --quiz-shadow: none;
+}
+
+.quiz-arcade {
+  --quiz-bg: #2c5cc5;
+  --quiz-panel: #0b1b2b;
+  --quiz-ink: #fff;
+  --quiz-muted: #eaf2ff;
+  --quiz-accent: #fddd00;
+  --quiz-accent-ink: #0b1b2b;
+  --quiz-line: #fff;
+  --quiz-display: "Pixelify Sans", ui-monospace, monospace;
+  --quiz-radius: 0;
+  --quiz-shadow: 6px 6px #04121c;
+}
+
+.quiz-skin {
+  background: var(--quiz-bg);
+  color: var(--quiz-ink);
+  border-radius: var(--quiz-radius);
+  padding: 1rem;
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+
+.quiz-panel {
+  background: var(--quiz-panel);
+  border: 2px solid var(--quiz-line);
+  border-radius: var(--quiz-radius);
+  box-shadow: var(--quiz-shadow);
+  padding: 1rem;
+}
+
+.quiz-display {
+  font-family: var(--quiz-display);
+  font-weight: 700;
+}
+
+.quiz-muted {
+  color: var(--quiz-muted);
+}
+
+.quiz-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  color: var(--quiz-ink);
+  background: var(--quiz-panel);
+  border: 2px solid var(--quiz-line);
+  border-radius: var(--quiz-radius);
+}
+
+button.quiz-choice:focus-visible {
+  outline: 3px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+
+button.quiz-choice:disabled {
+  opacity: 0.6;
+}
+
+.quiz-choice.quiz-selected {
+  background: var(--quiz-accent);
+  color: var(--quiz-accent-ink);
+}
+
+.quiz-letter {
+  font-family: var(--quiz-display);
+  font-weight: 700;
+  min-width: 1.5rem;
+}
+
+[x-cloak] {
+  display: none !important;
+}

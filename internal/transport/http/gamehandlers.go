@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"gitlab.com/hmajid2301/banterbus/internal/quiz"
 	"gitlab.com/hmajid2301/banterbus/internal/telemetry"
 	"gitlab.com/hmajid2301/banterbus/internal/views"
 	"gitlab.com/hmajid2301/banterbus/internal/views/pages"
@@ -34,6 +35,14 @@ func (s *Server) joinHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.Logger.ErrorContext(ctx, "failed to list supported languages", slog.Any("error", err))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	// INFO: quiz join tokens are lowercase and never collide with uppercase room
+	// codes. Only the shape is checked here; validity is checked on join.
+	if quiz.IsToken(roomCode) {
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		templ.Handler(pages.Quiz(languages, s.Config.Environment, roomCode)).ServeHTTP(w, r)
 		return
 	}
 

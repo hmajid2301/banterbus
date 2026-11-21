@@ -1,0 +1,138 @@
+package sections
+
+import (
+	"gitlab.com/hmajid2301/banterbus/internal/quiz"
+	"strconv"
+)
+
+// Quiz renders one player's view. It swaps #quiz-root and the persistent
+// #quiz-status live region from pages.Quiz.
+templ Quiz(v quiz.AudienceView, skin string) {
+	<div hx-swap-oob="innerHTML:#quiz-status">{ quizStatus(v) }</div>
+	<div hx-swap-oob="innerHTML:#quiz-root">
+		<div class={ "quiz-skin space-y-4", quizSkinClass(skin) }>
+			switch v.Phase {
+				case quiz.PhaseWaiting:
+					@quizWaiting(v)
+				case quiz.PhaseOpen, quiz.PhaseClosed:
+					@quizQuestion(v)
+				case quiz.PhaseRevealed:
+					@quizReveal(v)
+				case quiz.PhaseLeaderboard:
+					@quizCheckpoint(v)
+				case quiz.PhaseWinner:
+					@quizWinner(v)
+			}
+		</div>
+	</div>
+}
+
+templ quizWaiting(v quiz.AudienceView) {
+	<div class="quiz-panel space-y-2">
+		<h2 class="quiz-display text-2xl">You're in, { v.Nickname }!</h2>
+		<p>Waiting for the presenter to start.</p>
+	</div>
+	<div class="quiz-panel space-y-2">
+		<p>{ strconv.Itoa(v.Joined) } joined</p>
+		if len(v.RecentNicknames) > 0 {
+			<p class="quiz-muted">Latest:</p>
+			<ul class="quiz-muted">
+				for _, name := range v.RecentNicknames {
+					<li>{ name }</li>
+				}
+			</ul>
+		}
+	</div>
+}
+
+templ quizQuestionHeader(q *quiz.AudienceQuestion) {
+	<p class="quiz-muted text-sm">Question { strconv.Itoa(q.Number) } of { strconv.Itoa(q.Total) }</p>
+	<h2 class="quiz-display text-xl sm:text-2xl">{ q.Prompt }</h2>
+	if q.Rule != "" {
+		<p class="quiz-muted">{ q.Rule }</p>
+	}
+}
+
+templ quizQuestion(v quiz.AudienceView) {
+	<div class="quiz-panel space-y-4">
+		@quizQuestionHeader(v.Question)
+		if v.MyChoice == nil && v.Phase == quiz.PhaseOpen {
+			<div x-data={ quizTimerData(v) } x-init={ quizTimerInit } class="space-y-3">
+				<p class="quiz-display" aria-hidden="true"><span x-text="left">{ strconv.Itoa(quizSecondsLeft(v)) }</span> s left</p>
+				<form hx-ws:send hx-vals={ quizAnswerVals(v.Question.ID) } class="grid gap-3">
+					for i, option := range v.Question.Options {
+						<button type="submit" name="choice" value={ quizLetter(i) } class="quiz-choice" x-bind:disabled="left <= 0">
+							<span class="quiz-letter">{ quizLetter(i) }</span>
+							<span>{ option }</span>
+						</button>
+					}
+				</form>
+				<p x-show="left <= 0" x-cloak>Time's up.</p>
+			</div>
+		} else {
+			<ul class="grid gap-3">
+				for i, option := range v.Question.Options {
+					<li class={ "quiz-choice", templ.KV("quiz-selected", quizChose(v, i)) }>
+						<span class="quiz-letter">{ quizLetter(i) }</span>
+						<span>{ option }</span>
+						if quizChose(v, i) {
+							<span class="ml-auto font-bold">Your answer</span>
+						}
+					</li>
+				}
+			</ul>
+			if v.MyChoice != nil {
+				<p class="quiz-display">Answer locked. Results after the reveal.</p>
+			} else {
+				<p class="quiz-display">Time's up. No answer this round.</p>
+			}
+		}
+	</div>
+}
+
+templ quizReveal(v quiz.AudienceView) {
+	<div class="quiz-panel space-y-2">
+		<p class="quiz-display text-3xl">{ quizResult(v) }</p>
+		<p>{ quizEarned(v) } points this round · { quizInt(v.Total) } total · rank { quizInt(v.Rank) }</p>
+	</div>
+	<div class="quiz-panel space-y-3">
+		@quizQuestionHeader(v.Question)
+		<p>
+			<span class="font-bold">Answer: { string(v.Reveal.Correct) }</span>
+			{ quizCorrectText(v) }
+		</p>
+		<p>{ v.Reveal.Explanation }</p>
+		if len(v.Reveal.RevealItems) > 0 {
+			<ul class="quiz-muted grid grid-cols-2 gap-1">
+				for _, item := range v.Reveal.RevealItems {
+					<li>{ item }</li>
+				}
+			</ul>
+		}
+		<h3 class="quiz-display">Room answers</h3>
+		<ul>
+			for i, n := range v.Reveal.Counts {
+				<li>{ quizLetter(i) }: { strconv.Itoa(n) } { quizPlural(n, "answer", "answers") }</li>
+			}
+		</ul>
+	</div>
+}
+
+templ quizCheckpoint(v quiz.AudienceView) {
+	<div class="quiz-panel space-y-2">
+		<h2 class="quiz-display text-2xl">Leaderboard on the big screen</h2>
+		<p>You're rank { quizInt(v.Rank) } with { quizInt(v.Total) } points.</p>
+	</div>
+}
+
+templ quizWinner(v quiz.AudienceView) {
+	<div class="quiz-panel space-y-3">
+		<h2 class="quiz-display text-2xl">Final results</h2>
+		<ol class="space-y-1">
+			for _, s := range v.Top {
+				<li><span class="quiz-display">{ strconv.Itoa(s.Rank) }.</span> { s.Nickname } · { strconv.Itoa(s.Score) }</li>
+			}
+		</ol>
+		<p>You placed { quizInt(v.Rank) } of { strconv.Itoa(v.Joined) } with { quizInt(v.Total) } points.</p>
+	</div>
+}

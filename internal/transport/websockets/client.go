@@ -12,6 +12,7 @@ type Client struct {
 	connection   net.Conn
 	playerID     uuid.UUID
 	connectionID string
+	remoteIP     string
 }
 
 func newClient(conn net.Conn, playerID uuid.UUID, ch <-chan *redis.Message, connectionID string) *Client {

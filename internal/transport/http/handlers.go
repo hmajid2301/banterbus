@@ -34,6 +34,8 @@ type ServerConfig struct {
 	RoleMap       map[string][]string
 	TokenIssuer   string
 	TokenAudience string
+	// QuizHost enables the presenter quiz API when set.
+	QuizHost *QuizHost
 }
 
 type websocketer interface {
@@ -170,6 +172,17 @@ func (s *Server) setupHTTPRoutes(
 	pageWrite.Handle("POST /admin/questions/{id}/translation", http.HandlerFunc(s.adminSaveTranslationHandler))
 	groupsWrite.Handle("POST /admin/groups/save", http.HandlerFunc(s.adminSaveGroupHandler))
 	groupsWrite.Handle("POST /admin/groups/{id}/delete", http.HandlerFunc(s.adminDeleteGroupHandler))
+
+	// Quiz host API: bearer token only (no cookies, so no CSRF). Access tokens
+	// carry no groups, so the host is anyone holding a token for the quiz
+	// audience; the identity provider limits who can get one.
+	if config.QuizHost != nil {
+		quizAuth := m
+		quizAuth.TokenAudience = config.QuizHost.Audience
+		quizAuth.TokenRefresher = nil
+		quizGroup := router.Group("quiz-host", bearerOnly, quizAuth.ValidateJWT)
+		config.QuizHost.register(quizGroup)
+	}
 
 	s.registerDebugRoutes(router)
 

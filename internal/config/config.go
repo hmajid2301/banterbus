@@ -74,6 +74,11 @@ type App struct {
 	AutoReconnect bool
 	Retries       int
 	BaseDelay     time.Duration
+	// PublicURL is the https origin phones use; it enables quiz mode.
+	PublicURL string
+	// QuizAudience is the aud every quiz host token must carry. Restrict who
+	// can obtain such tokens at the identity provider (e.g. allowed groups).
+	QuizAudience string
 }
 
 type Timings struct {
@@ -110,6 +115,8 @@ type In struct {
 	DefaultGame   string `env:"BANTERBUS_DEFAULT_GAME, default=fibbing_it"`
 	MaxRounds     int    `env:"BANTERBUS_MAX_ROUNDS, default=3"`
 	AutoReconnect bool   `env:"BANTERBUS_AUTO_RECONNECT, default=false"`
+	PublicURL     string `env:"BANTERBUS_PUBLIC_URL"`
+	QuizAudience  string `env:"BANTERBUS_QUIZ_AUDIENCE"`
 
 	JWKSURL     string `env:"BANTERBUS_JWKS_URL"`
 	AdminGroup  string `env:"BANTERBUS_JWT_ADMIN_GROUP, default=admin"`
@@ -204,6 +211,8 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			DefaultGame:   input.DefaultGame,
 			MaxRounds:     input.MaxRounds,
 			AutoReconnect: input.AutoReconnect,
+			PublicURL:     strings.TrimRight(input.PublicURL, "/"),
+			QuizAudience:  input.QuizAudience,
 			BaseDelay:     time.Millisecond * time.Duration(input.BaseDelay),
 			Retries:       input.Retries,
 		},
@@ -232,6 +241,18 @@ func validateServerConfig(cfg In) error {
 	hostIP := net.ParseIP(cfg.Host)
 	if hostIP == nil {
 		return fmt.Errorf("expected valid IPv4 address but received: %v", hostIP)
+	}
+
+	if cfg.PublicURL != "" {
+		u, err := url.Parse(cfg.PublicURL)
+		localHTTP := u != nil && u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1")
+		if err != nil || (u.Scheme != "https" && !localHTTP) || u.Host == "" || u.User != nil ||
+			strings.TrimRight(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
+			return fmt.Errorf("BANTERBUS_PUBLIC_URL must be an https origin, got %q", cfg.PublicURL)
+		}
+		if cfg.QuizAudience == "" {
+			return fmt.Errorf("BANTERBUS_QUIZ_AUDIENCE must be set when BANTERBUS_PUBLIC_URL enables quiz mode")
+		}
 	}
 
 	return nil

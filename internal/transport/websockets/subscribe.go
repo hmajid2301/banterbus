@@ -29,6 +29,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"gitlab.com/hmajid2301/banterbus/internal/config"
+	"gitlab.com/hmajid2301/banterbus/internal/quiz"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/statemachine"
 	"gitlab.com/hmajid2301/banterbus/internal/telemetry"
@@ -44,6 +45,7 @@ type Subscriber struct {
 	config          config.Config
 	rules           templ.Component
 	stateMachines   stateMachineController
+	quiz            *quizRuntime
 }
 
 // stateMachineController narrows statemachine.Manager so handler tests can fake starts.
@@ -162,6 +164,8 @@ func (s *Subscriber) registerHandlers() {
 	s.handlerRegistry.Register("pause_game", WSHandlerAdapter(func() WSHandler { return &PauseGame{} }))
 	s.handlerRegistry.Register("resume_game", WSHandlerAdapter(func() WSHandler { return &ResumeGame{} }))
 	s.handlerRegistry.Register("send_reaction", WSHandlerAdapter(func() WSHandler { return &SendReaction{} }))
+	s.handlerRegistry.Register("quiz_join", WSHandlerAdapter(func() WSHandler { return &QuizJoin{} }))
+	s.handlerRegistry.Register("quiz_answer", WSHandlerAdapter(func() WSHandler { return &QuizAnswer{} }))
 }
 
 func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err error) {
@@ -244,7 +248,9 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 			s.logger.WarnContext(ctx, "failed to increment reconnection count", slog.Any("error", err))
 		}
 
-		if s.config.App.AutoReconnect {
+		// INFO: quiz players are in memory, not fibber rooms; a failed fibber
+		// reconnect would otherwise replace their cookie and lose their score.
+		if _, inQuiz := s.quizSession(playerID); !inQuiz && s.config.App.AutoReconnect {
 			component, err = s.Reconnect(ctx, playerID)
 			if err != nil {
 				s.logger.WarnContext(ctx, "failed to reconnect", slog.Any("error", err))
@@ -261,8 +267,11 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 	}
 
 	span.SetAttributes(attribute.String("player_id", playerID.String()))
-	err = s.playerService.UpdateLocale(ctx, playerID, locale)
-	if err != nil {
+	_, inQuiz := s.quizSession(playerID)
+	if !inQuiz {
+		err = s.playerService.UpdateLocale(ctx, playerID, locale)
+	}
+	if !inQuiz && err != nil {
 		s.logger.WarnContext(
 			ctx,
 			"failed to update player locale",
@@ -334,10 +343,14 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 
 	subscribeCh := s.websocket.Subscribe(ctx, playerID, connectionID)
 	client := newClient(connection, playerID, subscribeCh, connectionID)
+	client.remoteIP = quiz.ClientIP(r.RemoteAddr, r.Header.Get("X-Forwarded-For"))
 
 	// INFO: Send the reconnection message to the client if they should reconnect.
 	if component.Len() > 0 {
 		err = s.websocket.Publish(ctx, playerID, component.Bytes())
+	}
+	if inQuiz {
+		s.quizConnect(ctx, playerID)
 	}
 
 	var wg sync.WaitGroup
@@ -357,7 +370,8 @@ func (s *Subscriber) Subscribe(r *http.Request, w http.ResponseWriter) (err erro
 		}
 
 		// INFO: Disconnect cleanup belongs to the player's last connection, not a sibling tab.
-		if lastConnection {
+		// Quiz players stay joined; they are only marked disconnected.
+		if lastConnection && !s.quizDisconnect(playerID) {
 			cleanupCtx, cleanupCancel := context.WithTimeout(
 				context.WithoutCancel(ctx),
 				disconnectCleanupTimeout,
