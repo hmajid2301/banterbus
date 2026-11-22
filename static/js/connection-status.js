@@ -6,27 +6,27 @@
 
   htmx.on('htmx:ws:after:connection', () => {
     if (lastConnectionState !== 'open') {
-      window.toast('Connected', 'success');
+      window.toast('Connected', 'success', { key: 'connection', timeout: 2000 });
       lastConnectionState = 'open';
     }
   });
 
   htmx.on('htmx:ws:close', () => {
     if (lastConnectionState !== 'closed') {
-      window.toast('Disconnected - Reconnecting...', 'warning');
+      window.toast('Disconnected - Reconnecting...', 'warning', { key: 'connection' });
       lastConnectionState = 'closed';
     }
   });
 
   htmx.on('htmx:ws:before:connection', () => {
     if (lastConnectionState !== 'connecting') {
-      window.toast('Connecting...', 'info');
+      window.toast('Connecting...', 'info', { key: 'connection' });
       lastConnectionState = 'connecting';
     }
   });
 
   htmx.on('htmx:ws:error', () => {
-    window.toast('Connection Error - Retrying...', 'failure');
+    window.toast('Connection Error - Retrying...', 'failure', { key: 'connection' });
     lastConnectionState = 'error';
   });
 
