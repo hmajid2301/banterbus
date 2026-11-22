@@ -201,17 +201,13 @@ func (s Subscriber) reconnectToPlayingGame(ctx context.Context, playerID uuid.UU
 		}
 
 		var currentPlayer service.PlayerWithScoring
-		maxScore := 0
 		for _, player := range score.Players {
 			if player.ID == playerID {
 				currentPlayer = player
 			}
-			if player.Score > maxScore {
-				maxScore = player.Score
-			}
 		}
 
-		component = sections.Score(score, currentPlayer, maxScore)
+		component = sections.Score(score, currentPlayer, maxPlayerScore(score.Players))
 	case db.FibbingItWinner:
 		state, err := s.roundService.GetWinnerState(ctx, playerID)
 		if err != nil {
@@ -219,13 +215,7 @@ func (s Subscriber) reconnectToPlayingGame(ctx context.Context, playerID uuid.UU
 			return component, errors.Join(clientErr, err)
 		}
 
-		maxScore := 0
-		for _, player := range state.Players {
-			if player.Score > maxScore {
-				maxScore = player.Score
-			}
-		}
-		component = sections.Winner(state, maxScore, playerID)
+		component = sections.Winner(state, maxPlayerScore(state.Players), playerID)
 	default:
 		return component, fmt.Errorf("unknown game state: %s", gameState)
 	}

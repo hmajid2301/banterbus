@@ -13,7 +13,7 @@ templ Scoreboard(players []service.PlayerWithScoring, maxScore int) {
 			<div class="bg-surface1 flex items-center rounded-lg p-4">
 				<div class="relative mr-4 h-12 w-12 sm:h-16 sm:w-16">
 					<img src={ p.Avatar } alt={ i18n.T(ctx, "components.player_avatar_alt") } class="h-12 w-12 rounded-full object-cover sm:h-16 sm:w-16"/>
-					if rank := medalRank(players, p.Score); rank == 0 {
+					if rank := MedalRank(players, p.Score); rank == 0 {
 						<i class="hgi hgi-solid hgi-medal-first-place text-gold absolute -top-1 -right-1 text-base"></i>
 					} else if rank == 1 {
 						<i class="hgi hgi-solid hgi-medal-second-place text-silver absolute -top-1 -right-1 text-base"></i>
@@ -57,8 +57,8 @@ func calculateWidth(score, maxScore int) string {
 	return fmt.Sprintf("width: %.2f%%", widthPercent)
 }
 
-// INFO: Rank by distinct higher scores so tied players share a medal.
-func medalRank(players []service.PlayerWithScoring, score int) int {
+// MedalRank is the 0-based rank by distinct higher scores, so tied players share a place.
+func MedalRank(players []service.PlayerWithScoring, score int) int {
 	rank := 0
 	seen := map[int]bool{}
 	for _, p := range players {

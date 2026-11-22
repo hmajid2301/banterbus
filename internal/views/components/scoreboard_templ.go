@@ -71,7 +71,7 @@ func Scoreboard(players []service.PlayerWithScoring, maxScore int) templ.Compone
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if rank := medalRank(players, p.Score); rank == 0 {
+			if rank := MedalRank(players, p.Score); rank == 0 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<i class=\"hgi hgi-solid hgi-medal-first-place text-gold absolute -top-1 -right-1 text-base\"></i>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -201,8 +201,8 @@ func calculateWidth(score, maxScore int) string {
 	return fmt.Sprintf("width: %.2f%%", widthPercent)
 }
 
-// INFO: Rank by distinct higher scores so tied players share a medal.
-func medalRank(players []service.PlayerWithScoring, score int) int {
+// MedalRank is the 0-based rank by distinct higher scores, so tied players share a place.
+func MedalRank(players []service.PlayerWithScoring, score int) int {
 	rank := 0
 	seen := map[int]bool{}
 	for _, p := range players {

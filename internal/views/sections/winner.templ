@@ -9,19 +9,13 @@ import (
 	"strconv"
 )
 
-// Rank by distinct higher scores, matching the scoreboard's shared medals.
+// winnerPlacement uses the scoreboard's medal rank so the two never disagree.
 func winnerPlacement(ctx context.Context, players []service.PlayerWithScoring, currentPlayerID uuid.UUID) string {
 	for _, current := range players {
 		if current.ID != currentPlayerID {
 			continue
 		}
-		higher := map[int]bool{}
-		for _, p := range players {
-			if p.Score > current.Score {
-				higher[p.Score] = true
-			}
-		}
-		rank := len(higher) + 1
+		rank := components.MedalRank(players, current.Score) + 1
 		key := "winner.rank"
 		if rank%100 < 11 || rank%100 > 13 {
 			if digit := rank % 10; digit >= 1 && digit <= 3 {
@@ -46,7 +40,9 @@ templ Winner(state service.WinnerState, maxScore int, currentPlayerID uuid.UUID)
 						<p class="text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl">{ state.Players[0].Nickname }</p>
 					}
 				</div>
-				<p class="text-gold text-lg font-semibold sm:text-xl">{ winnerPlacement(ctx, state.Players, currentPlayerID) }</p>
+				if placement := winnerPlacement(ctx, state.Players, currentPlayerID); placement != "" {
+					<p class="text-gold text-lg font-semibold sm:text-xl">{ placement }</p>
+				}
 				<div class="w-full">
 					@components.Scoreboard(state.Players, maxScore)
 				</div>

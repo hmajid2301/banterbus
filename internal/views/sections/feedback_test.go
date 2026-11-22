@@ -27,7 +27,7 @@ func TestFeedbackTargetsOnlyItsRound(t *testing.T) {
 			if phase == "question" {
 				state := service.QuestionState{GameStateID: id, RoundType: service.RoundTypeFreeForm, Round: 2}
 				initial = sections.Question(state, service.PlayerWithRole{}, false)
-				feedback = sections.QuestionFeedback(state, service.PlayerWithRole{}, false)
+				feedback = sections.QuestionFeedback(state, service.PlayerWithRole{})
 			} else {
 				state := service.VotingState{GameStateID: id, RoundType: service.RoundTypeFreeForm, Round: 2}
 				initial = sections.Voting(state, service.PlayerWithVoting{})

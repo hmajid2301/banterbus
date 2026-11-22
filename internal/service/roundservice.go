@@ -584,6 +584,8 @@ func (r *RoundService) getRevealState(
 		reveal.Unanimous = maxVotes == playersLen-1
 	}
 
+	fibberFound := reveal.ShouldReveal && reveal.VotedForPlayerRole == FibberRole
+	reveal.NextIsScoring = reveal.Round >= DefaultMaxRounds || fibberFound
 	reveal.PlayerIDs = playerIDs
 	return reveal, nil
 }
@@ -1061,13 +1063,14 @@ func (r *RoundService) getScoreState(
 
 	timeLeft := time.Until(deadline)
 	scoringState := ScoreState{
-		GameStateID:  gameStateID,
-		Players:      playersScore,
-		Deadline:     timeLeft,
-		RoundType:    round.RoundType,
-		RoundNumber:  int(round.Round),
-		TotalRounds:  int(totalRounds),
-		FibberCaught: fibberCaught,
+		GameStateID:   gameStateID,
+		Players:       playersScore,
+		Deadline:      timeLeft,
+		RoundType:     round.RoundType,
+		RoundNumber:   int(round.Round),
+		TotalRounds:   int(totalRounds),
+		FibberCaught:  fibberCaught,
+		NextRoundType: getNextRoundType(round.RoundType),
 	}
 
 	return scoringState, dbPlayerScores, nil

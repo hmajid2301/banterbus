@@ -1633,6 +1633,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 		expectedPlayerAvatar   string
 		expectedShouldReveal   bool
 		expectedUnanimous      bool
+		expectedNextIsScoring  bool
 	}{
 		{
 			name:                   "Should show reveal state revealing normal player",
@@ -1653,6 +1654,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 			expectedPlayerRole:     "fibber",
 			expectedShouldReveal:   true,
 			expectedUnanimous:      true,
+			expectedNextIsScoring:  true,
 		},
 		{
 			name:                 "Should show reveal state and not reveal any player",
@@ -1735,6 +1737,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 				RoundType:              "free_form",
 				ShouldReveal:           tt.expectedShouldReveal,
 				Unanimous:              tt.expectedUnanimous,
+				NextIsScoring:          tt.expectedNextIsScoring,
 				Deadline:               time.Until(now),
 				PlayerIDs: []uuid.UUID{
 					defaultOtherPlayerID,
@@ -1765,6 +1768,49 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 			assert.LessOrEqual(t, int(reveal.Deadline.Seconds()), 15)
 		})
 	}
+
+	t.Run("Should go to scoring after the final round even if the fibber escaped", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		srv := service.NewRoundService(mockStore, mockService.NewMockRandomizer(t), "en-GB")
+		ctx := t.Context()
+		now := time.Now().Add(15 * time.Second)
+
+		mockStore.EXPECT().UpdateStateToReveal(ctx, mock.Anything).Return(db.UpdateStateToRevealResult{}, nil)
+		mockStore.EXPECT().GetLatestRoundByGameStateID(ctx, gameStateID).Return(
+			db.GetLatestRoundByGameStateIDRow{
+				ID:        roundID,
+				Round:     service.DefaultMaxRounds,
+				RoundType: "free_form",
+			}, nil)
+		mockStore.EXPECT().GetVotingState(ctx, roundID).Return([]db.GetVotingStateRow{
+			{
+				GameStateID: gameStateID,
+				PlayerID:    defaultHostPlayerID,
+				Nickname:    "Player 1",
+				Round:       service.DefaultMaxRounds,
+				Role:        pgtype.Text{String: "fibber"},
+			},
+			{
+				GameStateID: gameStateID,
+				PlayerID:    defaultOtherPlayerID,
+				Nickname:    "Player 2",
+				Round:       service.DefaultMaxRounds,
+				Votes:       1,
+				Role:        pgtype.Text{String: "normal"},
+			},
+		}, nil)
+		mockStore.EXPECT().GetGameState(ctx, gameStateID).Return(db.GameState{ID: gameStateID}, nil)
+		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(
+			[]db.GetAllPlayersByGameStateIDRow{{ID: defaultHostPlayerID}}, nil)
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, defaultHostPlayerID).Return(
+			db.Room{HostPlayer: defaultHostPlayerID}, nil)
+
+		reveal, err := srv.UpdateStateToReveal(ctx, gameStateID, now)
+		require.NoError(t, err)
+		assert.Equal(t, "normal", reveal.VotedForPlayerRole)
+		assert.True(t, reveal.NextIsScoring)
+	})
 
 	t.Run("Should mark the reveal unanimous only when everyone else voted for the accused", func(t *testing.T) {
 		t.Parallel()
@@ -2692,12 +2738,13 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		assert.NoError(t, err)
 
 		expectedScoreState := service.ScoreState{
-			GameStateID:  gameStateID,
-			RoundNumber:  1,
-			RoundType:    "free_form",
-			TotalRounds:  1,
-			FibberCaught: true,
-			Deadline:     time.Until(now),
+			GameStateID:   gameStateID,
+			RoundNumber:   1,
+			RoundType:     "free_form",
+			TotalRounds:   1,
+			NextRoundType: "multiple_choice",
+			FibberCaught:  true,
+			Deadline:      time.Until(now),
 			Players: []service.PlayerWithScoring{
 				{
 					ID:          defaultHostPlayerID,
@@ -2787,12 +2834,13 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 		assert.NoError(t, err)
 
 		expectedScoreState := service.ScoreState{
-			GameStateID:  gameStateID,
-			RoundNumber:  1,
-			RoundType:    "free_form",
-			TotalRounds:  1,
-			FibberCaught: false,
-			Deadline:     time.Until(now),
+			GameStateID:   gameStateID,
+			RoundNumber:   1,
+			RoundType:     "free_form",
+			TotalRounds:   1,
+			NextRoundType: "multiple_choice",
+			FibberCaught:  false,
+			Deadline:      time.Until(now),
 			Players: []service.PlayerWithScoring{
 				{
 					ID:          defaultOtherPlayerID,

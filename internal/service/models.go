@@ -102,13 +102,16 @@ type RevealRoleState struct {
 	// Unanimous is true when everyone except the revealed player voted for them,
 	// so the reveal can say "You all voted" instead of "Most of you voted".
 	Unanimous bool
-	Deadline  time.Duration
-	Round     int
-	RoundType string
-	PlayerIDs []uuid.UUID
-	Reactions []Reaction
-	Question  string
-	Players   []PlayerWithVoting
+	// NextIsScoring is true when the reveal is followed by the scoreboard (final
+	// round of the type, or the fibber was caught) rather than another round.
+	NextIsScoring bool
+	Deadline      time.Duration
+	Round         int
+	RoundType     string
+	PlayerIDs     []uuid.UUID
+	Reactions     []Reaction
+	Question      string
+	Players       []PlayerWithVoting
 }
 
 type Reaction struct {
@@ -125,6 +128,9 @@ type ScoreState struct {
 	RoundNumber  int
 	TotalRounds  int
 	FibberCaught bool
+	// NextRoundType is the round type after this scoreboard; empty when the
+	// winner screen comes next.
+	NextRoundType string
 }
 
 type PlayerWithScoring struct {

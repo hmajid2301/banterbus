@@ -97,7 +97,10 @@ func (r *RevealState) Start(ctx context.Context) error {
 	return nil
 }
 
-func (r *RevealState) updateToRevealWithRetry(stateCtx *stateExecutionContext, deadline time.Time) (service.RevealRoleState, error) {
+func (r *RevealState) updateToRevealWithRetry(
+	stateCtx *stateExecutionContext,
+	deadline time.Time,
+) (service.RevealRoleState, error) {
 	revealState, err := r.Dependencies.RoundService.UpdateStateToReveal(stateCtx.ctx, r.GameStateID, deadline)
 	if err != nil {
 		if errors.Is(err, service.ErrNotInVotingState) {
@@ -113,13 +116,15 @@ func (r *RevealState) updateToRevealWithRetry(stateCtx *stateExecutionContext, d
 	return revealState, nil
 }
 
-func (r *RevealState) determineNextState(stateCtx *stateExecutionContext, revealState service.RevealRoleState) db.FibbingItGameState {
-	maxRounds := 3
-	finalRound := revealState.Round == maxRounds
+func (r *RevealState) determineNextState(
+	stateCtx *stateExecutionContext,
+	revealState service.RevealRoleState,
+) db.FibbingItGameState {
+	finalRound := revealState.Round >= service.DefaultMaxRounds
 	fibberFound := revealState.ShouldReveal && revealState.VotedForPlayerRole == service.FibberRole
 	nextState := db.FibbingITQuestion
 
-	if finalRound || fibberFound {
+	if revealState.NextIsScoring {
 		nextState = db.FibbingItScoring
 	}
 

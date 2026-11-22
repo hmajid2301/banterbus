@@ -46,7 +46,7 @@ templ votingBody(state service.VotingState, currentPlayer service.PlayerWithVoti
 					}
 				</div>
 			</div>
-			@VoteProgress(state)
+			@voteProgress(state, templ.Attributes{})
 			<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				// INFO: Render the current player first
 				for _, player := range state.Players {
@@ -129,10 +129,6 @@ templ VoteCounts(state service.VotingState) {
 	@voteProgress(state, templ.Attributes{"hx-swap-oob": "outerHTML:#vote-progress"})
 }
 
-templ VoteProgress(state service.VotingState) {
-	@voteProgress(state, templ.Attributes{})
-}
-
 templ voteProgress(state service.VotingState, attrs templ.Attributes) {
 	<p id="vote-progress" class="text-subtext1 text-center text-sm" aria-live="polite" { attrs... }>
 		{ i18n.T(ctx, "voting.progress", i18n.M{"voted": votesCast(state), "total": len(state.Players)}) }
@@ -149,7 +145,7 @@ func votesCast(state service.VotingState) int {
 	return n
 }
 
-// INFO: Keep the vote marker, answer and tally in the button description so the
+// INFO: Keep the vote marker and answer in the button description so the
 // accessible name stays the nickname without hiding the rest.
 func voteCardDescribedBy(playerID string, isVoted bool) string {
 	ids := "vote-answer-" + playerID

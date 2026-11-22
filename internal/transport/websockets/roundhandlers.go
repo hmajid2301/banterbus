@@ -82,7 +82,7 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 	questionState, err := sub.roundService.GetQuestionState(ctx, client.playerID)
 	if err != nil {
 		sub.logger.ErrorContext(ctx, "failed to get question state after answer", slog.Any("error", err))
-	} else if err := sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState, false); err != nil {
+	} else if err := sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState); err != nil {
 		sub.logger.ErrorContext(ctx, "failed to update client after answer", slog.Any("error", err))
 	}
 
@@ -114,8 +114,7 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 			return errors.Join(clientErr, err)
 		}
 
-		showRole := false
-		err = sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState, showRole)
+		err = sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState)
 		if err != nil {
 			return err
 		}

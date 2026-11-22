@@ -1,28 +1,30 @@
 package sections
 
 import (
-	"encoding/json"
 	"fmt"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
+	"strconv"
 )
 
-templ QuestionFeedback(gameState service.QuestionState, currentPlayer service.PlayerWithRole, showRole bool) {
-	@questionBody(gameState, currentPlayer, showRole, templ.Attributes{"hx-swap-oob": "outerHTML:#" + questionID(gameState)})
+// QuestionFeedback re-renders one player's question in place, without the
+// fresh-role emphasis, after they answer or toggle ready.
+templ QuestionFeedback(gameState service.QuestionState, currentPlayer service.PlayerWithRole) {
+	@questionBody(gameState, currentPlayer, false, templ.Attributes{"hx-swap-oob": "outerHTML:#" + questionID(gameState)})
 }
 
 func questionID(state service.QuestionState) string {
 	return fmt.Sprintf("question-%s-%s-%d", state.GameStateID, state.RoundType, state.Round)
 }
 
-templ Question(gameState service.QuestionState, currentPlayer service.PlayerWithRole, showRole bool) {
+templ Question(gameState service.QuestionState, currentPlayer service.PlayerWithRole, freshRole bool) {
 	<div hx-swap-oob="innerHTML:#page">
-		@questionBody(gameState, currentPlayer, showRole, templ.Attributes{})
+		@questionBody(gameState, currentPlayer, freshRole, templ.Attributes{})
 	</div>
 }
 
-templ questionBody(gameState service.QuestionState, currentPlayer service.PlayerWithRole, showRole bool, attrs templ.Attributes) {
+templ questionBody(gameState service.QuestionState, currentPlayer service.PlayerWithRole, freshRole bool, attrs templ.Attributes) {
 	<div id={ questionID(gameState) } class="mx-auto w-full max-w-3xl" { attrs... }>
 		<div class="text-text2 flex flex-col space-y-4 sm:space-y-6" data-player-role={ currentPlayer.Role }>
 			@components.PauseBanner(components.PauseBannerProps{
@@ -35,7 +37,7 @@ templ questionBody(gameState service.QuestionState, currentPlayer service.Player
 				Deadline:  gameState.Deadline,
 				Phase:     i18n.T(ctx, "question.phase"),
 			})
-			@components.Role(currentPlayer.Role, showRole)
+			@components.Role(currentPlayer.Role, freshRole)
 			<p class="bg-surface1 rounded-xl px-4 py-4 text-center text-xl leading-tight text-white sm:text-2xl md:text-3xl">
 				if gameState.RoundType == service.RoundTypeMostLikely {
 					{ i18n.T(ctx, "question.most_likely_prefix") } { currentPlayer.Question }
@@ -55,7 +57,7 @@ templ questionBody(gameState service.QuestionState, currentPlayer service.Player
 						LabelName:   i18n.T(ctx, "question.your_answer"),
 						Value:       currentPlayer.CurrentAnswer,
 						Placeholder: i18n.T(ctx, "question.answer_placeholder"),
-					}, templ.Attributes{"maxlength": "500", "autocomplete": "off", "disabled": currentPlayer.IsAnswerReady})
+					}, templ.Attributes{"maxlength": strconv.Itoa(service.MaxAnswerLength), "autocomplete": "off", "disabled": currentPlayer.IsAnswerReady})
 					if !currentPlayer.IsAnswerReady {
 						if currentPlayer.CurrentAnswer != "" {
 							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.update_answer_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
@@ -112,9 +114,4 @@ templ answerStatus(player service.PlayerWithRole) {
 			<span class="text-subtext0">{ i18n.T(ctx, "question.no_answer_yet") }</span>
 		}
 	</p>
-}
-
-func toJSON(v any) string {
-	b, _ := json.Marshal(v)
-	return string(b)
 }

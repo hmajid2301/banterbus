@@ -1,6 +1,7 @@
 package sections
 
 import (
+	"context"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
@@ -10,19 +11,13 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-4xl">
 			<div class="flex flex-col items-center justify-center space-y-3 sm:space-y-4">
-				<div class="text-text2 text-sm">
-					@components.RoundLabel(components.RoundLabelProps{Round: state.RoundNumber, RoundType: state.RoundType})
-				</div>
-				<h2 class="text-lg text-white sm:text-xl md:text-2xl lg:text-3xl">{ i18n.T(ctx, "score.scoreboard") }</h2>
-				<div class="text-text2 flex items-center gap-2 text-sm">
-					if state.RoundType == service.RoundTypeMostLikely {
-						{ i18n.T(ctx, "score.final_results_in") }
-					} else {
-						{ i18n.T(ctx, "score.next_type_in", i18n.M{"type": getRoundTypeName(ctx, nextRoundType(state.RoundType))}) }
-					}
-					@components.CircularTimer(components.CircularTimerProps{
-						InitialSeconds: int(state.Deadline.Seconds()),
-						Size:           "w-8 h-8",
+				<div class="w-full max-w-2xl">
+					@components.RoundHeader(components.RoundHeaderProps{
+						Round:      state.RoundNumber,
+						RoundType:  state.RoundType,
+						Deadline:   state.Deadline,
+						TimerLabel: scoreNextLabel(ctx, state),
+						Phase:      i18n.T(ctx, "score.scoreboard"),
 					})
 				</div>
 				if state.FibberCaught {
@@ -38,15 +33,9 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 	</div>
 }
 
-// nextRoundType mirrors the service's round order; the score screen only shows
-// once a round type is finished, so the next thing is always a new type.
-func nextRoundType(roundType string) string {
-	switch roundType {
-	case service.RoundTypeFreeForm:
-		return service.RoundTypeMultipleChoice
-	case service.RoundTypeMultipleChoice:
-		return service.RoundTypeMostLikely
-	default:
-		return ""
+func scoreNextLabel(ctx context.Context, state service.ScoreState) string {
+	if state.NextRoundType == "" {
+		return i18n.T(ctx, "score.final_results_in")
 	}
+	return i18n.T(ctx, "score.next_type_in", i18n.M{"type": getRoundTypeName(ctx, state.NextRoundType)})
 }

@@ -1,6 +1,7 @@
 package sections
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -39,6 +40,11 @@ func quizSecondsLeft(v quiz.AudienceView) int {
 // phone clock's absolute value does not matter.
 func quizTimerData(v quiz.AudienceView) string {
 	return fmt.Sprintf("{ left: %d, end: Date.now() + %d }", quizSecondsLeft(v), quizMillisLeft(v))
+}
+
+func toJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
 }
 
 func quizAnswerVals(questionID string) string {
