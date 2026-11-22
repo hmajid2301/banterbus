@@ -99,11 +99,7 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
 	allReady, err := sub.roundService.ToggleAnswerIsReady(ctx, client.playerID, time.Now().UTC())
 	if err != nil {
-		errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
-		if errors.Is(err, service.ErrMustSubmitAnswer) {
-			errStr = i18n.T(ctx, "toasts.must_submit_answer")
-		}
-		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
+		clientErr := sub.updateClientAboutErr(ctx, client.playerID, i18n.T(ctx, answerReadyErrorKey(err)))
 		return errors.Join(clientErr, err)
 	}
 
@@ -217,11 +213,7 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
 	allReady, err := sub.roundService.ToggleVotingIsReady(ctx, client.playerID, time.Now().UTC())
 	if err != nil {
-		errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
-		if errors.Is(err, service.ErrMustSubmitVote) {
-			errStr = i18n.T(ctx, "toasts.must_submit_vote")
-		}
-		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
+		clientErr := sub.updateClientAboutErr(ctx, client.playerID, i18n.T(ctx, voteReadyErrorKey(err)))
 		return errors.Join(clientErr, err)
 	}
 
@@ -367,6 +359,29 @@ func answerErrorKey(err error) string {
 	default:
 		return "toasts.failed_to_submit_answer"
 	}
+}
+
+// answerReadyErrorKey and voteReadyErrorKey reuse the submit mappings for the
+// ready toggles, which fail for the same reasons (paused, deadline, phase).
+func answerReadyErrorKey(err error) string {
+	if errors.Is(err, service.ErrMustSubmitAnswer) {
+		return "toasts.must_submit_answer"
+	}
+	return readyFallback(answerErrorKey(err), "toasts.failed_to_submit_answer")
+}
+
+func voteReadyErrorKey(err error) string {
+	if errors.Is(err, service.ErrMustSubmitVote) {
+		return "toasts.must_submit_vote"
+	}
+	return readyFallback(voteErrorKey(err), "toasts.failed_to_submit_vote")
+}
+
+func readyFallback(key, submitFallback string) string {
+	if key == submitFallback {
+		return "toasts.failed_to_toggle_ready"
+	}
+	return key
 }
 
 func voteErrorKey(err error) string {

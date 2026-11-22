@@ -352,24 +352,58 @@ func TestReadyErrorsHonourPlayerLocale(t *testing.T) {
 							svcErr, want = service.ErrMustSubmitVote, tc.vote
 						}
 					}
-					websocket := &captureWebsocketer{}
-					sub := newTestSubscriber(&stubRoundServicer{readyErr: fmt.Errorf("wrapped: %w", svcErr)}, websocket)
-					client := &Client{playerID: playerID}
-					if phase == "answer" {
-						err = (&ToggleAnswerIsReady{}).Handle(ctx, client, sub)
-					} else {
-						err = (&ToggleVotingIsReady{}).Handle(ctx, client, sub)
-					}
-					require.ErrorIs(t, err, svcErr)
-					require.Len(t, websocket.published, 1)
-					var toast Toast
-					require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
-					assert.Equal(t, "failure", toast.Type)
-					assert.Equal(t, want, toast.Message)
+					assert.Equal(t, want, readyToggleToast(t, ctx, phase, svcErr, playerID))
 				})
 			}
 		}
 	}
+}
+
+func TestReadyErrorsExplainPauseAndDeadline(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.NewV4())
+	for _, tc := range []struct {
+		phase string
+		err   error
+		want  string
+	}{
+		{"answer", service.ErrGamePaused, "The game is paused."},
+		{"answer", service.ErrDeadlinePassed, "Time's up for this question."},
+		{"answer", service.ErrNotInQuestionState, "Answers can only be submitted during the question phase."},
+		{"vote", service.ErrGamePaused, "The game is paused."},
+		{"vote", service.ErrDeadlinePassed, "Voting has closed."},
+		{"vote", service.ErrNotInVotingState, "Votes can only be submitted during the voting phase."},
+	} {
+		t.Run(fmt.Sprintf("%s/%v", tc.phase, tc.err), func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.want, readyToggleToast(t, ctx, tc.phase, tc.err, playerID))
+		})
+	}
+}
+
+// readyToggleToast runs the ready toggle for phase with the service failing
+// with svcErr, and returns the failure toast message sent to the player.
+func readyToggleToast(t *testing.T, ctx context.Context, phase string, svcErr error, playerID uuid.UUID) string {
+	t.Helper()
+	websocket := &captureWebsocketer{}
+	sub := newTestSubscriber(&stubRoundServicer{readyErr: fmt.Errorf("wrapped: %w", svcErr)}, websocket)
+	client := &Client{playerID: playerID}
+	var err error
+	if phase == "answer" {
+		err = (&ToggleAnswerIsReady{}).Handle(ctx, client, sub)
+	} else {
+		err = (&ToggleVotingIsReady{}).Handle(ctx, client, sub)
+	}
+	require.ErrorIs(t, err, svcErr)
+	require.Len(t, websocket.published, 1)
+	var toast Toast
+	require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+	assert.Equal(t, "failure", toast.Type)
+	return toast.Message
 }
 
 func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
