@@ -1,0 +1,9 @@
+package components
+
+// ActionBar holds a screen's primary actions. On phones it sticks to the bottom
+// of the viewport so Ready/Submit stay reachable without scrolling.
+templ ActionBar() {
+	<div class="bg-surface0/95 sticky bottom-0 z-20 -mx-3 mt-2 flex flex-col gap-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:backdrop-blur-none">
+		{ children... }
+	</div>
+}

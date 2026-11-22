@@ -17,6 +17,9 @@ templ CircularTimer(props CircularTimerProps) {
 		x-data={ getTimerData(props.InitialSeconds) }
 		x-init={ getTimerInit() }
 		class={ "relative", props.Size }
+		:class="timer <= 10 && timer > 0 && 'motion-safe:animate-pulse'"
+		role="timer"
+		:aria-label="`${timer} s`"
 	>
 		<!-- Background circle -->
 		<svg class="absolute inset-0 -rotate-90 transform" viewBox="0 0 36 36">
@@ -30,7 +33,7 @@ templ CircularTimer(props CircularTimerProps) {
 			></path>
 			<!-- Progress circle -->
 			<path
-				class="stroke-blue"
+				:class="timer <= 10 ? 'stroke-red' : 'stroke-blue'"
 				stroke-width="2"
 				fill="none"
 				stroke-linecap="round"
@@ -42,7 +45,7 @@ templ CircularTimer(props CircularTimerProps) {
 		</svg>
 		<!-- Timer text -->
 		<div class="absolute inset-0 flex items-center justify-center">
-			<span x-text="timer" class="text-sm font-semibold !text-white text-white sm:text-base"></span>
+			<span x-text="`${timer}s`" class="text-xs font-semibold sm:text-sm" :class="timer <= 10 ? 'text-red' : 'text-white'"></span>
 		</div>
 	</div>
 }

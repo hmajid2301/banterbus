@@ -9,68 +9,96 @@ import (
 
 templ Question(gameState service.QuestionState, currentPlayer service.PlayerWithRole, showRole bool) {
 	<div hx-swap-oob="innerHTML:#page">
-		<div class="mx-auto w-full max-w-5xl">
-			<div class="text-text2 flex flex-col space-y-4 sm:space-y-6 md:space-y-8" data-player-role={ currentPlayer.Role }>
+		<div class="mx-auto w-full max-w-3xl">
+			<div class="text-text2 flex flex-col space-y-4 sm:space-y-6" data-player-role={ currentPlayer.Role }>
 				@components.PauseBanner(components.PauseBannerProps{
 					IsPaused: gameState.IsPaused,
 					IsHost:   currentPlayer.IsHost,
 				})
-				@components.Role(currentPlayer.Role, showRole)
 				@components.RoundHeader(components.RoundHeaderProps{
 					RoundType: gameState.RoundType,
 					Round:     gameState.Round,
 					Deadline:  gameState.Deadline,
+					Phase:     i18n.T(ctx, "question.phase"),
 				})
-				if gameState.RoundType == service.RoundTypeMostLikely {
-					<p class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ i18n.T(ctx, "question.most_likely_prefix") } { currentPlayer.Question }</p>
-				} else {
-					<p class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ currentPlayer.Question }</p>
-				}
-				<form id="submit_answer_form" hx-ws:send hx-vals='{"message_type": "submit_answer"}'>
+				@components.Role(currentPlayer.Role, showRole)
+				<p class="bg-surface1 rounded-xl px-4 py-4 text-center text-xl leading-tight text-white sm:text-2xl md:text-3xl">
+					if gameState.RoundType == service.RoundTypeMostLikely {
+						{ i18n.T(ctx, "question.most_likely_prefix") } { currentPlayer.Question }
+					} else {
+						{ currentPlayer.Question }
+					}
+				</p>
+				<form id="submit_answer_form" hx-ws:send hx-vals='{"message_type": "submit_answer"}' class="flex flex-col gap-3">
 					if len(currentPlayer.PossibleAnswers) > 0 {
+						<p class="text-subtext1 text-center text-sm">{ i18n.T(ctx, "question.pick_one") }</p>
 						for _, answer := range currentPlayer.PossibleAnswers {
-							<div class="my-3 flex items-center justify-between sm:my-5">
-								// TODO: see if we can simplify this
-								if answer == currentPlayer.CurrentAnswer {
-									@components.Button(components.ButtonProps{
-										Label:           answer,
-										BackgroundColor: "bg-text2",
-										TextColor:       "text-black",
-									}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this"}) {
-										{ answer }
-									}
-								} else {
-									@components.Button(components.ButtonProps{
-										Label: answer,
-									}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this"}) {
-										{ answer }
-									}
-								}
-							</div>
+							@answerOption(answer, answer == currentPlayer.CurrentAnswer, currentPlayer.IsAnswerReady)
 						}
 					} else {
 						@components.TextInput(components.TextInputProps{
 							InputName:   "answer",
+							LabelName:   i18n.T(ctx, "question.your_answer"),
 							Value:       currentPlayer.CurrentAnswer,
 							Placeholder: i18n.T(ctx, "question.answer_placeholder"),
-						}, templ.Attributes{})
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.submit_answer_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
-							{ i18n.T(ctx, "question.submit_answer_button") }
+						}, templ.Attributes{"maxlength": "500", "autocomplete": "off", "disabled": currentPlayer.IsAnswerReady})
+						if !currentPlayer.IsAnswerReady {
+							if currentPlayer.CurrentAnswer != "" {
+								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.update_answer_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+									{ i18n.T(ctx, "question.update_answer_button") }
+								}
+							} else {
+								@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.submit_answer_button"), BackgroundColor: "bg-text2", TextColor: "text-black"}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+									{ i18n.T(ctx, "question.submit_answer_button") }
+								}
+							}
 						}
 					}
 				</form>
-				if currentPlayer.IsAnswerReady {
-					@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
-						{ i18n.T(ctx, "common.not_ready_button") }
-					}
-				} else {
-					@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_answer_is_ready"}`}) {
-						{ i18n.T(ctx, "common.ready_button") }
-					}
+				@components.ActionBar() {
+					@answerStatus(currentPlayer)
+					@components.ReadyButton(components.ReadyButtonProps{
+						IsReady:     currentPlayer.IsAnswerReady,
+						CanReady:    currentPlayer.CurrentAnswer != "",
+						MessageType: "toggle_answer_is_ready",
+						NeedFirst:   i18n.T(ctx, "question.answer_first"),
+					})
 				}
 			</div>
 		</div>
 	</div>
+}
+
+templ answerOption(answer string, selected bool, locked bool) {
+	if selected {
+		@components.Button(components.ButtonProps{
+			Label:           answer,
+			BackgroundColor: "bg-text2 ring-2 ring-blue",
+			TextColor:       "text-black",
+		}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "true", "disabled": locked}) {
+			<i class="hgi hgi-solid hgi-checkmark-circle-02 mr-2" aria-hidden="true"></i>
+			<span>{ answer }</span>
+		}
+	} else {
+		@components.Button(components.ButtonProps{
+			Label: answer,
+		}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "false", "disabled": locked}) {
+			<span>{ answer }</span>
+		}
+	}
+}
+
+// answerStatus tells the player whether their answer is in and what is left to do.
+templ answerStatus(player service.PlayerWithRole) {
+	<p class="text-center text-sm" role="status">
+		if player.IsAnswerReady {
+			<span class="text-green font-semibold"><i class="hgi hgi-solid hgi-checkmark-circle-02 mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "question.locked_in") }</span>
+		} else if player.CurrentAnswer != "" {
+			<span class="text-text"><i class="hgi hgi-solid hgi-checkmark-circle-02 text-green mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "question.answer_saved") }</span>
+		} else {
+			<span class="text-subtext0">{ i18n.T(ctx, "question.no_answer_yet") }</span>
+		}
+	</p>
 }
 
 func toJSON(v any) string {

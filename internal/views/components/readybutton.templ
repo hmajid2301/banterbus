@@ -1,0 +1,38 @@
+package components
+
+import (
+	"fmt"
+	"github.com/invopop/ctxi18n/i18n"
+)
+
+type ReadyButtonProps struct {
+	IsReady bool
+	// CanReady is false until the player has submitted, so the server-side
+	// "must submit first" error never needs to surface as a toast.
+	CanReady    bool
+	MessageType string
+	// NeedFirst is shown on the disabled button, e.g. "Answer first".
+	NeedFirst string
+}
+
+// ReadyButton is the shared phase ready toggle. Its label describes the action,
+// so a ready player sees "Wait, I'm not ready" rather than an ambiguous "Not Ready".
+templ ReadyButton(props ReadyButtonProps) {
+	{{ vals := fmt.Sprintf(`{"message_type": %q}`, props.MessageType) }}
+	if props.IsReady {
+		@Button(ButtonProps{TextColor: "text-text", BackgroundColor: "bg-surface1", Label: i18n.T(ctx, "common.unready_action")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": vals, "data-testid": "ready-toggle"}) {
+			<i class="hgi hgi-solid hgi-undo mr-2" aria-hidden="true"></i>
+			<span>{ i18n.T(ctx, "common.unready_action") }</span>
+		}
+	} else if props.CanReady {
+		@Button(ButtonProps{TextColor: "text-black", BackgroundColor: "bg-green", Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": vals, "data-testid": "ready-toggle"}) {
+			<i class="hgi hgi-solid hgi-tick-02 mr-2" aria-hidden="true"></i>
+			<span>{ i18n.T(ctx, "common.ready_button") }</span>
+		}
+	} else {
+		@Button(ButtonProps{TextColor: "text-subtext0", BackgroundColor: "bg-surface1", Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "disabled": true, "aria-describedby": "ready-hint", "data-testid": "ready-toggle"}) {
+			<span>{ i18n.T(ctx, "common.ready_button") }</span>
+		}
+		<p id="ready-hint" class="text-subtext0 -mt-1 text-center text-xs">{ props.NeedFirst }</p>
+	}
+}

@@ -73,12 +73,17 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 		telemetry.RecordBusinessLogicError(ctx, "submit_answer", err.Error(), telemetry.GameContext{
 			PlayerID: &client.playerID,
 		})
-		errStr := i18n.T(ctx, "toasts.failed_to_submit_answer")
-		if errors.Is(err, service.ErrNotInQuestionState) {
-			errStr = i18n.T(ctx, "toasts.answer_not_in_question_phase")
-		}
+		errStr := i18n.T(ctx, answerErrorKey(err))
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
+	}
+
+	// Re-render so the player sees their saved answer and Ready unlocks.
+	questionState, err := sub.roundService.GetQuestionState(ctx, client.playerID)
+	if err != nil {
+		sub.logger.ErrorContext(ctx, "failed to get question state after answer", slog.Any("error", err))
+	} else if err := sub.UpdateClientAboutQuestion(ctx, client.playerID, questionState, false); err != nil {
+		sub.logger.ErrorContext(ctx, "failed to update client after answer", slog.Any("error", err))
 	}
 
 	t := Toast{Message: i18n.T(ctx, "toasts.answer_submitted"), Type: "success"}
@@ -94,9 +99,9 @@ func (s *SubmitAnswer) Handle(ctx context.Context, client *Client, sub *Subscrib
 func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
 	allReady, err := sub.roundService.ToggleAnswerIsReady(ctx, client.playerID, time.Now().UTC())
 	if err != nil {
-		errStr := "Failed to toggle you are ready."
+		errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
 		if errors.Is(err, service.ErrMustSubmitAnswer) {
-			errStr = "You must submit an answer before readying up."
+			errStr = i18n.T(ctx, "toasts.must_submit_answer")
 		}
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
@@ -108,7 +113,7 @@ func (t *ToggleAnswerIsReady) Handle(ctx context.Context, client *Client, sub *S
 	} else if currentGameState == db.FibbingITQuestion {
 		questionState, err := sub.roundService.GetQuestionState(ctx, client.playerID)
 		if err != nil {
-			errStr := "Failed to get updated question state."
+			errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
 			clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 			return errors.Join(clientErr, err)
 		}
@@ -174,10 +179,7 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 
 	votingState, err := sub.roundService.SubmitVote(ctx, client.playerID, s.VotedPlayerNickname, time.Now())
 	if err != nil {
-		errStr := i18n.T(ctx, "toasts.failed_to_submit_vote")
-		if errors.Is(err, service.ErrNotInVotingState) {
-			errStr = i18n.T(ctx, "toasts.vote_not_in_voting_phase")
-		}
+		errStr := i18n.T(ctx, voteErrorKey(err))
 		sub.logger.ErrorContext(ctx, "failed to submit vote",
 			slog.Any("error", err),
 			slog.String("player_id", client.playerID.String()))
@@ -197,6 +199,11 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 			slog.String("game_state_id", votingState.GameStateID.String()))
 	}
 
+	// Re-render the voter's screen so their pick is highlighted and Ready unlocks.
+	if err := sub.UpdateClientAboutVoting(ctx, client.playerID, votingState); err != nil {
+		sub.logger.ErrorContext(ctx, "failed to update voter after vote", slog.Any("error", err))
+	}
+
 	t := Toast{Message: i18n.T(ctx, "toasts.vote_submitted"), Type: "success"}
 	toastJSON, err := json.Marshal(t)
 	if err != nil {
@@ -210,9 +217,9 @@ func (s *SubmitVote) Handle(ctx context.Context, client *Client, sub *Subscriber
 func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *Subscriber) error {
 	allReady, err := sub.roundService.ToggleVotingIsReady(ctx, client.playerID, time.Now().UTC())
 	if err != nil {
-		errStr := "Failed to toggle voting you are ready."
+		errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
 		if errors.Is(err, service.ErrMustSubmitVote) {
-			errStr = "Must submit vote before readying up."
+			errStr = i18n.T(ctx, "toasts.must_submit_vote")
 		}
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
@@ -220,7 +227,7 @@ func (t *ToggleVotingIsReady) Handle(ctx context.Context, client *Client, sub *S
 
 	votingState, err := sub.roundService.GetVotingState(ctx, client.playerID)
 	if err != nil {
-		errStr := "Failed to toggle voting you are ready."
+		errStr := i18n.T(ctx, "toasts.failed_to_toggle_ready")
 		clientErr := sub.updateClientAboutErr(ctx, client.playerID, errStr)
 		return errors.Join(clientErr, err)
 	}
@@ -320,7 +327,12 @@ func (r *ResumeGame) Handle(ctx context.Context, client *Client, sub *Subscriber
 	questionState, err := sub.roundService.GetQuestionState(ctx, client.playerID)
 	if err == nil {
 		sub.updateClientsAboutResume(ctx, pauseStatus, questionState.GameStateID)
-		sub.restartStateMachineAfterResume(ctx, questionState.GameStateID, pauseStatus.State, pauseStatus.SubmitDeadline)
+		sub.restartStateMachineAfterResume(
+			ctx,
+			questionState.GameStateID,
+			pauseStatus.State,
+			pauseStatus.SubmitDeadline,
+		)
 		return nil
 	}
 
@@ -332,4 +344,44 @@ func (r *ResumeGame) Handle(ctx context.Context, client *Client, sub *Subscriber
 	}
 
 	return sub.updateClientAboutErr(ctx, client.playerID, "Failed to resume game - unknown game state")
+}
+
+// answerErrorKey picks the toast for a rejected answer, so players learn why
+// rather than seeing a generic failure.
+func answerErrorKey(err error) string {
+	switch {
+	case errors.Is(err, service.ErrNotInQuestionState):
+		return "toasts.answer_not_in_question_phase"
+	case errors.Is(err, service.ErrAnswerLocked):
+		return "toasts.answer_locked"
+	case errors.Is(err, service.ErrDeadlinePassed):
+		return "toasts.question_time_up"
+	case errors.Is(err, service.ErrGamePaused):
+		return "toasts.game_paused"
+	case errors.Is(err, service.ErrInvalidAnswer):
+		return "toasts.invalid_option"
+	case errors.Is(err, service.ErrAnswerTooLong):
+		return "toasts.answer_too_long"
+	case errors.Is(err, service.ErrAnswerEmpty):
+		return "toasts.answer_empty"
+	default:
+		return "toasts.failed_to_submit_answer"
+	}
+}
+
+func voteErrorKey(err error) string {
+	switch {
+	case errors.Is(err, service.ErrNotInVotingState):
+		return "toasts.vote_not_in_voting_phase"
+	case errors.Is(err, service.ErrVoteLocked):
+		return "toasts.vote_locked"
+	case errors.Is(err, service.ErrDeadlinePassed):
+		return "toasts.voting_closed"
+	case errors.Is(err, service.ErrCannotVoteForSelf):
+		return "toasts.cannot_vote_self"
+	case errors.Is(err, service.ErrGamePaused):
+		return "toasts.game_paused"
+	default:
+		return "toasts.failed_to_submit_vote"
+	}
 }

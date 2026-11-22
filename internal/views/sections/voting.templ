@@ -1,6 +1,7 @@
 package sections
 
 import (
+	"github.com/gofrs/uuid/v5"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
@@ -10,7 +11,7 @@ import (
 templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-5xl">
-			<div class="text-text2 flex flex-col items-center justify-center space-y-3 sm:space-y-4 md:space-y-6">
+			<div class="text-text2 flex flex-col space-y-4 sm:space-y-6">
 				@components.PauseBanner(components.PauseBannerProps{
 					IsPaused: state.IsPaused,
 					IsHost:   currentPlayer.IsHost,
@@ -19,12 +20,19 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 					RoundType: state.RoundType,
 					Round:     state.Round,
 					Deadline:  state.Deadline,
+					Phase:     i18n.T(ctx, "voting.phase"),
+					Hint:      i18n.T(ctx, "voting.hint"),
 				})
-				if state.RoundType == service.RoundTypeMostLikely {
-					<div class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }</div>
-				} else {
-					<div class="text-center text-lg leading-tight text-white sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl">{ state.Question }</div>
-				}
+				<div class="bg-surface1 rounded-xl px-4 py-3 text-center">
+					<div class="text-subtext0 text-xs tracking-wide uppercase">{ i18n.T(ctx, "voting.the_question") }</div>
+					<div class="text-lg leading-tight text-white sm:text-xl md:text-2xl">
+						if state.RoundType == service.RoundTypeMostLikely {
+							{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }
+						} else {
+							{ state.Question }
+						}
+					</div>
+				</div>
 				<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					// INFO: Render the current player first
 					for _, player := range state.Players {
@@ -81,14 +89,22 @@ templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) 
 						}
 					}
 				</div>
-				if currentPlayer.IsReady {
-					@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_voting_is_ready"}`}) {
-						{ i18n.T(ctx, "common.not_ready_button") }
-					}
-				} else {
-					@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_voting_is_ready"}`}) {
-						{ i18n.T(ctx, "common.ready_button") }
-					}
+				@components.ActionBar() {
+					<p class="text-center text-sm" role="status">
+						if currentPlayer.IsReady {
+							<span class="text-green font-semibold"><i class="hgi hgi-solid hgi-checkmark-circle-02 mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.locked_in") }</span>
+						} else if currentPlayer.VotedForID != uuid.Nil {
+							<span class="text-text"><i class="hgi hgi-solid hgi-checkmark-circle-02 text-green mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.vote_saved") }</span>
+						} else {
+							<span class="text-subtext0">{ i18n.T(ctx, "voting.no_vote_yet") }</span>
+						}
+					</p>
+					@components.ReadyButton(components.ReadyButtonProps{
+						IsReady:     currentPlayer.IsReady,
+						CanReady:    currentPlayer.VotedForID != uuid.Nil,
+						MessageType: "toggle_voting_is_ready",
+						NeedFirst:   i18n.T(ctx, "voting.vote_first"),
+					})
 				}
 			</div>
 		</div>

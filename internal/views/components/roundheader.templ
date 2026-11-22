@@ -1,27 +1,48 @@
 package components
 
-import "time"
+import (
+	"github.com/invopop/ctxi18n/i18n"
+	"time"
+)
 
 type RoundHeaderProps struct {
 	RoundType  string
 	Round      int
 	Deadline   time.Duration
 	TimerLabel string
+	// Phase is the heading for what the player must do now, e.g. "Answer the question".
+	Phase string
+	// Hint is an optional one-line instruction under the phase heading.
+	Hint string
 }
 
 templ RoundHeader(props RoundHeaderProps) {
-	<div class="flex items-center justify-center gap-3 sm:gap-4">
-		<div class="text-base text-white sm:text-lg md:text-xl">
-			@RoundLabel(RoundLabelProps{Round: props.Round, RoundType: props.RoundType})
+	<div class="flex flex-col gap-2">
+		<div class="flex items-center justify-between gap-3">
+			<div class="text-text2 text-sm sm:text-base">
+				@RoundLabel(RoundLabelProps{Round: props.Round, RoundType: props.RoundType})
+			</div>
+			<div class="text-text2 flex items-center gap-2 text-sm">
+				<span>
+					if props.TimerLabel != "" {
+						{ props.TimerLabel }
+					} else {
+						{ i18n.T(ctx, "common.time_left") }
+					}
+				</span>
+				@CircularTimer(CircularTimerProps{
+					InitialSeconds: int(props.Deadline.Seconds()),
+					Size:           "w-11 h-11 sm:w-12 sm:h-12",
+				})
+			</div>
 		</div>
-		<div class="text-text2 flex items-center gap-2 text-sm">
-			if props.TimerLabel != "" {
-				<span>{ props.TimerLabel }</span>
-			}
-			@CircularTimer(CircularTimerProps{
-				InitialSeconds: int(props.Deadline.Seconds()),
-				Size:           "w-10 h-10 sm:w-12 sm:h-12",
-			})
-		</div>
+		if props.Phase != "" {
+			<div class="text-center">
+				<h2 class="text-text font-header text-2xl tracking-tight sm:text-3xl">{ props.Phase }</h2>
+				if props.Hint != "" {
+					<p class="text-subtext1 mt-1 text-sm sm:text-base">{ props.Hint }</p>
+				}
+			</div>
+		}
 	</div>
 }

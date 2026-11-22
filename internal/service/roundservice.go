@@ -113,6 +113,12 @@ var ErrGameNotPaused = errors.New("game is not paused")
 var ErrNoPauseTimeRemaining = errors.New("no pause time remaining (5 minute limit reached)")
 var ErrGameNotStarted = errors.New("cannot pause game that has not started")
 var ErrGamePaused = errors.New("game is paused")
+var ErrAnswerLocked = errors.New("answer is locked after readying up")
+var ErrVoteLocked = errors.New("vote is locked after readying up")
+var ErrDeadlinePassed = errors.New("answer submission deadline has passed")
+var ErrCannotVoteForSelf = errors.New("cannot vote for yourself")
+var ErrAnswerTooLong = errors.New("answer too long")
+var ErrAnswerEmpty = errors.New("answer cannot be empty")
 
 // MaxPauseDuration caps how long a single pause can last.
 const MaxPauseDuration = 3 * time.Minute
@@ -132,13 +138,13 @@ func (r *RoundService) SubmitAnswer(
 ) error {
 	// Validate answer length to prevent memory exhaustion
 	if len(answer) > MaxAnswerLength {
-		return fmt.Errorf("answer too long: %d characters (max %d)", len(answer), MaxAnswerLength)
+		return fmt.Errorf("%w: %d characters (max %d)", ErrAnswerTooLong, len(answer), MaxAnswerLength)
 	}
 
 	// Validate answer is not empty after trimming
 	trimmedAnswer := fmt.Sprintf("%s", answer)
 	if len(trimmedAnswer) == 0 {
-		return errors.New("answer cannot be empty")
+		return ErrAnswerEmpty
 	}
 
 	room, err := r.store.GetRoomByPlayerID(ctx, playerID)
@@ -168,7 +174,7 @@ func (r *RoundService) SubmitAnswer(
 	}
 
 	if submittedAt.After(gameState.SubmitDeadline.Time) {
-		return errors.New("answer submission deadline has passed")
+		return ErrDeadlinePassed
 	}
 
 	round, err := r.store.GetLatestRoundByPlayerID(ctx, playerID)
@@ -199,7 +205,7 @@ func (r *RoundService) SubmitAnswer(
 		return err
 	}
 	if answerReady {
-		return errors.New("answer is locked after readying up")
+		return ErrAnswerLocked
 	}
 
 	answerID, err := r.randomizer.GetID()
@@ -294,7 +300,7 @@ func (r *RoundService) SubmitVote(
 	for _, p := range players {
 		if p.Nickname == votedNickname {
 			if p.ID == playerID {
-				return VotingState{}, errors.New("cannot vote for yourself")
+				return VotingState{}, ErrCannotVoteForSelf
 			}
 
 			votedPlayerID = p.ID
@@ -315,7 +321,7 @@ func (r *RoundService) SubmitVote(
 	// voting->reveal transition between the two reads could compare a late vote
 	// against the reveal deadline.
 	if submittedAt.After(gameState.SubmitDeadline.Time) {
-		return VotingState{}, errors.New("answer submission deadline has passed")
+		return VotingState{}, ErrDeadlinePassed
 	}
 
 	voteReady, err := r.store.GetVoteIsReadyByPlayerID(ctx, playerID)
@@ -323,7 +329,7 @@ func (r *RoundService) SubmitVote(
 		return VotingState{}, err
 	}
 	if voteReady {
-		return VotingState{}, errors.New("vote is locked after readying up")
+		return VotingState{}, ErrVoteLocked
 	}
 
 	voteID, err := r.randomizer.GetID()

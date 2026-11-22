@@ -80,7 +80,13 @@ templ Base(languages map[string]string, environment string, wide bool) {
 						if (typeof message !== "string" || typeof type !== "string") {
 							return;
 						}
-						window.toast(message, type);
+						// Inline state already confirms successes, so keep those brief and
+						// let each one replace the last instead of stacking over the screen.
+						if (type === "success") {
+							window.toast(message, type, { key: "feedback", timeout: 2500 });
+						} else {
+							window.toast(message, type);
+						}
 						if (type === "failure") {
 							console.log(message);
 						}

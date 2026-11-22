@@ -3,8 +3,10 @@ package websockets
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -33,6 +35,7 @@ type stubRoundServicer struct {
 
 	allAnswersReady bool
 	allVotesReady   bool
+	readyErr        error
 
 	submitAnswer func(ctx context.Context, playerID uuid.UUID, answer string, submittedAt time.Time) error
 	submitVote   func(
@@ -46,13 +49,13 @@ type stubRoundServicer struct {
 func (s *stubRoundServicer) ToggleAnswerIsReady(
 	context.Context, uuid.UUID, time.Time,
 ) (bool, error) {
-	return s.allAnswersReady, nil
+	return s.allAnswersReady, s.readyErr
 }
 
 func (s *stubRoundServicer) ToggleVotingIsReady(
 	context.Context, uuid.UUID, time.Time,
 ) (bool, error) {
-	return s.allVotesReady, nil
+	return s.allVotesReady, s.readyErr
 }
 
 func (s *stubRoundServicer) GetGameState(context.Context, uuid.UUID) (db.FibbingItGameState, error) {
@@ -319,6 +322,56 @@ func TestToggleVotingIsReadyFastPathSkipsWhenPhaseAdvanced(t *testing.T) {
 		"fast path must not start a state machine once the phase moved on")
 }
 
+func TestReadyErrorsHonourPlayerLocale(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	playerID := uuid.Must(uuid.NewV4())
+	for _, tc := range []struct {
+		locale string
+		answer string
+		vote   string
+		failed string
+	}{
+		{"en-GB", "Submit an answer before readying up.", "Submit a vote before readying up.", "Could not update your ready status. Try again."},
+		{"de-DE", "Reiche eine Antwort ein, bevor du dich bereit meldest.", "Gib eine Stimme ab, bevor du dich bereit meldest.", "Dein Bereit-Status konnte nicht aktualisiert werden. Versuche es erneut."},
+		{"pt-PT", "Submete uma resposta antes de indicares que estás pronto.", "Vota antes de indicares que estás pronto.", "Não foi possível atualizar o teu estado de pronto. Tenta novamente."},
+	} {
+		for _, phase := range []string{"answer", "vote"} {
+			for _, missing := range []bool{true, false} {
+				t.Run(fmt.Sprintf("%s/%s/missing=%t", tc.locale, phase, missing), func(t *testing.T) {
+					t.Parallel()
+					ctx, err := ctxi18n.WithLocale(t.Context(), tc.locale)
+					require.NoError(t, err)
+					svcErr := io.ErrUnexpectedEOF
+					want := tc.failed
+					if missing {
+						if phase == "answer" {
+							svcErr, want = service.ErrMustSubmitAnswer, tc.answer
+						} else {
+							svcErr, want = service.ErrMustSubmitVote, tc.vote
+						}
+					}
+					websocket := &captureWebsocketer{}
+					sub := newTestSubscriber(&stubRoundServicer{readyErr: fmt.Errorf("wrapped: %w", svcErr)}, websocket)
+					client := &Client{playerID: playerID}
+					if phase == "answer" {
+						err = (&ToggleAnswerIsReady{}).Handle(ctx, client, sub)
+					} else {
+						err = (&ToggleVotingIsReady{}).Handle(ctx, client, sub)
+					}
+					require.ErrorIs(t, err, svcErr)
+					require.Len(t, websocket.published, 1)
+					var toast Toast
+					require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+					assert.Equal(t, "failure", toast.Type)
+					assert.Equal(t, want, toast.Message)
+				})
+			}
+		}
+	}
+}
+
 func TestSubmitAnswerHandlerOffPhaseEmitsDeterministicFeedback(t *testing.T) {
 	t.Parallel()
 
@@ -527,4 +580,167 @@ func TestSubmitVoteHandlerFeedbackHonoursPlayerLocale(t *testing.T) {
 			assert.Equal(t, tc.wantMsg, toast.Message)
 		})
 	}
+}
+
+func TestSubmitAnswerHandlerMapsServiceErrorsToSpecificToasts(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	for _, tc := range []struct {
+		name    string
+		svcErr  error
+		wantMsg string
+	}{
+		{"locked after ready", service.ErrAnswerLocked, "Your answer is locked. Tap “Wait, I'm not ready” to change it."},
+		{"deadline passed", service.ErrDeadlinePassed, "Time's up for this question."},
+		{"paused", service.ErrGamePaused, "The game is paused."},
+		{"invalid option", service.ErrInvalidAnswer, "Pick one of the options shown."},
+		{"too long", service.ErrAnswerTooLong, "That answer is too long (max 500 characters)."},
+		{"empty", service.ErrAnswerEmpty, "Type an answer first."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+			require.NoError(t, err)
+			roundService := &stubRoundServicer{
+				submitAnswer: func(context.Context, uuid.UUID, string, time.Time) error {
+					return fmt.Errorf("wrapped: %w", tc.svcErr)
+				},
+			}
+			websocket := &captureWebsocketer{}
+
+			err = (&SubmitAnswer{Answer: "x"}).Handle(
+				ctx,
+				&Client{playerID: playerID},
+				newTestSubscriber(roundService, websocket),
+			)
+			require.ErrorIs(t, err, tc.svcErr)
+
+			require.Len(t, websocket.published, 1)
+			var toast Toast
+			require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+			assert.Equal(t, "failure", toast.Type)
+			assert.Equal(t, tc.wantMsg, toast.Message)
+		})
+	}
+}
+
+func TestSubmitVoteHandlerMapsServiceErrorsToSpecificToasts(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	for _, tc := range []struct {
+		name    string
+		svcErr  error
+		wantMsg string
+	}{
+		{"locked after ready", service.ErrVoteLocked, "Your vote is locked. Tap “Wait, I'm not ready” to change it."},
+		{"deadline passed", service.ErrDeadlinePassed, "Voting has closed."},
+		{"self vote", service.ErrCannotVoteForSelf, "You can't vote for yourself."},
+		{"paused", service.ErrGamePaused, "The game is paused."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+			require.NoError(t, err)
+			roundService := &stubRoundServicer{
+				submitVote: func(context.Context, uuid.UUID, string, time.Time) (service.VotingState, error) {
+					return service.VotingState{}, fmt.Errorf("wrapped: %w", tc.svcErr)
+				},
+			}
+			websocket := &captureWebsocketer{}
+
+			err = (&SubmitVote{VotedPlayerNickname: "x"}).Handle(
+				ctx,
+				&Client{playerID: playerID},
+				newTestSubscriber(roundService, websocket),
+			)
+			require.ErrorIs(t, err, tc.svcErr)
+
+			require.Len(t, websocket.published, 1)
+			var toast Toast
+			require.NoError(t, json.Unmarshal(websocket.published[0], &toast))
+			assert.Equal(t, "failure", toast.Type)
+			assert.Equal(t, tc.wantMsg, toast.Message)
+		})
+	}
+}
+
+func TestSubmitAnswerHandlerRerendersQuestionBeforeToast(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+
+	roundService := &stubRoundServicer{
+		submitAnswer: func(context.Context, uuid.UUID, string, time.Time) error { return nil },
+		questionState: service.QuestionState{
+			RoundType: service.RoundTypeFreeForm,
+			Players: []service.PlayerWithRole{
+				{ID: playerID, Role: "normal", Question: "Q?", CurrentAnswer: "My answer"},
+			},
+		},
+	}
+	websocket := &captureWebsocketer{}
+	sub := newTestSubscriber(roundService, websocket)
+	sub.config.App.DefaultLocale = "en-GB"
+	sub.playerService = stubPlayerServicer{err: service.ErrPlayerNotFound}
+
+	require.NoError(t, (&SubmitAnswer{Answer: "My answer"}).Handle(ctx, &Client{playerID: playerID}, sub))
+
+	require.Len(t, websocket.published, 2, "saved answer re-renders the question, then toasts")
+	assert.Contains(t, string(websocket.published[0]), "Answer saved")
+	var toast Toast
+	require.NoError(t, json.Unmarshal(websocket.published[1], &toast))
+	assert.Equal(t, "success", toast.Type)
+}
+
+func TestSubmitVoteHandlerRerendersVoterBeforeToast(t *testing.T) {
+	t.Parallel()
+
+	internal.InitializeLocales()
+	ctx, err := ctxi18n.WithLocale(t.Context(), "en-GB")
+	require.NoError(t, err)
+	playerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d1"))
+	otherID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d2"))
+
+	votingState := service.VotingState{
+		RoundType: service.RoundTypeFreeForm,
+		Players: []service.PlayerWithVoting{
+			{ID: playerID, Nickname: "Me", VotedForID: otherID},
+			{ID: otherID, Nickname: "Them", Votes: 1},
+		},
+	}
+	roundService := &stubRoundServicer{
+		submitVote: func(context.Context, uuid.UUID, string, time.Time) (service.VotingState, error) {
+			return votingState, nil
+		},
+	}
+	websocket := &captureWebsocketer{}
+	sub := newTestSubscriber(roundService, websocket)
+	sub.config.App.DefaultLocale = "en-GB"
+	sub.playerService = stubPlayerServicer{err: service.ErrPlayerNotFound}
+
+	require.NoError(t, (&SubmitVote{VotedPlayerNickname: "Them"}).Handle(ctx, &Client{playerID: playerID}, sub))
+
+	last := websocket.published[len(websocket.published)-1]
+	var toast Toast
+	require.NoError(t, json.Unmarshal(last, &toast))
+	assert.Equal(t, "success", toast.Type)
+
+	var rerendered bool
+	for _, msg := range websocket.published[:len(websocket.published)-1] {
+		if strings.Contains(string(msg), "Vote saved") {
+			rerendered = true
+		}
+	}
+	assert.True(t, rerendered, "voter screen must be re-rendered with their saved vote")
 }
