@@ -1,12 +1,39 @@
 package sections
 
 import (
+	"context"
+	"github.com/gofrs/uuid/v5"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
+	"strconv"
 )
 
-templ Winner(state service.WinnerState, maxScore int) {
+// Rank by distinct higher scores, matching the scoreboard's shared medals.
+func winnerPlacement(ctx context.Context, players []service.PlayerWithScoring, currentPlayerID uuid.UUID) string {
+	for _, current := range players {
+		if current.ID != currentPlayerID {
+			continue
+		}
+		higher := map[int]bool{}
+		for _, p := range players {
+			if p.Score > current.Score {
+				higher[p.Score] = true
+			}
+		}
+		rank := len(higher) + 1
+		key := "winner.rank"
+		if rank%100 < 11 || rank%100 > 13 {
+			if digit := rank % 10; digit >= 1 && digit <= 3 {
+				key += "_" + strconv.Itoa(digit)
+			}
+		}
+		return i18n.T(ctx, "winner.placed", i18n.M{"rank": i18n.T(ctx, key, i18n.M{"rank": rank}), "total": len(players)})
+	}
+	return ""
+}
+
+templ Winner(state service.WinnerState, maxScore int, currentPlayerID uuid.UUID) {
 	<div hx-swap-oob="innerHTML:#page">
 		<div class="mx-auto w-full max-w-3xl">
 			<div class="text-text2 flex flex-col items-center justify-center space-y-4 sm:space-y-6 md:space-y-8">
@@ -19,17 +46,17 @@ templ Winner(state service.WinnerState, maxScore int) {
 						<p class="text-gold text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl">{ state.Players[0].Nickname }</p>
 					}
 				</div>
+				<p class="text-gold text-lg font-semibold sm:text-xl">{ winnerPlacement(ctx, state.Players, currentPlayerID) }</p>
 				<div class="w-full">
 					@components.Scoreboard(state.Players, maxScore)
 				</div>
-				<form method="POST" action="/play-again">
-					<button
-						type="submit"
-						class="bg-text2 cursor-pointer rounded-lg px-6 py-3 font-semibold text-black transition-colors hover:bg-white"
-					>
-						{ i18n.T(ctx, "winner.play_again") }
-					</button>
-				</form>
+				@components.ActionBar() {
+					<form method="POST" action="/play-again" class="w-full">
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "winner.play_again"), BackgroundColor: "bg-text2", TextColor: "text-black"}, templ.Attributes{"type": "submit"}) {
+							{ i18n.T(ctx, "winner.play_again") }
+						}
+					</form>
+				}
 			</div>
 		</div>
 	</div>

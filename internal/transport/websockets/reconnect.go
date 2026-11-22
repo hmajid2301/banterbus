@@ -225,7 +225,7 @@ func (s Subscriber) reconnectToPlayingGame(ctx context.Context, playerID uuid.UU
 				maxScore = player.Score
 			}
 		}
-		component = sections.Winner(state, maxScore)
+		component = sections.Winner(state, maxScore, playerID)
 	default:
 		return component, fmt.Errorf("unknown game state: %s", gameState)
 	}

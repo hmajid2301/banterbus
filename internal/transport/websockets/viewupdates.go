@@ -513,7 +513,7 @@ func (s *Subscriber) UpdateClientsAboutWinner(
 		playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
 
 		var buf bytes.Buffer
-		component := sections.Winner(winnerState, maxScore)
+		component := sections.Winner(winnerState, maxScore, player.ID)
 		err := component.Render(playerCtx, &buf)
 		if err != nil {
 			s.logger.ErrorContext(ctx, "failed to render winner for player",

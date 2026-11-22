@@ -107,6 +107,13 @@ de-DE:
     most_likely: "Am wahrscheinlichsten"
   winner:
     the_winner_is: "Der Gewinner ist"
+    placed: "Du belegst Platz %{rank} von %{total}"
+    rank: "%{rank}"
+    rank_1: "%{rank}"
+    rank_2: "%{rank}"
+    rank_3: "%{rank}"
+    play_again: "Noch einmal spielen"
+    tie: "Unentschieden!"
   score:
     scoreboard: "Anzeigetafel"
     final_results_in: "Endergebnis in"

@@ -130,3 +130,12 @@ pt-PT:
   score:
     final_results_in: "Resultados finais em"
     next_type_in: "A seguir: %{type} em"
+  winner:
+    placed: "Ficaste em %{rank} lugar de %{total}"
+    rank: "%{rank}.º"
+    rank_1: "%{rank}.º"
+    rank_2: "%{rank}.º"
+    rank_3: "%{rank}.º"
+    play_again: "Jogar novamente"
+    tie: "Empate!"
+    the_winner_is: "O vencedor é"

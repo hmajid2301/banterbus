@@ -114,6 +114,11 @@ en-GB:
     the_winner_is: "The winner is"
     tie: "It's a tie!"
     play_again: "Play again"
+    placed: "You placed %{rank} of %{total}"
+    rank: "%{rank}th"
+    rank_1: "%{rank}st"
+    rank_2: "%{rank}nd"
+    rank_3: "%{rank}rd"
   score:
     scoreboard: "Scoreboard"
     fibber_caught: "The fibber was caught!"
