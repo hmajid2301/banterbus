@@ -57,33 +57,20 @@ func CircularTimer(props CircularTimerProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(getTimerInit())
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var2).String())
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/circulartimer.templ`, Line: 18, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/circulartimer.templ`, Line: 1, Col: 0}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var2).String())
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/circulartimer.templ`, Line: 1, Col: 0}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" :class=\"timer <= 10 && timer > 0 && 'motion-safe:animate-pulse'\" role=\"timer\" :aria-label=\"`${timer} s`\"><!-- Background circle --><svg class=\"absolute inset-0 -rotate-90 transform\" viewBox=\"0 0 36 36\"><path class=\"stroke-surface2\" stroke-width=\"2\" fill=\"none\" d=\"M18 2.0845\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 31.831\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 -31.831\"></path><!-- Progress circle --><path :class=\"timer <= 10 ? 'stroke-red' : 'stroke-blue'\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" :stroke-dasharray=\"`${progress}, 100`\" d=\"M18 2.0845\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 31.831\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 -31.831\"></path></svg><!-- Timer text --><div class=\"absolute inset-0 flex items-center justify-center\"><span x-text=\"`${timer}s`\" class=\"text-xs font-semibold sm:text-sm\" :class=\"timer <= 10 ? 'text-red' : 'text-white'\"></span></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" :class=\"timer <= 10 && timer > 0 && 'motion-safe:animate-pulse'\" role=\"timer\" :aria-label=\"`${timer} s`\"><!-- Background circle --><svg class=\"absolute inset-0 -rotate-90 transform\" viewBox=\"0 0 36 36\"><path class=\"stroke-surface2\" stroke-width=\"2\" fill=\"none\" d=\"M18 2.0845\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 31.831\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 -31.831\"></path><!-- Progress circle --><path :class=\"timer <= 10 ? 'stroke-red' : 'stroke-blue'\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" :stroke-dasharray=\"`${progress}, 100`\" d=\"M18 2.0845\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 31.831\n\t\t\t\t\ta 15.9155 15.9155 0 0 1 0 -31.831\"></path></svg><!-- Timer text --><div class=\"absolute inset-0 flex items-center justify-center\"><span x-text=\"`${timer}s`\" class=\"text-xs font-semibold sm:text-sm\" :class=\"timer <= 10 ? 'text-red' : 'text-white'\"></span></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -91,6 +78,8 @@ func CircularTimer(props CircularTimerProps) templ.Component {
 	})
 }
 
+// getTimerData owns its interval so swapped-out timers (e.g. feedback
+// re-renders) stop ticking instead of leaking.
 func getTimerData(initialSeconds int) string {
 	if initialSeconds < 0 {
 		initialSeconds = 0
@@ -98,17 +87,20 @@ func getTimerData(initialSeconds int) string {
 	return `{
 		timer: ` + strconv.Itoa(initialSeconds) + `,
 		initialTimer: ` + strconv.Itoa(initialSeconds) + `,
-		progress: 100
-	}`
-}
-
-func getTimerInit() string {
-	return `setInterval(() => { 
-		if (timer > 0) {
-			timer--;
-			progress = (timer / initialTimer) * 100;
+		progress: 100,
+		interval: null,
+		init() {
+			this.interval = setInterval(() => {
+				if (this.timer > 0) {
+					this.timer--;
+					this.progress = (this.timer / this.initialTimer) * 100;
+				}
+			}, 1000);
+		},
+		destroy() {
+			clearInterval(this.interval);
 		}
-	}, 1000)`
+	}`
 }
 
 var _ = templruntime.GeneratedTemplate

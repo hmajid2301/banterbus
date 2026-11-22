@@ -173,12 +173,12 @@ templ Lobby(code string, players []service.LobbyPlayer, currentPlayer service.Lo
 				}
 				<div class="flex w-full flex-col items-center space-y-2 sm:flex-row sm:space-y-0 sm:space-x-2">
 					if currentPlayer.IsReady {
-						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.not_ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
-							{ i18n.T(ctx, "common.not_ready_button") }
+						@components.Button(components.ButtonProps{TextColor: "text-black", BackgroundColor: "bg-text2", Label: i18n.T(ctx, "common.unready_action")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
+							{ i18n.T(ctx, "common.unready_action") }
 						}
 					} else {
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
-							{ i18n.T(ctx, "common.ready_button") }
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "common.ready_action")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": `{"message_type": "toggle_player_is_ready"}`}) {
+							{ i18n.T(ctx, "common.ready_action") }
 						}
 					}
 					if currentPlayer.IsHost {

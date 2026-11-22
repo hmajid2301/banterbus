@@ -22,6 +22,7 @@ en-GB:
     round: "Round"
     time_left: "Time left"
     unready_action: "Wait, I'm not ready"
+    ready_action: "I'm ready"
   home:
     nickname_label: "Nickname"
     nickname_placeholder: "Enter your nickname"
@@ -64,9 +65,9 @@ en-GB:
     pick_one: "Pick one answer. You can change it until you're ready."
     your_answer: "Your answer"
     update_answer_button: "Update Answer"
-    answer_first: "Answer first, then tap Ready"
+    answer_first: "Answer first, then tap “I'm ready”"
     locked_in: "Locked in. Waiting for the others…"
-    answer_saved: "Answer saved. Tap Ready when you're happy."
+    answer_saved: "Answer saved. Tap “I'm ready” when you're happy."
     no_answer_yet: "No answer yet"
   voting:
     votes: "Votes"
@@ -79,9 +80,9 @@ en-GB:
     hint: "One player had a different question. Vote for whose answer doesn't fit."
     the_question: "The question was"
     locked_in: "Vote locked in. Waiting for the others…"
-    vote_saved: "Vote saved. Tap Ready when you're sure."
+    vote_saved: "Vote saved. Tap “I'm ready” when you're sure."
     no_vote_yet: "Tap a player to vote"
-    vote_first: "Vote first, then tap Ready"
+    vote_first: "Vote first, then tap “I'm ready”"
     progress: "%{voted} of %{total} have voted. Tallies are revealed after voting."
   reveal:
     voted_for: "You all voted for"

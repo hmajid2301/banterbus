@@ -13,6 +13,7 @@ pt-PT:
     confirm: "Confirmar"
     time_left: "Tempo restante"
     unready_action: "Espera, não estou pronto"
+    ready_action: "Estou pronto"
   home:
     nickname_placeholder: "Insira o seu apelido"
     nickname_label: "Apelido"
@@ -52,9 +53,9 @@ pt-PT:
     pick_one: "Escolhe uma resposta. Podes mudá-la até estares pronto."
     your_answer: "A tua resposta"
     update_answer_button: "Atualizar resposta"
-    answer_first: "Responde primeiro e depois toca em Pronto"
+    answer_first: "Responde primeiro e depois toca em “Estou pronto”"
     locked_in: "Confirmado. À espera dos outros…"
-    answer_saved: "Resposta guardada. Toca em Pronto quando estiveres satisfeito."
+    answer_saved: "Resposta guardada. Toca em “Estou pronto” quando estiveres satisfeito."
     no_answer_yet: "Ainda sem resposta"
     most_likely_prefix: "Quem é mais provável"
   voting:
@@ -65,9 +66,9 @@ pt-PT:
     hint: "Um jogador teve uma pergunta diferente. Vota na resposta que não encaixa."
     the_question: "A pergunta era"
     locked_in: "Voto confirmado. À espera dos outros…"
-    vote_saved: "Voto guardado. Toca em Pronto quando tiveres a certeza."
+    vote_saved: "Voto guardado. Toca em “Estou pronto” quando tiveres a certeza."
     no_vote_yet: "Toca num jogador para votar"
-    vote_first: "Vota primeiro e depois toca em Pronto"
+    vote_first: "Vota primeiro e depois toca em “Estou pronto”"
     progress: "%{voted} de %{total} já votaram. Os resultados aparecem depois da votação."
   reveal:
     voted_for: "Todos votaram em"

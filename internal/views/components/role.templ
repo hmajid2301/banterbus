@@ -10,7 +10,7 @@ import (
 // question: when the role is new this round (fresh), the banner is emphasised
 // instead of opening a modal. The info button reopens a fuller explanation.
 templ Role(role string, fresh bool) {
-	<div x-data={ toJSON(map[string]any{"showModal": false}) } @keydown.escape="showModal = false">
+	<div x-data="{ showModal: false, open() { this.showModal = true; this.$nextTick(() => this.$refs.close.focus()) }, close() { if (!this.showModal) return; this.showModal = false; this.$refs.trigger.focus() } }" @keydown.escape="close()">
 		<div
 			class={ "flex items-center gap-3 rounded-xl border px-3 py-2",
 				templ.KV("border-red bg-red/10", role == "fibber"),
@@ -29,7 +29,7 @@ templ Role(role string, fresh bool) {
 				</p>
 				<p class="text-subtext1 text-xs sm:text-sm">{ roleHint(ctx, role) }</p>
 			</div>
-			<button type="button" aria-label={ i18n.T(ctx, "role.view_role") } class="text-text2 hover:text-text cursor-pointer p-2" @click="showModal = true">
+			<button type="button" aria-label={ i18n.T(ctx, "role.view_role") } class="text-text2 hover:text-text cursor-pointer p-2" x-ref="trigger" @click="open()">
 				<i class="hgi hgi-solid hgi-information-circle text-xl" aria-hidden="true"></i>
 			</button>
 		</div>
@@ -40,7 +40,7 @@ templ Role(role string, fresh bool) {
 			aria-label={ i18n.T(ctx, "role.view_role") }
 			x-show="showModal"
 			x-cloak
-			@click.self="showModal = false"
+			@click.self="close()"
 		>
 			<div
 				class="bg-surface0 mx-auto max-w-md rounded-xl px-6 py-5 text-center shadow-lg"
@@ -56,7 +56,7 @@ templ Role(role string, fresh bool) {
 				<p class="text-text2 mt-2 text-sm">{ i18n.T(ctx, "role.sush") }</p>
 				<h3 class="text-text mt-1 text-xl font-bold">{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }</h3>
 				<p class="text-text2 mt-3">{ roleExplainer(ctx, role) }</p>
-				<button type="button" class="bg-blue mt-5 w-full rounded-lg px-4 py-2 font-semibold text-black" @click="showModal = false">
+				<button type="button" x-ref="close" class="bg-blue mt-5 w-full rounded-lg px-4 py-2 font-semibold text-black" @click="close()">
 					{ i18n.T(ctx, "common.close") }
 				</button>
 			</div>

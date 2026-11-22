@@ -4,10 +4,10 @@ import "github.com/invopop/ctxi18n/i18n"
 
 templ Rules(body templ.Component) {
 	<div
-		x-data={ toJSON(map[string]any{"showModal": false}) }
-		@keydown.escape="showModal = false"
+		x-data="{ showModal: false, open() { this.showModal = true; this.$nextTick(() => this.$refs.close.focus()) }, close() { if (!this.showModal) return; this.showModal = false; this.$refs.trigger.focus() } }"
+		@keydown.escape="close()"
 	>
-		<button type="button" class="text-text2 hover:text-blue flex cursor-pointer items-center gap-2 text-sm font-medium" @click="showModal = true">
+		<button type="button" x-ref="trigger" class="text-text2 hover:text-blue flex cursor-pointer items-center gap-2 text-sm font-medium" @click="open()">
 			<i class="hgi hgi-solid hgi-information-circle text-white" aria-hidden="true"></i>
 			<span>{ i18n.T(ctx, "rules.how_to_play") }</span>
 		</button>
@@ -18,7 +18,7 @@ templ Rules(body templ.Component) {
 			aria-labelledby="rules-title"
 			x-show="showModal"
 			x-cloak
-			@click="showModal = false"
+			@click="close()"
 		>
 			<div
 				class="bg-surface0 m-4 mx-auto w-full max-w-3xl rounded px-6 py-4 text-left shadow-lg"
@@ -29,7 +29,7 @@ templ Rules(body templ.Component) {
 			>
 				<div class="mb-4 flex items-center justify-between">
 					<h3 id="rules-title" class="text-lg font-semibold text-white">{ i18n.T(ctx, "rules.title") }</h3>
-					<button type="button" aria-label={ i18n.T(ctx, "common.close") } class="hover:text-blue cursor-pointer rounded-lg p-2 text-white" @click="showModal = false">
+					<button type="button" x-ref="close" aria-label={ i18n.T(ctx, "common.close") } class="hover:text-blue cursor-pointer rounded-lg p-2 text-white" @click="close()">
 						<i class="hgi hgi-solid hgi-cancel-01 text-xl"></i>
 					</button>
 				</div>
@@ -37,7 +37,7 @@ templ Rules(body templ.Component) {
 					@body
 				</div>
 				<div class="mt-6 flex justify-end">
-					<button type="button" class="bg-blue rounded-lg px-4 py-2 text-white hover:bg-opacity-80" @click="showModal = false">
+					<button type="button" class="bg-blue rounded-lg px-4 py-2 text-white hover:bg-opacity-80" @click="close()">
 						{ i18n.T(ctx, "common.close") }
 					</button>
 				</div>

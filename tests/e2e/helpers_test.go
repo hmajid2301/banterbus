@@ -92,7 +92,10 @@ func startGame(hostPlayerPage playwright.Page, otherPlayerPages []playwright.Pag
 	}
 
 	for _, player := range append(otherPlayerPages, hostPlayerPage) {
-		readyButton := player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+		readyButton := player.GetByRole(
+			"button",
+			playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+		)
 		err = expect.Locator(readyButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(10000),
 		})

@@ -91,9 +91,11 @@ func TestE2EReconnect(t *testing.T) {
 		code, err := roomCodeInput.InputValue()
 		require.NoError(t, err)
 
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start Game"}).Click()
 		require.NoError(t, err)
@@ -138,14 +140,18 @@ func TestE2EReconnect(t *testing.T) {
 
 		err = submitAnswerForPlayer(fibber, "I am the fibber")
 		require.NoError(t, err)
-		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		for _, normal := range normals {
 			err = submitAnswerForPlayer(normal, "I am not a fibber")
 			require.NoError(t, err)
 
-			readyButton := normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+			readyButton := normal.GetByRole(
+				"button",
+				playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+			)
 			err = readyButton.Click()
 			require.NoError(t, err)
 		}
@@ -192,7 +198,7 @@ func TestE2EReconnect(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		reconnectedGameUI := hostPlayerPage.Locator("text=/Scoreboard|New Round!|voted for|Ready/").First()
+		reconnectedGameUI := hostPlayerPage.Locator("text=/Scoreboard|New Round!|voted for|I'm ready/").First()
 		err = expect.Locator(reconnectedGameUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})

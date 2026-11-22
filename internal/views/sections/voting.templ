@@ -74,6 +74,7 @@ templ votingBody(state service.VotingState, currentPlayer service.PlayerWithVoti
 							<form hx-vals='{"message_type": "submit_vote" }' hx-ws:send class="w-full">
 								<button
 									type="submit"
+									id={ "vote-card-" + player.ID.String() }
 									hx-include="this"
 									class="flex w-full cursor-pointer flex-col items-center space-y-2"
 									aria-labelledby={ "vote-nickname-" + player.ID.String() }
@@ -126,7 +127,8 @@ templ votingBody(state service.VotingState, currentPlayer service.PlayerWithVoti
 // progress line: per-player tallies stay hidden until the reveal so early
 // votes don't sway the rest of the room.
 templ VoteCounts(state service.VotingState) {
-	@voteProgress(state, templ.Attributes{"hx-swap-oob": "outerHTML:#vote-progress"})
+	// innerHTML keeps the aria-live element in place so screen readers announce it.
+	@voteProgress(state, templ.Attributes{"hx-swap-oob": "innerHTML:#vote-progress"})
 }
 
 templ voteProgress(state service.VotingState, attrs templ.Attributes) {

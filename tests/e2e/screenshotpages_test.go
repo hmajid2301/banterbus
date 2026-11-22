@@ -30,10 +30,12 @@ func TestE2EScreenshotPages(t *testing.T) {
 			Path: playwright.String("lobby.png"),
 		})
 
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start Game"}).Click()
@@ -55,7 +57,8 @@ func TestE2EScreenshotPages(t *testing.T) {
 		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Submit Answer"}).Click()
 		require.NoError(t, err)
 
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		err = otherPlayerPage.Locator("#submit_answer_form").
@@ -66,7 +69,8 @@ func TestE2EScreenshotPages(t *testing.T) {
 		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Submit Answer"}).Click()
 		require.NoError(t, err)
 
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		votesText := hostPlayerPage.GetByText("Who's the fibber?")

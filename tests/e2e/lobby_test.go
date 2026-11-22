@@ -53,6 +53,21 @@ func TestE2ELobby(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("Should join, not host, when pressing Enter in the room code field", func(t *testing.T) {
+		playerPages, err := setupTest(t, 1)
+		require.NoError(t, err)
+		page := playerPages[0]
+
+		require.NoError(t, page.Locator("input[name='player_nickname']").Fill("EnterPlayer"))
+		roomCode := page.Locator("input[name='room_code']")
+		require.NoError(t, roomCode.Fill("FAKE_CODE"))
+		require.NoError(t, roomCode.Press("Enter"))
+
+		err = expect.Locator(page.Locator("text=Room not found")).
+			ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{Timeout: playwright.Float(5000)})
+		require.NoError(t, err)
+	})
+
 	t.Run("Should be able to join game using the join URL", func(t *testing.T) {
 
 		playerPages, err := setupTest(t, playerNum)
@@ -170,7 +185,10 @@ func TestE2ELobby(t *testing.T) {
 		err = joinRoom(hostPlayerPage, playerPages[1:])
 		require.NoError(t, err)
 
-		readyButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+		readyButton := hostPlayerPage.GetByRole(
+			"button",
+			playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+		)
 		err = expect.Locator(readyButton).
 			ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 				Timeout: playwright.Float(5000),
@@ -252,9 +270,11 @@ func TestE2ELobby(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		err = expect.Locator(startButton).ToBeEnabled(playwright.LocatorAssertionsToBeEnabledOptions{

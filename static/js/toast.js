@@ -4,31 +4,20 @@ document.addEventListener("alpine:init", () => {
     timers: {},
 
     add(event) {
-      // Toasts sharing a key (e.g. connection status) replace each other.
-      const key = event.detail.key;
-      if (key) {
-        const existing = this.toasts.find((toast) => toast.key === key);
-        if (existing) {
-          const index = this.toasts.indexOf(existing);
-          this.toasts.splice(index, 1, {
-            ...existing,
-            message: event.detail.message,
-            type: event.detail.type,
-            timeout: event.detail.timeout,
-            show: true,
-          });
-          this.scheduleRemove(existing.id, event.detail.timeout);
-          return;
-        }
-      }
-
-      // Don't stack duplicates: refresh the existing identical toast instead.
-      const duplicate = this.toasts.find(
-        (toast) => toast.message === event.detail.message && toast.type === event.detail.type,
-      );
-      if (duplicate) {
-        const index = this.toasts.indexOf(duplicate);
-        this.toasts.splice(index, 1, { ...duplicate, show: true });
+      // Toasts sharing a key (e.g. connection status) replace each other;
+      // unkeyed identical toasts share an implicit key so they don't stack.
+      const key = event.detail.key ?? `${event.detail.type}|${event.detail.message}`;
+      const existing = this.toasts.find((toast) => toast.key === key);
+      if (existing) {
+        const index = this.toasts.indexOf(existing);
+        this.toasts.splice(index, 1, {
+          ...existing,
+          message: event.detail.message,
+          type: event.detail.type,
+          timeout: event.detail.timeout,
+          show: true,
+        });
+        this.scheduleRemove(existing.id, event.detail.timeout);
         return;
       }
 

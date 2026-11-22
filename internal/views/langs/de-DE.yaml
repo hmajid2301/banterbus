@@ -22,6 +22,7 @@ de-DE:
     round: "Runde"
     time_left: "Verbleibend"
     unready_action: "Moment, nicht bereit"
+    ready_action: "Ich bin bereit"
   home:
     nickname_label: "Spitzname"
     nickname_placeholder: "Gib deinen Spitznamen ein"
@@ -63,9 +64,9 @@ de-DE:
     pick_one: "Wähle eine Antwort. Du kannst sie ändern, bis du bereit bist."
     your_answer: "Deine Antwort"
     update_answer_button: "Antwort ändern"
-    answer_first: "Erst antworten, dann auf Bereit tippen"
+    answer_first: "Erst antworten, dann auf „Ich bin bereit“ tippen"
     locked_in: "Abgegeben. Warte auf die anderen…"
-    answer_saved: "Antwort gespeichert. Tippe auf Bereit, wenn du zufrieden bist."
+    answer_saved: "Antwort gespeichert. Tippe auf „Ich bin bereit“, wenn du zufrieden bist."
     no_answer_yet: "Noch keine Antwort"
     most_likely_prefix: "Wer würde am ehesten"
   voting:
@@ -78,9 +79,9 @@ de-DE:
     hint: "Ein Spieler hatte eine andere Frage. Stimme für die Antwort, die nicht passt."
     the_question: "Die Frage war"
     locked_in: "Stimme abgegeben. Warte auf die anderen…"
-    vote_saved: "Stimme gespeichert. Tippe auf Bereit, wenn du sicher bist."
+    vote_saved: "Stimme gespeichert. Tippe auf „Ich bin bereit“, wenn du sicher bist."
     no_vote_yet: "Tippe auf einen Spieler, um abzustimmen"
-    vote_first: "Erst abstimmen, dann auf Bereit tippen"
+    vote_first: "Erst abstimmen, dann auf „Ich bin bereit“ tippen"
     progress: "%{voted} von %{total} haben abgestimmt. Das Ergebnis gibt es nach der Abstimmung."
   reveal:
     voted_for: "Ihr habt alle gestimmt für"

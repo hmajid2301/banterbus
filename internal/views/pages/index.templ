@@ -20,7 +20,7 @@ templ Index(languages map[string]string, environment string) {
 					templ.Attributes{"Required": true, "autocomplete": "nickname"},
 				)
 				<div @click="action = JSON.stringify({ message_type: 'create_room', game_name: 'fibbing_it' })">
-					@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{"data-testid": "host-button"}) {
+					@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{}) {
 						<i class="hgi hgi-solid hgi-play mr-2" aria-hidden="true"></i>
 						<span>{ i18n.T(ctx, "home.start_button_label") }</span>
 					}
@@ -38,11 +38,11 @@ templ Index(languages map[string]string, environment string) {
 								InputName:   "room_code",
 								Placeholder: i18n.T(ctx, "home.roomcode_placeholder"),
 							},
-							templ.Attributes{"autocapitalize": "characters", "autocomplete": "off", "x-ref": "roomCode"},
+							templ.Attributes{"autocapitalize": "characters", "autocomplete": "off", "@keydown.enter.prevent": "action = JSON.stringify({ message_type: 'join_lobby' }); $nextTick(() => $refs.join.click())"},
 						)
 					</div>
 					<div class="mb-5 sm:w-40" @click="action = JSON.stringify({ message_type: 'join_lobby' })">
-						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{"data-testid": "join-button"}) {
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{"x-ref": "join"}) {
 							<i class="hgi hgi-solid hgi-group mr-2" aria-hidden="true"></i>
 							<span>{ i18n.T(ctx, "home.join_button_label") }</span>
 						}

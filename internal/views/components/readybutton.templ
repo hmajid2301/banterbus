@@ -18,21 +18,35 @@ type ReadyButtonProps struct {
 // ReadyButton is the shared phase ready toggle. Its label describes the action,
 // so a ready player sees "Wait, I'm not ready" rather than an ambiguous "Not Ready".
 templ ReadyButton(props ReadyButtonProps) {
-	{{ vals := fmt.Sprintf(`{"message_type": %q}`, props.MessageType) }}
-	if props.IsReady {
-		@Button(ButtonProps{TextColor: "text-text", BackgroundColor: "bg-surface1", Label: i18n.T(ctx, "common.unready_action")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": vals, "data-testid": "ready-toggle"}) {
-			<i class="hgi hgi-solid hgi-undo mr-2" aria-hidden="true"></i>
-			<span>{ i18n.T(ctx, "common.unready_action") }</span>
+	{{
+		label, icon := i18n.T(ctx, "common.ready_action"), "hgi-tick-02"
+		bp := ButtonProps{TextColor: "text-black", BackgroundColor: "bg-green"}
+		// The stable id lets htmx keep focus on the toggle across re-renders.
+		attrs := templ.Attributes{"type": "button", "id": "ready-toggle"}
+		disabled := !props.IsReady && !props.CanReady
+		switch {
+		case props.IsReady:
+			label, icon = i18n.T(ctx, "common.unready_action"), "hgi-undo"
+			bp = ButtonProps{TextColor: "text-text", BackgroundColor: "bg-surface1"}
+		case disabled:
+			icon = ""
+			bp = ButtonProps{TextColor: "text-subtext0", BackgroundColor: "bg-surface1"}
+			attrs["disabled"] = true
+			attrs["aria-describedby"] = "ready-hint"
 		}
-	} else if props.CanReady {
-		@Button(ButtonProps{TextColor: "text-black", BackgroundColor: "bg-green", Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "hx-ws:send": "", "hx-vals": vals, "data-testid": "ready-toggle"}) {
-			<i class="hgi hgi-solid hgi-tick-02 mr-2" aria-hidden="true"></i>
-			<span>{ i18n.T(ctx, "common.ready_button") }</span>
+		if !disabled {
+			attrs["hx-ws:send"] = ""
+			attrs["hx-vals"] = fmt.Sprintf(`{"message_type": %q}`, props.MessageType)
 		}
-	} else {
-		@Button(ButtonProps{TextColor: "text-subtext0", BackgroundColor: "bg-surface1", Label: i18n.T(ctx, "common.ready_button")}, templ.Attributes{"type": "button", "disabled": true, "aria-describedby": "ready-hint", "data-testid": "ready-toggle"}) {
-			<span>{ i18n.T(ctx, "common.ready_button") }</span>
+		bp.Label = label
+	}}
+	@Button(bp, attrs) {
+		if icon != "" {
+			<i class={ "hgi hgi-solid mr-2", icon } aria-hidden="true"></i>
 		}
+		<span>{ label }</span>
+	}
+	if disabled {
 		<p id="ready-hint" class="text-subtext0 -mt-1 text-center text-xs">{ props.NeedFirst }</p>
 	}
 }

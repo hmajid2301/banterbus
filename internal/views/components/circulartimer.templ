@@ -15,7 +15,6 @@ templ CircularTimer(props CircularTimerProps) {
 	}}
 	<div
 		x-data={ getTimerData(props.InitialSeconds) }
-		x-init={ getTimerInit() }
 		class={ "relative", props.Size }
 		:class="timer <= 10 && timer > 0 && 'motion-safe:animate-pulse'"
 		role="timer"
@@ -50,6 +49,8 @@ templ CircularTimer(props CircularTimerProps) {
 	</div>
 }
 
+// getTimerData owns its interval so swapped-out timers (e.g. feedback
+// re-renders) stop ticking instead of leaking.
 func getTimerData(initialSeconds int) string {
 	if initialSeconds < 0 {
 		initialSeconds = 0
@@ -57,15 +58,18 @@ func getTimerData(initialSeconds int) string {
 	return `{
 		timer: ` + strconv.Itoa(initialSeconds) + `,
 		initialTimer: ` + strconv.Itoa(initialSeconds) + `,
-		progress: 100
-	}`
-}
-
-func getTimerInit() string {
-	return `setInterval(() => { 
-		if (timer > 0) {
-			timer--;
-			progress = (timer / initialTimer) * 100;
+		progress: 100,
+		interval: null,
+		init() {
+			this.interval = setInterval(() => {
+				if (this.timer > 0) {
+					this.timer--;
+					this.progress = (this.timer / this.initialTimer) * 100;
+				}
+			}, 1000);
+		},
+		destroy() {
+			clearInterval(this.interval);
 		}
-	}, 1000)`
+	}`
 }

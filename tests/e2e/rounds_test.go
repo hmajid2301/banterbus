@@ -31,14 +31,16 @@ func TestE2ERounds(t *testing.T) {
 		err = submitAnswerForPlayer(fibber, "I am not a fibber")
 		require.NoError(t, err)
 
-		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		for i, normal := range normals {
 			err = submitAnswerForPlayer(normal, fmt.Sprintf("I am a normal player %d", i))
 			require.NoError(t, err)
 
-			err = normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+			err = normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+				Click()
 			require.NoError(t, err)
 		}
 
@@ -79,7 +81,10 @@ func TestE2ERounds(t *testing.T) {
 			err = agreeButton.Click()
 			require.NoError(t, err)
 
-			readyButton := normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+			readyButton := normal.GetByRole(
+				"button",
+				playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+			)
 			err = readyButton.WaitFor(playwright.LocatorWaitForOptions{
 				State:   playwright.WaitForSelectorStateVisible,
 				Timeout: playwright.Float(5000),
@@ -93,7 +98,8 @@ func TestE2ERounds(t *testing.T) {
 		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Strongly Disagree"}).Click()
 		require.NoError(t, err)
 
-		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		fibberTest = hostPlayerPage.GetByText("Strongly Disagree")
@@ -130,14 +136,16 @@ func TestE2ERounds(t *testing.T) {
 		require.NoError(t, err)
 		err = submitAnswerElement.Click()
 		require.NoError(t, err)
-		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+		err = fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		for _, normal := range normals {
 			err = normal.Locator("#submit_answer_form button[name=answer]").Nth(2).Click()
 			require.NoError(t, err)
 
-			err = normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
+			err = normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)}).
+				Click()
 			require.NoError(t, err)
 		}
 
@@ -189,7 +197,10 @@ func TestE2ERounds(t *testing.T) {
 
 			fibber.WaitForTimeout(500)
 
-			readyButton := fibber.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+			readyButton := fibber.GetByRole(
+				"button",
+				playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+			)
 			err = readyButton.WaitFor(playwright.LocatorWaitForOptions{
 				State:   playwright.WaitForSelectorStateVisible,
 				Timeout: playwright.Float(5000),
@@ -205,7 +216,10 @@ func TestE2ERounds(t *testing.T) {
 
 				normal.WaitForTimeout(500)
 
-				readyButton := normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"})
+				readyButton := normal.GetByRole(
+					"button",
+					playwright.PageGetByRoleOptions{Name: "I'm ready", Exact: playwright.Bool(true)},
+				)
 				err = readyButton.WaitFor(playwright.LocatorWaitForOptions{
 					State:   playwright.WaitForSelectorStateVisible,
 					Timeout: playwright.Float(5000),

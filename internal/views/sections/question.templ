@@ -48,8 +48,8 @@ templ questionBody(gameState service.QuestionState, currentPlayer service.Player
 			<form id="submit_answer_form" hx-ws:send hx-vals='{"message_type": "submit_answer"}' class="flex flex-col gap-3">
 				if len(currentPlayer.PossibleAnswers) > 0 {
 					<p class="text-subtext1 text-center text-sm">{ i18n.T(ctx, "question.pick_one") }</p>
-					for _, answer := range currentPlayer.PossibleAnswers {
-						@answerOption(answer, answer == currentPlayer.CurrentAnswer, currentPlayer.IsAnswerReady)
+					for i, answer := range currentPlayer.PossibleAnswers {
+						@answerOption(i, answer, answer == currentPlayer.CurrentAnswer, currentPlayer.IsAnswerReady)
 					}
 				} else {
 					@components.TextInput(components.TextInputProps{
@@ -60,11 +60,11 @@ templ questionBody(gameState service.QuestionState, currentPlayer service.Player
 					}, templ.Attributes{"maxlength": strconv.Itoa(service.MaxAnswerLength), "autocomplete": "off", "disabled": currentPlayer.IsAnswerReady})
 					if !currentPlayer.IsAnswerReady {
 						if currentPlayer.CurrentAnswer != "" {
-							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.update_answer_button")}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.update_answer_button")}, templ.Attributes{"type": "submit", "hx-include": "this", "id": "answer-submit"}) {
 								{ i18n.T(ctx, "question.update_answer_button") }
 							}
 						} else {
-							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.submit_answer_button"), BackgroundColor: "bg-text2", TextColor: "text-black"}, templ.Attributes{"type": "submit", "hx-include": "this"}) {
+							@components.Button(components.ButtonProps{Label: i18n.T(ctx, "question.submit_answer_button"), BackgroundColor: "bg-text2", TextColor: "text-black"}, templ.Attributes{"type": "submit", "hx-include": "this", "id": "answer-submit"}) {
 								{ i18n.T(ctx, "question.submit_answer_button") }
 							}
 						}
@@ -84,20 +84,21 @@ templ questionBody(gameState service.QuestionState, currentPlayer service.Player
 	</div>
 }
 
-templ answerOption(answer string, selected bool, locked bool) {
+// answerOption ids are stable so htmx keeps focus on the option after a re-render.
+templ answerOption(index int, answer string, selected bool, locked bool) {
 	if selected {
 		@components.Button(components.ButtonProps{
 			Label:           answer,
 			BackgroundColor: "bg-text2 ring-2 ring-blue",
 			TextColor:       "text-black",
-		}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "true", "disabled": locked}) {
+		}, templ.Attributes{"id": "answer-option-" + strconv.Itoa(index), "name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "true", "disabled": locked}) {
 			<i class="hgi hgi-solid hgi-checkmark-circle-02 mr-2" aria-hidden="true"></i>
 			<span>{ answer }</span>
 		}
 	} else {
 		@components.Button(components.ButtonProps{
 			Label: answer,
-		}, templ.Attributes{"name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "false", "disabled": locked}) {
+		}, templ.Attributes{"id": "answer-option-" + strconv.Itoa(index), "name": "answer", "value": answer, "hx-include": "this", "aria-pressed": "false", "disabled": locked}) {
 			<span>{ answer }</span>
 		}
 	}

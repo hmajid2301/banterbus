@@ -101,7 +101,7 @@ func Index(languages map[string]string, environment string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{"data-testid": "host-button"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -128,7 +128,7 @@ func Index(languages map[string]string, environment string) templ.Component {
 					InputName:   "room_code",
 					Placeholder: i18n.T(ctx, "home.roomcode_placeholder"),
 				},
-				templ.Attributes{"autocapitalize": "characters", "autocomplete": "off", "x-ref": "roomCode"},
+				templ.Attributes{"autocapitalize": "characters", "autocomplete": "off", "@keydown.enter.prevent": "action = JSON.stringify({ message_type: 'join_lobby' }); $nextTick(() => $refs.join.click())"},
 			).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -168,7 +168,7 @@ func Index(languages map[string]string, environment string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{"data-testid": "join-button"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{"x-ref": "join"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
