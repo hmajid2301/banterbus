@@ -99,8 +99,8 @@ type RevealRoleState struct {
 	VotedForPlayerAvatar   string
 	VotedForPlayerRole     string
 	ShouldReveal           bool
-	// Unanimous is true when every cast vote went to the revealed player, so the
-	// reveal can say "You all voted" instead of "Most of you voted".
+	// Unanimous is true when everyone except the revealed player voted for them,
+	// so the reveal can say "You all voted" instead of "Most of you voted".
 	Unanimous bool
 	Deadline  time.Duration
 	Round     int

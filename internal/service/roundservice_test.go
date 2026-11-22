@@ -72,6 +72,56 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		assert.NoError(t, err)
 	})
 
+	t.Run("Should accept a max-length answer counted in characters, not bytes", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		mockRandom := mockService.NewMockRandomizer(t)
+		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
+
+		now := time.Now()
+		ctx := t.Context()
+		playerID, err := uuid.NewV7()
+		require.NoError(t, err)
+		answer := strings.Repeat("é", service.MaxAnswerLength)
+
+		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).Return(db.Room{RoomState: db.Playing.String()}, nil)
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, playerID).Return(db.GameState{
+			State:          db.FibbingITQuestion.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: now.Add(1 * time.Hour), Valid: true},
+		}, nil)
+		mockStore.EXPECT().GetLatestRoundByPlayerID(ctx, playerID).Return(
+			db.GetLatestRoundByPlayerIDRow{ID: roundID, RoundType: "free_form"}, nil)
+		u, err := uuid.NewV7()
+		require.NoError(t, err)
+		mockRandom.EXPECT().GetID().Return(u, nil)
+		mockStore.EXPECT().GetAnswerIsReadyByPlayerID(ctx, playerID).Return(false, nil)
+		mockStore.EXPECT().UpsertFibbingItAnswer(ctx, db.UpsertFibbingItAnswerParams{
+			ID: u, RoundID: roundID, PlayerID: playerID, Answer: answer,
+		}).Return(db.FibbingItAnswer{}, nil)
+
+		err = srv.SubmitAnswer(ctx, playerID, answer, now)
+		assert.NoError(t, err)
+	})
+
+	t.Run("Should reject an answer longer than the max in characters", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewRoundService(mockService.NewMockRoundStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		err := srv.SubmitAnswer(
+			t.Context(),
+			defaultHostPlayerID,
+			strings.Repeat("a", service.MaxAnswerLength+1),
+			time.Now(),
+		)
+		assert.ErrorIs(t, err, service.ErrAnswerTooLong)
+	})
+
+	t.Run("Should reject a whitespace-only answer", func(t *testing.T) {
+		t.Parallel()
+		srv := service.NewRoundService(mockService.NewMockRoundStore(t), mockService.NewMockRandomizer(t), "en-GB")
+		err := srv.SubmitAnswer(t.Context(), defaultHostPlayerID, "   \t ", time.Now())
+		assert.ErrorIs(t, err, service.ErrAnswerEmpty)
+	})
+
 	t.Run("Should successfully submit answer in most_likely round", func(t *testing.T) {
 		t.Parallel()
 		mockStore := mockService.NewMockRoundStore(t)
@@ -582,26 +632,6 @@ func TestRoundServiceSubmitAnswer(t *testing.T) {
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "answer cannot be empty")
 	})
-
-	t.Run("Should reject whitespace-only answer", func(t *testing.T) {
-		t.Parallel()
-		mockStore := mockService.NewMockRoundStore(t)
-		mockRandom := mockService.NewMockRandomizer(t)
-		srv := service.NewRoundService(mockStore, mockRandom, "en-GB")
-
-		ctx := t.Context()
-		playerID := uuid.Must(uuid.NewV7())
-
-		// Mock the store to return an error for GetRoomByPlayerID since
-		// whitespace validation doesn't happen early in current implementation
-		mockStore.EXPECT().GetRoomByPlayerID(ctx, playerID).
-			Return(db.Room{}, fmt.Errorf("player not found")).Once()
-
-		err := srv.SubmitAnswer(ctx, playerID, "   ", time.Now())
-		assert.Error(t, err)
-		// Note: Current implementation doesn't trim whitespace before validation
-		// assert.Contains(t, err.Error(), "answer cannot be empty")
-	})
 }
 
 func TestRoundServiceToggleAnswerIsReady(t *testing.T) {
@@ -743,7 +773,7 @@ func TestRoundServiceToggleAnswerIsReady(t *testing.T) {
 			}, nil)
 
 			_, err := srv.ToggleAnswerIsReady(ctx, playerID, time.Now().UTC())
-			assert.Error(t, err)
+			assert.ErrorIs(t, err, service.ErrDeadlinePassed)
 		},
 	)
 }
@@ -899,6 +929,22 @@ func TestRoundServiceSubmitVote(t *testing.T) {
 	t.Parallel()
 
 	roundID := uuid.Must(uuid.FromString("0193a62a-7740-7bce-849d-0e462465ca0e"))
+
+	t.Run("Should reject a vote while the game is paused", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		srv := service.NewRoundService(mockStore, mockService.NewMockRandomizer(t), "en-GB")
+		ctx := t.Context()
+
+		mockStore.EXPECT().GetGameStateByPlayerID(ctx, defaultHostPlayerID).Return(db.GameState{
+			State:          db.FibbingItVoting.String(),
+			SubmitDeadline: pgtype.Timestamp{Time: time.Now().Add(1 * time.Hour), Valid: true},
+			PausedAt:       pgtype.Timestamp{Time: time.Now(), Valid: true},
+		}, nil)
+
+		_, err := srv.SubmitVote(ctx, defaultHostPlayerID, "Player 2", time.Now())
+		assert.ErrorIs(t, err, service.ErrGamePaused)
+	})
 
 	t.Run("Should successfully submit vote", func(t *testing.T) {
 		t.Parallel()
@@ -1503,7 +1549,7 @@ func TestRoundServiceToggleVotingIsReady(t *testing.T) {
 			}, nil)
 
 			_, err := srv.ToggleVotingIsReady(ctx, playerID, time.Now().UTC())
-			assert.Error(t, err)
+			assert.ErrorIs(t, err, service.ErrDeadlinePassed)
 		},
 	)
 
@@ -1720,18 +1766,21 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 		})
 	}
 
-	t.Run("Should mark the reveal unanimous only when every vote lands on one player", func(t *testing.T) {
+	t.Run("Should mark the reveal unanimous only when everyone else voted for the accused", func(t *testing.T) {
 		t.Parallel()
 
 		thirdPlayerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d9"))
+		fourthPlayerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8da"))
 		for _, tc := range []struct {
 			name          string
-			votes         [3]int64
+			votes         [4]int64
 			wantNickname  string
 			wantUnanimous bool
 		}{
-			{name: "all votes on one player", votes: [3]int64{0, 2, 0}, wantNickname: "Player 2", wantUnanimous: true},
-			{name: "majority but split", votes: [3]int64{0, 2, 1}, wantNickname: "Player 2", wantUnanimous: false},
+			{name: "everyone else voted for them and they voted elsewhere", votes: [4]int64{1, 3, 0, 0}, wantNickname: "Player 2", wantUnanimous: true},
+			{name: "everyone else voted for them and they abstained", votes: [4]int64{0, 3, 0, 0}, wantNickname: "Player 2", wantUnanimous: true},
+			{name: "majority but split", votes: [4]int64{0, 2, 1, 0}, wantNickname: "Player 2", wantUnanimous: false},
+			{name: "majority with abstentions", votes: [4]int64{0, 2, 0, 0}, wantNickname: "Player 2", wantUnanimous: false},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
@@ -1744,7 +1793,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 				mockStore.EXPECT().GetLatestRoundByGameStateID(ctx, gameStateID).Return(
 					db.GetLatestRoundByGameStateIDRow{ID: roundID, Round: 1, RoundType: "free_form"}, nil)
 				rows := []db.GetVotingStateRow{}
-				for i, id := range []uuid.UUID{defaultHostPlayerID, defaultOtherPlayerID, thirdPlayerID} {
+				for i, id := range []uuid.UUID{defaultHostPlayerID, defaultOtherPlayerID, thirdPlayerID, fourthPlayerID} {
 					rows = append(rows, db.GetVotingStateRow{
 						GameStateID: gameStateID,
 						PlayerID:    id,

@@ -111,6 +111,7 @@ tasks:
       SHOW_REVEAL_SCREEN_FOR: 5s
       SHOW_QUESTION_SCREEN_FOR: 15s
       SHOW_SCORE_SCREEN_FOR: 5s
+      SHOW_WINNER_SCREEN_FOR: 5s
 
       GOCOVERDIR: ./coverage/e2e
       RUN_WITH_COVERAGE: true

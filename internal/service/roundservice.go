@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -137,13 +138,11 @@ func (r *RoundService) SubmitAnswer(
 	submittedAt time.Time,
 ) error {
 	// Validate answer length to prevent memory exhaustion
-	if len(answer) > MaxAnswerLength {
-		return fmt.Errorf("%w: %d characters (max %d)", ErrAnswerTooLong, len(answer), MaxAnswerLength)
+	if n := utf8.RuneCountInString(answer); n > MaxAnswerLength {
+		return fmt.Errorf("%w: %d characters (max %d)", ErrAnswerTooLong, n, MaxAnswerLength)
 	}
 
-	// Validate answer is not empty after trimming
-	trimmedAnswer := fmt.Sprintf("%s", answer)
-	if len(trimmedAnswer) == 0 {
+	if strings.TrimSpace(answer) == "" {
 		return ErrAnswerEmpty
 	}
 
@@ -244,7 +243,7 @@ func (r *RoundService) ToggleAnswerIsReady(
 	}
 
 	if submittedAt.After(gameState.SubmitDeadline.Time) {
-		return false, errors.New("toggle ready deadline has passed")
+		return false, ErrDeadlinePassed
 	}
 
 	_, err = r.store.ToggleAnswerIsReady(ctx, playerID)
@@ -284,6 +283,10 @@ func (r *RoundService) SubmitVote(
 ) (VotingState, error) {
 	gameState, err := r.store.GetGameStateByPlayerID(ctx, playerID)
 	if err != nil {
+		return VotingState{}, err
+	}
+
+	if err := rejectIfPaused(gameState); err != nil {
 		return VotingState{}, err
 	}
 
@@ -464,7 +467,7 @@ func (r *RoundService) ToggleVotingIsReady(
 	}
 
 	if submittedAt.After(gameState.SubmitDeadline.Time) {
-		return false, errors.New("toggle ready deadline has passed")
+		return false, ErrDeadlinePassed
 	}
 
 	_, err = r.store.ToggleVotingIsReady(ctx, playerID)
@@ -562,12 +565,10 @@ func (r *RoundService) getRevealState(
 	playerIDs := []uuid.UUID{}
 	playersLen := len(votingState.Players)
 	maxVotes := 0
-	totalVotes := 0
 	votedForIdx := -1
 
 	for i, p := range votingState.Players {
 		playerIDs = append(playerIDs, p.ID)
-		totalVotes += p.Votes
 		if p.Votes > maxVotes {
 			maxVotes = p.Votes
 			votedForIdx = i
@@ -580,7 +581,7 @@ func (r *RoundService) getRevealState(
 		reveal.VotedForPlayerAvatar = votedFor.Avatar
 		reveal.VotedForPlayerRole = votedFor.Role
 		reveal.ShouldReveal = true
-		reveal.Unanimous = maxVotes == totalVotes
+		reveal.Unanimous = maxVotes == playersLen-1
 	}
 
 	reveal.PlayerIDs = playerIDs
