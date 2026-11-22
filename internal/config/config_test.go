@@ -26,7 +26,7 @@ func TestLoadConfig(t *testing.T) {
 			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "BANTERBUS_JWT_GROUPS_CLAIM", "BANTERBUS_OIDC_ISSUER_URL", "BANTERBUS_OIDC_CLIENT_ID", "BANTERBUS_OIDC_CLIENT_SECRET", "BANTERBUS_OIDC_SCOPES",
 			"BANTERBUS_ROLE_MAP", "SHOW_QUESTION_SCREEN_FOR",
 			"SHOW_VOTING_SCREEN_FOR", "ALL_READY_TO_NEXT_SCREEN_FOR", "SHOW_REVEAL_SCREEN_FOR",
-			"SHOW_SCORE_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
+			"SHOW_SCORE_SCREEN_FOR", "SHOW_WINNER_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
 		}
 
 		originalValues := make(map[string]string)
@@ -104,7 +104,7 @@ func TestLoadConfig(t *testing.T) {
 			"BANTERBUS_JWKS_URL", "BANTERBUS_JWT_ADMIN_GROUP", "BANTERBUS_JWT_GROUPS_CLAIM", "BANTERBUS_OIDC_ISSUER_URL", "BANTERBUS_OIDC_CLIENT_ID", "BANTERBUS_OIDC_CLIENT_SECRET", "BANTERBUS_OIDC_SCOPES",
 			"BANTERBUS_ROLE_MAP", "SHOW_QUESTION_SCREEN_FOR",
 			"SHOW_VOTING_SCREEN_FOR", "ALL_READY_TO_NEXT_SCREEN_FOR", "SHOW_REVEAL_SCREEN_FOR",
-			"SHOW_SCORE_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
+			"SHOW_SCORE_SCREEN_FOR", "SHOW_WINNER_SCREEN_FOR", "GUESS_FIBBER", "FIBBER_EVADE_CAPTURE",
 		}
 
 		originalValues := make(map[string]string)
@@ -187,5 +187,17 @@ func TestLoadConfigRoleMap(t *testing.T) {
 
 		_, err := config.LoadConfig(t.Context())
 		assert.Error(t, err)
+	})
+}
+
+func TestLoadConfigWinnerTiming(t *testing.T) {
+	t.Run("Should read winner duration separately from score duration", func(t *testing.T) {
+		t.Setenv("SHOW_SCORE_SCREEN_FOR", "5s")
+		t.Setenv("SHOW_WINNER_SCREEN_FOR", "30s")
+
+		cfg, err := config.LoadConfig(t.Context())
+		assert.NoError(t, err)
+		assert.Equal(t, 5*time.Second, cfg.Timings.ShowScoreScreenFor)
+		assert.Equal(t, 30*time.Second, cfg.Timings.ShowWinnerScreenFor)
 	})
 }

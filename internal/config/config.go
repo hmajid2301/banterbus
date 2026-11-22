@@ -137,7 +137,7 @@ type In struct {
 	AllReadyToNextScreenFor time.Duration `env:"ALL_READY_TO_NEXT_SCREEN_FOR, default=2s"`
 	ShowRevealScreenFor     time.Duration `env:"SHOW_REVEAL_SCREEN_FOR, default=15s"`
 	ShowScoreScreenFor      time.Duration `env:"SHOW_SCORE_SCREEN_FOR, default=15s"`
-	ShowWinnerScoreFor      time.Duration `env:"SHOW_SCORE_SCREEN_FOR, default=15s"`
+	ShowWinnerScreenFor     time.Duration `env:"SHOW_WINNER_SCREEN_FOR, default=15s"`
 
 	GuessFibber        int `env:"GUESS_FIBBER, default=100"`
 	FibberEvadeCapture int `env:"FIBBER_EVADE_CAPTURE, default=150"`
@@ -222,7 +222,7 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			AllReadyToNextScreenFor: input.AllReadyToNextScreenFor,
 			ShowRevealScreenFor:     input.ShowRevealScreenFor,
 			ShowScoreScreenFor:      input.ShowScoreScreenFor,
-			ShowWinnerScreenFor:     input.ShowWinnerScoreFor,
+			ShowWinnerScreenFor:     input.ShowWinnerScreenFor,
 		},
 		Scoring: Scoring{
 			GuessFibber:        input.GuessFibber,
