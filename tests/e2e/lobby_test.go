@@ -23,7 +23,7 @@ func TestE2ELobby(t *testing.T) {
 		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
 		require.NoError(t, err)
 
-		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Host a game"})
 		err = expect.Locator(startButton).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})
@@ -42,7 +42,8 @@ func TestE2ELobby(t *testing.T) {
 		require.NoError(t, err)
 		err = otherPlayerPage.Locator("input[name='room_code']").Fill("FAKE_CODE")
 		require.NoError(t, err)
-		err = otherPlayerPage.GetByText("Join").Click()
+		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		err = expect.Locator(otherPlayerPage.Locator("text=Room not found")).
@@ -61,7 +62,7 @@ func TestE2ELobby(t *testing.T) {
 
 		err = hostPlayerPage.Locator("input[name='player_nickname']").Fill("HostPlayer")
 		require.NoError(t, err)
-		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Host a game"})
 		err = startButton.Click()
 		require.NoError(t, err)
 
@@ -95,7 +96,8 @@ func TestE2ELobby(t *testing.T) {
 		require.NoError(t, err)
 
 		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{
-			Name: "Join",
+			Name:  "Join",
+			Exact: playwright.Bool(true),
 		}).Click()
 		require.NoError(t, err)
 

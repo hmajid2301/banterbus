@@ -17,7 +17,7 @@ templ Index(languages map[string]string, environment string) {
 						InputName:   "player_nickname",
 						Placeholder: i18n.T(ctx, "home.nickname_placeholder"),
 					},
-					templ.Attributes{"Required": true, "autocomplete": "nickname", "maxlength": "25"},
+					templ.Attributes{"Required": true, "autocomplete": "nickname"},
 				)
 				<div @click="action = JSON.stringify({ message_type: 'create_room', game_name: 'fibbing_it' })">
 					@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{"data-testid": "host-button"}) {

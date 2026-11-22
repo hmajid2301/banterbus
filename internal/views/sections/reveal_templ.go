@@ -39,7 +39,7 @@ func Reveal(state service.RevealRoleState) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-3xl\"><div class=\"flex flex-col items-center justify-center space-y-4 sm:space-y-5 md:space-y-6\"><div class=\"text-text2 flex w-full items-center justify-between gap-3 text-sm sm:text-base\"><div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div hx-swap-oob=\"innerHTML:#page\"><div class=\"mx-auto w-full max-w-3xl\"><div class=\"flex flex-col items-center justify-center space-y-4 sm:space-y-5 md:space-y-6\"><div class=\"text-text2 flex w-full items-center justify-between gap-3 text-sm sm:text-[1rem]\"><div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

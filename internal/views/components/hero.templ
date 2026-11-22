@@ -9,13 +9,13 @@ templ Hero() {
 		<h1 class="text-text text-shadow-custom font-header text-4xl tracking-tighter sm:text-6xl md:text-7xl">
 			Banter Bus
 		</h1>
-		<p class="text-text2 text-base sm:text-lg">{ i18n.T(ctx, "home.tagline") }</p>
+		<p class="text-text2 text-[1rem] sm:text-lg">{ i18n.T(ctx, "home.tagline") }</p>
 	</div>
 }
 
 // HowToPlay is a short, collapsible summary of a round for first-time players.
 templ HowToPlay() {
-	<details class="bg-surface1 text-text2 group rounded-lg p-3 text-sm sm:text-base">
+	<details class="bg-surface1 text-text2 group rounded-lg p-3 text-sm sm:text-[1rem]">
 		<summary class="text-text flex cursor-pointer list-none items-center justify-between font-semibold">
 			<span class="flex items-center gap-2">
 				<i class="hgi hgi-solid hgi-information-circle" aria-hidden="true"></i>

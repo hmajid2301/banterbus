@@ -20,7 +20,7 @@ func TestE2EReconnect(t *testing.T) {
 
 		err = hostPlayerPage.GetByPlaceholder("Enter your nickname").Fill("HostPlayer")
 		require.NoError(t, err)
-		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Start"})
+		startButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Host a game"})
 		err = startButton.Click()
 		require.NoError(t, err)
 
@@ -54,7 +54,10 @@ func TestE2EReconnect(t *testing.T) {
 		require.NoError(t, err)
 		err = hostPlayerPage.GetByPlaceholder("ABC12").Fill(code)
 		require.NoError(t, err)
-		joinButton := hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"})
+		joinButton := hostPlayerPage.GetByRole(
+			"button",
+			playwright.PageGetByRoleOptions{Name: "Join", Exact: playwright.Bool(true)},
+		)
 		err = joinButton.Click()
 		require.NoError(t, err)
 
@@ -133,11 +136,6 @@ func TestE2EReconnect(t *testing.T) {
 
 		fibber, normals, err := getPlayerRoles(hostPlayerPage, otherPlayerPages)
 		require.NoError(t, err)
-
-		for _, player := range playerPages {
-			err = player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First().Click()
-			require.NoError(t, err)
-		}
 
 		err = submitAnswerForPlayer(fibber, "I am the fibber")
 		require.NoError(t, err)

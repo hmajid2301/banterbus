@@ -6,27 +6,35 @@ import (
 	"github.com/invopop/ctxi18n/i18n"
 )
 
-templ Role(role string, showRole bool) {
-	<div
-		x-data={ toJSON(map[string]any{"showModal": showRole}) }
-		x-init="setTimeout(() => showModal = false, 6000)"
-		@keydown.escape="showModal = false"
-	>
-		<div class="flex items-center space-x-2">
-			if role == "fibber" {
-				<i class="hgi hgi-solid hgi-alien text-red-500"></i>
-			} else {
-				<i class="hgi hgi-solid hgi-user text-blue-500"></i>
-			}
-			<span class="text-sm font-medium">
-				{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }
-			</span>
-		</div>
-		<button type="button" aria-label={ i18n.T(ctx, "role.view_role") } class="cursor-pointer p-2" @click="showModal = true; setTimeout(() => showModal = false, 15000)">
-			<i class="hgi hgi-solid hgi-information-circle"></i>
-		</button>
+// Role shows the player's role as an inline banner. It never covers the
+// question: when the role is new this round (fresh), the banner is emphasised
+// instead of opening a modal. The info button reopens a fuller explanation.
+templ Role(role string, fresh bool) {
+	<div x-data={ toJSON(map[string]any{"showModal": false}) } @keydown.escape="showModal = false">
 		<div
-			class="bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black"
+			class={ "flex items-center gap-3 rounded-xl border px-3 py-2",
+				templ.KV("border-red bg-red/10", role == "fibber"),
+				templ.KV("border-blue bg-blue/10", role != "fibber"),
+				templ.KV("motion-safe:animate-[pulse_1s_ease-in-out_2]", fresh) }
+			data-testid="role-banner"
+		>
+			if role == "fibber" {
+				<i class="hgi hgi-solid hgi-alien text-red text-2xl" aria-hidden="true"></i>
+			} else {
+				<i class="hgi hgi-solid hgi-user text-blue text-2xl" aria-hidden="true"></i>
+			}
+			<div class="min-w-0 flex-1 text-left">
+				<p class="text-text text-sm font-bold sm:text-[1rem]">
+					{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }
+				</p>
+				<p class="text-subtext1 text-xs sm:text-sm">{ roleHint(ctx, role) }</p>
+			</div>
+			<button type="button" aria-label={ i18n.T(ctx, "role.view_role") } class="text-text2 hover:text-text cursor-pointer p-2" @click="showModal = true">
+				<i class="hgi hgi-solid hgi-information-circle text-xl" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div
+			class="bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black p-4"
 			role="dialog"
 			aria-modal="true"
 			aria-label={ i18n.T(ctx, "role.view_role") }
@@ -35,34 +43,22 @@ templ Role(role string, showRole bool) {
 			@click.self="showModal = false"
 		>
 			<div
-				class="bg-surface0 mx-auto max-w-3xl rounded px-6 py-4 text-left shadow-lg"
-				@click.away="showModal = false"
+				class="bg-surface0 mx-auto max-w-md rounded-xl px-6 py-5 text-center shadow-lg"
 				x-transition:enter="motion-safe:ease-out duration-300"
 				x-transition:enter-start="opacity-0 scale-90"
 				x-transition:enter-end="opacity-100 scale-100"
 			>
-				<div class="flex items-center justify-between">
-					<button type="button" aria-label={ i18n.T(ctx, "common.close") } class="z-50 cursor-pointer p-2" @click="showModal = false">
-						<i class="hgi hgi-solid hgi-cancel-01"></i>
-					</button>
-				</div>
-				<div class="text-text2">
-					<div class="flex items-center justify-between">
-						<div class="text-center text-2xl">
-							if role == "fibber" {
-								<i class="hgi hgi-solid hgi-alien"></i>
-							} else {
-								<i class="hgi hgi-solid hgi-user"></i>
-							}
-							<p class="font-bold">
-								{ i18n.T(ctx, "role.sush") }
-							</p>
-							<p class="font-bold">
-								{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }
-							</p>
-						</div>
-					</div>
-				</div>
+				if role == "fibber" {
+					<i class="hgi hgi-solid hgi-alien text-red text-5xl" aria-hidden="true"></i>
+				} else {
+					<i class="hgi hgi-solid hgi-user text-blue text-5xl" aria-hidden="true"></i>
+				}
+				<p class="text-text2 mt-2 text-sm">{ i18n.T(ctx, "role.sush") }</p>
+				<h3 class="text-text mt-1 text-xl font-bold">{ i18n.T(ctx, "role.you_are") } { toRoleI18N(ctx, role) }</h3>
+				<p class="text-text2 mt-3">{ roleExplainer(ctx, role) }</p>
+				<button type="button" class="bg-blue mt-5 w-full rounded-lg px-4 py-2 font-semibold text-black" @click="showModal = false">
+					{ i18n.T(ctx, "common.close") }
+				</button>
 			</div>
 		</div>
 	</div>
@@ -78,4 +74,18 @@ func toRoleI18N(ctx context.Context, role string) string {
 		return i18n.T(ctx, "common.fibber")
 	}
 	return i18n.T(ctx, "common.normal")
+}
+
+func roleHint(ctx context.Context, role string) string {
+	if role == "fibber" {
+		return i18n.T(ctx, "role.fibber_hint")
+	}
+	return i18n.T(ctx, "role.normal_hint")
+}
+
+func roleExplainer(ctx context.Context, role string) string {
+	if role == "fibber" {
+		return i18n.T(ctx, "role.fibber_explainer")
+	}
+	return i18n.T(ctx, "role.normal_explainer")
 }

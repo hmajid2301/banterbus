@@ -51,6 +51,10 @@ en-GB:
     sush: "Shh... don't tell anyone!"
     you_are: "You are"
     view_role: "View Role"
+    fibber_hint: "Your question is different. Blend in!"
+    normal_hint: "Answer honestly, then find the odd one out."
+    fibber_explainer: "Everyone else got a slightly different question. Answer so you fit in, and don't get voted out."
+    normal_explainer: "One player is the fibber and got a different question. Answer honestly so the fibber stands out."
   question:
     round: "Round"
     answer_placeholder: "Enter your answer here ..."

@@ -15,7 +15,7 @@ func joinRoom(hostPlayerPage playwright.Page, otherPlayerPages []playwright.Page
 	}
 
 	err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{
-		Name: "Start",
+		Name: "Host a game",
 	}).Click()
 	if err != nil {
 		return err
@@ -61,7 +61,8 @@ func joinRoom(hostPlayerPage playwright.Page, otherPlayerPages []playwright.Page
 		}
 
 		err = player.GetByRole("button", playwright.PageGetByRoleOptions{
-			Name: "Join",
+			Name:  "Join",
+			Exact: playwright.Bool(true),
 		}).Click()
 		if err != nil {
 			return err
@@ -262,7 +263,7 @@ func reconnectToRoom(page playwright.Page, nickname, roomCode string) error {
 		return err
 	}
 
-	joinButton := page.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join"})
+	joinButton := page.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join", Exact: playwright.Bool(true)})
 	err = joinButton.Click()
 	if err != nil {
 		return err

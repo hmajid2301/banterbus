@@ -61,7 +61,7 @@ func Index(languages map[string]string, environment string) templ.Component {
 					InputName:   "player_nickname",
 					Placeholder: i18n.T(ctx, "home.nickname_placeholder"),
 				},
-				templ.Attributes{"Required": true, "autocomplete": "nickname", "maxlength": "25"},
+				templ.Attributes{"Required": true, "autocomplete": "nickname"},
 			).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

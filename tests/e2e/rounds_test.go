@@ -28,18 +28,6 @@ func TestE2ERounds(t *testing.T) {
 		fibber, normals, err := getPlayerRoles(hostPlayerPage, otherPlayerPages)
 		require.NoError(t, err)
 
-		for _, player := range playerPages {
-			closeButton := player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First()
-			err = closeButton.WaitFor(playwright.LocatorWaitForOptions{
-				State:   playwright.WaitForSelectorStateVisible,
-				Timeout: playwright.Float(5000),
-			})
-			require.NoError(t, err)
-
-			err = closeButton.Click()
-			require.NoError(t, err)
-		}
-
 		err = submitAnswerForPlayer(fibber, "I am not a fibber")
 		require.NoError(t, err)
 
@@ -79,18 +67,6 @@ func TestE2ERounds(t *testing.T) {
 
 		fibber, normals, err = getPlayerRoles(hostPlayerPage, otherPlayerPages)
 		require.NoError(t, err)
-
-		for _, player := range playerPages {
-			closeButton := player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First()
-			err = closeButton.WaitFor(playwright.LocatorWaitForOptions{
-				State:   playwright.WaitForSelectorStateVisible,
-				Timeout: playwright.Float(5000),
-			})
-			require.NoError(t, err)
-
-			err = closeButton.Click()
-			require.NoError(t, err)
-		}
 
 		for _, normal := range normals {
 			agreeButton := normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Strongly Agree"})
@@ -146,12 +122,8 @@ func TestE2ERounds(t *testing.T) {
 		fibber, normals, err = getPlayerRoles(hostPlayerPage, otherPlayerPages)
 		require.NoError(t, err)
 
-		for _, player := range playerPages {
-			err = player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First().Click()
-			require.NoError(t, err)
-		}
-
-		submitAnswer := fibber.GetByRole("button").Nth(5)
+		// Most Likely options are the player nicknames; pick by position in the answer form.
+		submitAnswer := fibber.Locator("#submit_answer_form button[name=answer]").Nth(1)
 		submitAnswerElement, err := submitAnswer.ElementHandle()
 		require.NoError(t, err)
 		fibberPlayerVotedName, err := submitAnswerElement.InnerText()
@@ -162,7 +134,7 @@ func TestE2ERounds(t *testing.T) {
 		require.NoError(t, err)
 
 		for _, normal := range normals {
-			err = normal.GetByRole("button").Nth(6).Click()
+			err = normal.Locator("#submit_answer_form button[name=answer]").Nth(2).Click()
 			require.NoError(t, err)
 
 			err = normal.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
@@ -203,18 +175,6 @@ func TestE2ERounds(t *testing.T) {
 
 		fibber, normals, err := getPlayerRoles(hostPlayerPage, otherPlayerPages)
 		require.NoError(t, err)
-
-		for _, player := range playerPages {
-			closeButton := player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First()
-			err = closeButton.WaitFor(playwright.LocatorWaitForOptions{
-				State:   playwright.WaitForSelectorStateVisible,
-				Timeout: playwright.Float(5000),
-			})
-			require.NoError(t, err)
-
-			err = closeButton.Click()
-			require.NoError(t, err)
-		}
 
 		answerForm := fibber.Locator("#submit_answer_form")
 		err = answerForm.WaitFor(playwright.LocatorWaitForOptions{

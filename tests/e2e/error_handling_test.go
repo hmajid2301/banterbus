@@ -20,7 +20,8 @@ func TestE2EErrorHandling(t *testing.T) {
 		err = player.Locator("input[name='room_code']").Fill("INVALID")
 		require.NoError(t, err)
 
-		err = player.GetByText("Join").Click()
+		err = player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Join", Exact: playwright.Bool(true)}).
+			Click()
 		require.NoError(t, err)
 
 		errorAlert := player.Locator("[role='alert']").Filter(playwright.LocatorFilterOptions{
@@ -42,7 +43,7 @@ func TestE2EErrorHandling(t *testing.T) {
 		err = player.Locator("input[name='player_nickname']").Fill(longNickname)
 		require.NoError(t, err)
 
-		err = player.GetByText("Start").Click()
+		err = player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Host a game"}).Click()
 		require.NoError(t, err)
 
 	})
@@ -57,7 +58,7 @@ func TestE2EErrorHandling(t *testing.T) {
 		err = player.Locator("input[name='player_nickname']").Fill(specialNickname)
 		require.NoError(t, err)
 
-		err = player.GetByText("Start").Click()
+		err = player.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Host a game"}).Click()
 		require.NoError(t, err)
 
 	})

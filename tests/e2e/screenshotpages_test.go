@@ -43,9 +43,6 @@ func TestE2EScreenshotPages(t *testing.T) {
 			Path: playwright.String("question_modal.png"),
 		})
 
-		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First().Click()
-		require.NoError(t, err)
-
 		hostPlayerPage.Screenshot(playwright.PageScreenshotOptions{
 			Path: playwright.String("question.png"),
 		})
@@ -59,9 +56,6 @@ func TestE2EScreenshotPages(t *testing.T) {
 		require.NoError(t, err)
 
 		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
-		require.NoError(t, err)
-
-		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Close"}).First().Click()
 		require.NoError(t, err)
 
 		err = otherPlayerPage.Locator("#submit_answer_form").

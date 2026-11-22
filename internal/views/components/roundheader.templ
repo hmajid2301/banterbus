@@ -19,7 +19,7 @@ type RoundHeaderProps struct {
 templ RoundHeader(props RoundHeaderProps) {
 	<div class="flex flex-col gap-2">
 		<div class="flex items-center justify-between gap-3">
-			<div class="text-text2 text-sm sm:text-base">
+			<div class="text-text2 text-sm sm:text-[1rem]">
 				@RoundLabel(RoundLabelProps{Round: props.Round, RoundType: props.RoundType})
 			</div>
 			<div class="text-text2 flex items-center gap-2 text-sm">
@@ -40,7 +40,7 @@ templ RoundHeader(props RoundHeaderProps) {
 			<div class="text-center">
 				<h2 class="text-text font-header text-2xl tracking-tight sm:text-3xl">{ props.Phase }</h2>
 				if props.Hint != "" {
-					<p class="text-subtext1 mt-1 text-sm sm:text-base">{ props.Hint }</p>
+					<p class="text-subtext1 mt-1 text-sm sm:text-[1rem]">{ props.Hint }</p>
 				}
 			</div>
 		}

@@ -33,14 +33,14 @@ func Hero() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 flex flex-col items-center space-y-2 text-center sm:mb-8\"><h1 class=\"text-text text-shadow-custom font-header text-4xl tracking-tighter sm:text-6xl md:text-7xl\">Banter Bus</h1><p class=\"text-text2 text-base sm:text-lg\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 flex flex-col items-center space-y-2 text-center sm:mb-8\"><h1 class=\"text-text text-shadow-custom font-header text-4xl tracking-tighter sm:text-6xl md:text-7xl\">Banter Bus</h1><p class=\"text-text2 text-[1rem] sm:text-lg\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "home.tagline"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/hero.templ`, Line: 12, Col: 74}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/components/hero.templ`, Line: 12, Col: 76}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -76,7 +76,7 @@ func HowToPlay() templ.Component {
 			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<details class=\"bg-surface1 text-text2 group rounded-lg p-3 text-sm sm:text-base\"><summary class=\"text-text flex cursor-pointer list-none items-center justify-between font-semibold\"><span class=\"flex items-center gap-2\"><i class=\"hgi hgi-solid hgi-information-circle\" aria-hidden=\"true\"></i> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<details class=\"bg-surface1 text-text2 group rounded-lg p-3 text-sm sm:text-[1rem]\"><summary class=\"text-text flex cursor-pointer list-none items-center justify-between font-semibold\"><span class=\"flex items-center gap-2\"><i class=\"hgi hgi-solid hgi-information-circle\" aria-hidden=\"true\"></i> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -51,6 +51,10 @@ de-DE:
     sush: "Pssst, sag es niemandem!"
     you_are: "Du bist"
     view_role: "Rolle ansehen"
+    fibber_hint: "Deine Frage ist anders. Fall nicht auf!"
+    normal_hint: "Antworte ehrlich und finde den, der nicht passt."
+    fibber_explainer: "Alle anderen haben eine etwas andere Frage bekommen. Antworte so, dass du nicht auffällst, und lass dich nicht rauswählen."
+    normal_explainer: "Ein Spieler ist der Flunkerer und hat eine andere Frage bekommen. Antworte ehrlich, damit er auffällt."
   question:
     round: "Runde"
     answer_placeholder: "Geben Sie hier Ihre Antwort ein ..."
