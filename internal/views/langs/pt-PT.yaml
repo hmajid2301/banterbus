@@ -74,3 +74,6 @@ pt-PT:
     vote_submitted: "Voto submetido"
     failed_to_submit_vote: "Falha ao submeter o voto"
     vote_not_in_voting_phase: "Os votos só podem ser submetidos durante a fase de votação."
+  rules:
+    how_to_play: "Como jogar"
+    title: "Regras do jogo"

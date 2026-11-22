@@ -1,16 +1,23 @@
 package components
 
+import "github.com/invopop/ctxi18n/i18n"
+
 templ Rules(body templ.Component) {
 	<div
 		x-data={ toJSON(map[string]any{"showModal": false}) }
 		@keydown.escape="showModal = false"
 	>
-		<button type="button" aria-label="Game Rules" @click="showModal = true">
-			<i class="hgi hgi-solid hgi-information-circle text-white"></i>
+		<button type="button" class="text-text2 hover:text-blue flex cursor-pointer items-center gap-2 text-sm font-medium" @click="showModal = true">
+			<i class="hgi hgi-solid hgi-information-circle text-white" aria-hidden="true"></i>
+			<span>{ i18n.T(ctx, "rules.how_to_play") }</span>
 		</button>
 		<div
 			class="bg-opacity-50 fixed inset-0 z-30 flex items-center justify-center overflow-auto bg-black"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="rules-title"
 			x-show="showModal"
+			x-cloak
 			@click="showModal = false"
 		>
 			<div
@@ -21,8 +28,8 @@ templ Rules(body templ.Component) {
 				x-transition:enter-end="opacity-100 scale-100"
 			>
 				<div class="mb-4 flex items-center justify-between">
-					<h3 class="text-lg font-semibold text-white">Game Rules</h3>
-					<button type="button" aria-label="Close" class="hover:text-blue cursor-pointer rounded-lg p-2 text-white" @click="showModal = false">
+					<h3 id="rules-title" class="text-lg font-semibold text-white">{ i18n.T(ctx, "rules.title") }</h3>
+					<button type="button" aria-label={ i18n.T(ctx, "common.close") } class="hover:text-blue cursor-pointer rounded-lg p-2 text-white" @click="showModal = false">
 						<i class="hgi hgi-solid hgi-cancel-01 text-xl"></i>
 					</button>
 				</div>
@@ -31,7 +38,7 @@ templ Rules(body templ.Component) {
 				</div>
 				<div class="mt-6 flex justify-end">
 					<button type="button" class="bg-blue rounded-lg px-4 py-2 text-white hover:bg-opacity-80" @click="showModal = false">
-						Close
+						{ i18n.T(ctx, "common.close") }
 					</button>
 				</div>
 			</div>

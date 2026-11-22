@@ -99,3 +99,6 @@ de-DE:
     vote_submitted: "Stimme abgegeben"
     failed_to_submit_vote: "Stimme konnte nicht abgegeben werden"
     vote_not_in_voting_phase: "Stimmen können nur während der Abstimmungsphase abgegeben werden."
+  rules:
+    how_to_play: "So wird gespielt"
+    title: "Spielregeln"

@@ -112,3 +112,6 @@ en-GB:
     vote_submitted: "Vote Submitted"
     failed_to_submit_vote: "Failed to submit vote"
     vote_not_in_voting_phase: "Votes can only be submitted during the voting phase."
+  rules:
+    how_to_play: "How to play"
+    title: "Game Rules"
