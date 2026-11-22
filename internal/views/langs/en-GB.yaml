@@ -1,6 +1,7 @@
 en-GB:
   navbar:
     language: "English (GB)"
+    change_language: "Change language"
   common:
     ready_button: "Ready"
     not_ready_button: "Not Ready"
@@ -23,10 +24,15 @@ en-GB:
     nickname_label: "Nickname"
     nickname_placeholder: "Enter your nickname"
     roomcode_placeholder: "e.g. ABC12"
-    start_button_label: "Start"
+    start_button_label: "Host a game"
     join_button_label: "Join"
     reconnect: "Reconnect"
     ignore: "Ignore"
+    tagline: "Answer, bluff and spot the fibber among your friends."
+    or_join: "or join a room"
+    step_answer: "Everyone answers the same question, except the fibber, who gets a slightly different one."
+    step_fibber: "The fibber tries to blend in without knowing the real question."
+    step_vote: "Read the answers and vote for who you think the fibber is. Catch them for points!"
   lobby:
     start_game_button: "Start Game"
     start_game_waiting: "Waiting for all players"

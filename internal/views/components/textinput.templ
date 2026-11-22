@@ -10,7 +10,7 @@ type TextInputProps struct {
 templ TextInput(input TextInputProps, attrs templ.Attributes) {
 	<div class="relative mb-5">
 		<label for={ input.InputName } class="text-text2 mb-2 block font-medium">{ input.LabelName }</label>
-		<input type="text" id={ input.InputName } name={ input.InputName } value={ input.Value } class="text-text bg-overlay0 placeholder-surface0 border-text2 w-full rounded-xl border-1 px-5 py-3" placeholder={ input.Placeholder } { attrs... }/>
+		<input type="text" id={ input.InputName } name={ input.InputName } value={ input.Value } class="text-text bg-surface1 placeholder-overlay2 border-overlay1 focus:border-blue focus:ring-blue w-full rounded-xl border-1 px-5 py-3 focus:ring-1 focus:outline-none disabled:opacity-80" placeholder={ input.Placeholder } { attrs... }/>
 		{ children... }
 	</div>
 }

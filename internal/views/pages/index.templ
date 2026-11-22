@@ -8,41 +8,48 @@ import (
 
 templ Index(languages map[string]string, environment string) {
 	@layouts.Base(languages, environment, false) {
-		<div class="flex flex-col space-y-2">
-			<div x-data="{ action: '' }">
-				<form hx-ws:send x-bind:hx-vals="action" class="space-y-4">
-					@components.TextInput(
-						components.TextInputProps{
-							LabelName:   i18n.T(ctx, "home.nickname_label"),
-							InputName:   "player_nickname",
-							Placeholder: i18n.T(ctx, "home.nickname_placeholder"),
-						},
-						templ.Attributes{"Required": true},
-					)
-					@components.TextInput(
-						components.TextInputProps{
-							LabelName:   i18n.T(ctx, "common.roomcode_label"),
-							InputName:   "room_code",
-							Placeholder: i18n.T(ctx, "home.roomcode_placeholder"),
-						},
-						templ.Attributes{},
-					)
-					<div class="mt-12 flex w-full flex-col space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
-						<div class="w-full" @click="action = JSON.stringify({ message_type: 'create_room', game_name: 'fibbing_it' })">
-							@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{}) {
-								<i class="hgi hgi-solid hgi-play mr-2"></i>
-								<p>{ i18n.T(ctx, "home.start_button_label") }</p>
-							}
-						</div>
-						<div class="w-full" @click="action = JSON.stringify({ message_type: 'join_lobby' })">
-							@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{}) {
-								<i class="hgi hgi-solid hgi-group mr-2"></i>
-								<p>{ i18n.T(ctx, "home.join_button_label") }</p>
-							}
-						</div>
+		@components.Hero()
+		<div x-data="{ action: '' }" class="flex flex-col space-y-6">
+			<form hx-ws:send x-bind:hx-vals="action" class="flex flex-col">
+				@components.TextInput(
+					components.TextInputProps{
+						LabelName:   i18n.T(ctx, "home.nickname_label"),
+						InputName:   "player_nickname",
+						Placeholder: i18n.T(ctx, "home.nickname_placeholder"),
+					},
+					templ.Attributes{"Required": true, "autocomplete": "nickname", "maxlength": "25"},
+				)
+				<div @click="action = JSON.stringify({ message_type: 'create_room', game_name: 'fibbing_it' })">
+					@components.Button(components.ButtonProps{BackgroundColor: "bg-text2", TextColor: "text-black", Label: i18n.T(ctx, "home.start_button_label")}, templ.Attributes{"data-testid": "host-button"}) {
+						<i class="hgi hgi-solid hgi-play mr-2" aria-hidden="true"></i>
+						<span>{ i18n.T(ctx, "home.start_button_label") }</span>
+					}
+				</div>
+				<div class="text-text2 my-6 flex items-center gap-3 text-sm">
+					<span class="bg-surface2 h-px flex-1"></span>
+					<span>{ i18n.T(ctx, "home.or_join") }</span>
+					<span class="bg-surface2 h-px flex-1"></span>
+				</div>
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+					<div class="sm:flex-1">
+						@components.TextInput(
+							components.TextInputProps{
+								LabelName:   i18n.T(ctx, "common.roomcode_label"),
+								InputName:   "room_code",
+								Placeholder: i18n.T(ctx, "home.roomcode_placeholder"),
+							},
+							templ.Attributes{"autocapitalize": "characters", "autocomplete": "off", "x-ref": "roomCode"},
+						)
 					</div>
-				</form>
-			</div>
+					<div class="mb-5 sm:w-40" @click="action = JSON.stringify({ message_type: 'join_lobby' })">
+						@components.Button(components.ButtonProps{Label: i18n.T(ctx, "home.join_button_label")}, templ.Attributes{"data-testid": "join-button"}) {
+							<i class="hgi hgi-solid hgi-group mr-2" aria-hidden="true"></i>
+							<span>{ i18n.T(ctx, "home.join_button_label") }</span>
+						}
+					</div>
+				</div>
+			</form>
+			@components.HowToPlay()
 		</div>
 	}
 }

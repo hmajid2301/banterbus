@@ -1,6 +1,7 @@
 de-DE:
   navbar:
     language: "Deutsch"
+    change_language: "Sprache ändern"
   common:
     ready_button: "Bereit"
     not_ready_button: "Nicht bereit"
@@ -23,10 +24,15 @@ de-DE:
     nickname_label: "Spitzname"
     nickname_placeholder: "Gib deinen Spitznamen ein"
     roomcode_placeholder: "ABC12"
-    start_button_label: "Starten"
+    start_button_label: "Spiel hosten"
     join_button_label: "Beitreten"
     reconnect: "Erneut verbinden"
     ignore: "Ignorieren"
+    tagline: "Antworten, bluffen und den Flunkerer unter deinen Freunden entlarven."
+    or_join: "oder einem Raum beitreten"
+    step_answer: "Alle beantworten dieselbe Frage, nur der Flunkerer bekommt eine leicht andere."
+    step_fibber: "Der Flunkerer versucht unauffällig zu bleiben, ohne die echte Frage zu kennen."
+    step_vote: "Lest die Antworten und stimmt ab, wer der Flunkerer ist. Erwischt ihn für Punkte!"
   lobby:
     start_game_button: "Spiel starten"
     start_game_waiting: "Warten auf alle Spieler"

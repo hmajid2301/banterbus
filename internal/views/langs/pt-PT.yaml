@@ -1,6 +1,7 @@
 pt-PT:
   navbar:
     language: "Português"
+    change_language: "Mudar idioma"
   common:
     ready_button: "Preparar"
     not_ready_button: "Não está pronto"
@@ -14,10 +15,15 @@ pt-PT:
     nickname_placeholder: "Insira o seu apelido"
     nickname_label: "Apelido"
     roomcode_placeholder: "ABC12"
-    start_button_label: "Iniciar"
+    start_button_label: "Criar um jogo"
     join_button_label: "Entrar"
     reconnect: "Reconectar"
     ignore: "Ignorar"
+    tagline: "Responde, faz bluff e descobre o mentiroso entre os teus amigos."
+    or_join: "ou entra numa sala"
+    step_answer: "Todos respondem à mesma pergunta, exceto o mentiroso, que recebe uma ligeiramente diferente."
+    step_fibber: "O mentiroso tenta passar despercebido sem saber a pergunta verdadeira."
+    step_vote: "Lê as respostas e vota em quem achas que é o mentiroso. Apanha-o para ganhar pontos!"
   lobby:
     start_game_button: "Começar o jogo"
     start_game_waiting: "Aguardando todos os jogadores"

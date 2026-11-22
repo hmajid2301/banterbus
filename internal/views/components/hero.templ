@@ -1,0 +1,32 @@
+package components
+
+import "github.com/invopop/ctxi18n/i18n"
+
+// Hero is the big title block shown on the home and join pages only; in-game
+// screens rely on the compact header so their actions stay above the fold.
+templ Hero() {
+	<div class="mb-6 flex flex-col items-center space-y-2 text-center sm:mb-8">
+		<h1 class="text-text text-shadow-custom font-header text-4xl tracking-tighter sm:text-6xl md:text-7xl">
+			Banter Bus
+		</h1>
+		<p class="text-text2 text-base sm:text-lg">{ i18n.T(ctx, "home.tagline") }</p>
+	</div>
+}
+
+// HowToPlay is a short, collapsible summary of a round for first-time players.
+templ HowToPlay() {
+	<details class="bg-surface1 text-text2 group rounded-lg p-3 text-sm sm:text-base">
+		<summary class="text-text flex cursor-pointer list-none items-center justify-between font-semibold">
+			<span class="flex items-center gap-2">
+				<i class="hgi hgi-solid hgi-information-circle" aria-hidden="true"></i>
+				{ i18n.T(ctx, "rules.how_to_play") }
+			</span>
+			<i class="hgi hgi-solid hgi-arrow-down-01 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+		</summary>
+		<ol class="mt-3 list-decimal space-y-1 pl-5">
+			<li>{ i18n.T(ctx, "home.step_answer") }</li>
+			<li>{ i18n.T(ctx, "home.step_fibber") }</li>
+			<li>{ i18n.T(ctx, "home.step_vote") }</li>
+		</ol>
+	</details>
+}
