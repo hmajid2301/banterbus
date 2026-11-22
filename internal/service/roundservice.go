@@ -562,10 +562,12 @@ func (r *RoundService) getRevealState(
 	playerIDs := []uuid.UUID{}
 	playersLen := len(votingState.Players)
 	maxVotes := 0
+	totalVotes := 0
 	votedForIdx := -1
 
 	for i, p := range votingState.Players {
 		playerIDs = append(playerIDs, p.ID)
+		totalVotes += p.Votes
 		if p.Votes > maxVotes {
 			maxVotes = p.Votes
 			votedForIdx = i
@@ -578,6 +580,7 @@ func (r *RoundService) getRevealState(
 		reveal.VotedForPlayerAvatar = votedFor.Avatar
 		reveal.VotedForPlayerRole = votedFor.Role
 		reveal.ShouldReveal = true
+		reveal.Unanimous = maxVotes == totalVotes
 	}
 
 	reveal.PlayerIDs = playerIDs
@@ -1026,10 +1029,11 @@ func (r *RoundService) getScoreState(
 		}
 
 		player := PlayerWithScoring{
-			ID:       p.ID,
-			Avatar:   p.Avatar,
-			Nickname: p.Nickname,
-			Score:    score,
+			ID:          p.ID,
+			Avatar:      p.Avatar,
+			Nickname:    p.Nickname,
+			Score:       score,
+			RoundPoints: score - currentScoreMap[p.ID],
 		}
 		playersScore = append(playersScore, player)
 

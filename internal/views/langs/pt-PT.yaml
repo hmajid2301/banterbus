@@ -68,11 +68,20 @@ pt-PT:
     vote_saved: "Voto guardado. Toca em Pronto quando tiveres a certeza."
     no_vote_yet: "Toca num jogador para votar"
     vote_first: "Vota primeiro e depois toca em Pronto"
+    progress: "%{voted} de %{total} já votaram. Os resultados aparecem depois da votação."
   reveal:
-    voted_for: "Todos vocês votaram"
-    they_were: "Eles eram"
+    voted_for: "Todos votaram em"
+    they_were: "Era"
     you_failed: "O grupo não conseguiu chegar a um acordo sobre um único jogador ..."
     scores_in: "Pontos em"
+    most_voted_for: "A maioria votou em"
+    next_in: "Próxima ronda em"
+    vote_count:
+      zero: "Sem votos"
+      one: "1 voto"
+      other: "%{count} votos"
+    voted_for_player: "Votou em %{name}"
+    did_not_vote: "Não votou"
   newround:
     title: "Nova Rodada!"
     type_label: "Tipo de Rodada:"
@@ -118,3 +127,6 @@ pt-PT:
   rules:
     how_to_play: "Como jogar"
     title: "Regras do jogo"
+  score:
+    final_results_in: "Resultados finais em"
+    next_type_in: "A seguir: %{type} em"

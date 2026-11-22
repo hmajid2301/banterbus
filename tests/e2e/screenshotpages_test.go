@@ -69,7 +69,7 @@ func TestE2EScreenshotPages(t *testing.T) {
 		err = otherPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Ready"}).Click()
 		require.NoError(t, err)
 
-		votesText := hostPlayerPage.GetByText("Votes:")
+		votesText := hostPlayerPage.GetByText("Who's the fibber?")
 		expect.Locator(votesText).ToBeVisible()
 
 		err = hostPlayerPage.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Submit Vote"}).Click()
@@ -79,7 +79,7 @@ func TestE2EScreenshotPages(t *testing.T) {
 			Path: playwright.String("votes.png"),
 		})
 
-		votedFor := hostPlayerPage.GetByText("You all voted for")
+		votedFor := hostPlayerPage.GetByText("They were")
 		err = votedFor.WaitFor()
 		require.NoError(t, err)
 		hostPlayerPage.Screenshot(playwright.PageScreenshotOptions{

@@ -81,13 +81,22 @@ de-DE:
     vote_saved: "Stimme gespeichert. Tippe auf Bereit, wenn du sicher bist."
     no_vote_yet: "Tippe auf einen Spieler, um abzustimmen"
     vote_first: "Erst abstimmen, dann auf Bereit tippen"
+    progress: "%{voted} von %{total} haben abgestimmt. Das Ergebnis gibt es nach der Abstimmung."
   reveal:
-    voted_for: "Sie haben alle gestimmt für"
+    voted_for: "Ihr habt alle gestimmt für"
     they_were: "Sie waren"
     you_failed: "Die Gruppe konnte sich nicht auf einen Spieler einigen ..."
     react: "Reagieren Sie mit einem Emoji:"
     waiting_for_reactions: "Tippen Sie auf ein Emoji, um zu reagieren!"
     scores_in: "Punkte in"
+    most_voted_for: "Die meisten von euch stimmten für"
+    next_in: "Nächste Runde in"
+    vote_count:
+      zero: "Keine Stimmen"
+      one: "1 Stimme"
+      other: "%{count} Stimmen"
+    voted_for_player: "Stimmte für %{name}"
+    did_not_vote: "Hat nicht abgestimmt"
   newround:
     title: "Neue Runde!"
     type_label: "Rundtyp:"
@@ -100,6 +109,8 @@ de-DE:
     the_winner_is: "Der Gewinner ist"
   score:
     scoreboard: "Anzeigetafel"
+    final_results_in: "Endergebnis in"
+    next_type_in: "Weiter: %{type} in"
   join:
     join_game_room: "Spielraum beitreten"
     join_description: "Geben Sie Ihren Spitznamen und den Raumcode ein, um dem Spiel beizutreten"

@@ -1,132 +1,158 @@
 package sections
 
 import (
+	"fmt"
 	"github.com/gofrs/uuid/v5"
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
-	"strconv"
 )
+
+templ VotingFeedback(state service.VotingState, currentPlayer service.PlayerWithVoting) {
+	@votingBody(state, currentPlayer, templ.Attributes{"hx-swap-oob": "outerHTML:#" + votingID(state)})
+}
+
+func votingID(state service.VotingState) string {
+	return fmt.Sprintf("voting-%s-%s-%d", state.GameStateID, state.RoundType, state.Round)
+}
 
 templ Voting(state service.VotingState, currentPlayer service.PlayerWithVoting) {
 	<div hx-swap-oob="innerHTML:#page">
-		<div class="mx-auto w-full max-w-5xl">
-			<div class="text-text2 flex flex-col space-y-4 sm:space-y-6">
-				@components.PauseBanner(components.PauseBannerProps{
-					IsPaused: state.IsPaused,
-					IsHost:   currentPlayer.IsHost,
-				})
-				@components.RoundHeader(components.RoundHeaderProps{
-					RoundType: state.RoundType,
-					Round:     state.Round,
-					Deadline:  state.Deadline,
-					Phase:     i18n.T(ctx, "voting.phase"),
-					Hint:      i18n.T(ctx, "voting.hint"),
-				})
-				<div class="bg-surface1 rounded-xl px-4 py-3 text-center">
-					<div class="text-subtext0 text-xs tracking-wide uppercase">{ i18n.T(ctx, "voting.the_question") }</div>
-					<div class="text-lg leading-tight text-white sm:text-xl md:text-2xl">
-						if state.RoundType == service.RoundTypeMostLikely {
-							{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }
-						} else {
-							{ state.Question }
-						}
-					</div>
+		@votingBody(state, currentPlayer, templ.Attributes{})
+	</div>
+}
+
+templ votingBody(state service.VotingState, currentPlayer service.PlayerWithVoting, attrs templ.Attributes) {
+	<div id={ votingID(state) } class="mx-auto w-full max-w-5xl" { attrs... }>
+		<div class="text-text2 flex flex-col space-y-4 sm:space-y-6">
+			@components.PauseBanner(components.PauseBannerProps{
+				IsPaused: state.IsPaused,
+				IsHost:   currentPlayer.IsHost,
+			})
+			@components.RoundHeader(components.RoundHeaderProps{
+				RoundType: state.RoundType,
+				Round:     state.Round,
+				Deadline:  state.Deadline,
+				Phase:     i18n.T(ctx, "voting.phase"),
+				Hint:      i18n.T(ctx, "voting.hint"),
+			})
+			<div class="bg-surface1 rounded-xl px-4 py-3 text-center">
+				<div class="text-subtext0 text-xs tracking-wide uppercase">{ i18n.T(ctx, "voting.the_question") }</div>
+				<div class="text-lg leading-tight text-white sm:text-xl md:text-2xl">
+					if state.RoundType == service.RoundTypeMostLikely {
+						{ i18n.T(ctx, "question.most_likely_prefix") } { state.Question }
+					} else {
+						{ state.Question }
+					}
 				</div>
-				<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					// INFO: Render the current player first
-					for _, player := range state.Players {
-						if currentPlayer.ID.String() == player.ID.String() {
-							<div class="bg-surface1 flex flex-col items-center space-y-2 rounded-lg p-4">
-								<p class="font-semibold text-white">{ player.Nickname }</p>
-								<div class="border-blue bg-overlay0 h-20 w-20 rounded-full border-2 sm:h-16 sm:w-16">
-									<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
-								</div>
-								<p class="text-center text-sm text-white">
-									{ i18n.T(ctx, "voting.answer_label") }:
-									if player.Answer != "" {
-										{ player.Answer }
-									} else {
-										<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
+			</div>
+			@VoteProgress(state)
+			<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				// INFO: Render the current player first
+				for _, player := range state.Players {
+					if currentPlayer.ID.String() == player.ID.String() {
+						<div class="bg-surface1 flex flex-col items-center space-y-2 rounded-lg p-4">
+							<p class="font-semibold text-white">{ player.Nickname }</p>
+							<div class="border-blue bg-overlay0 h-20 w-20 rounded-full border-2 sm:h-16 sm:w-16">
+								<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
+							</div>
+							<p class="text-center text-sm text-white">
+								{ i18n.T(ctx, "voting.answer_label") }:
+								if player.Answer != "" {
+									{ player.Answer }
+								} else {
+									<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
+								}
+							</p>
+						</div>
+					}
+				}
+				// INFO: Render the rest of the players that you can vote for
+				for _, player := range state.Players {
+					if currentPlayer.ID.String() != player.ID.String() {
+						<div class={ voteCardClass(player.Answer != "", player.ID == currentPlayer.VotedForID) }>
+							<form hx-vals='{"message_type": "submit_vote" }' hx-ws:send class="w-full">
+								<button
+									type="submit"
+									hx-include="this"
+									class="flex w-full cursor-pointer flex-col items-center space-y-2"
+									aria-labelledby={ "vote-nickname-" + player.ID.String() }
+									aria-describedby={ voteCardDescribedBy(player.ID.String(), player.ID == currentPlayer.VotedForID) }
+								>
+									if player.ID == currentPlayer.VotedForID {
+										<span id={ "vote-yours-" + player.ID.String() } class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
 									}
-								</p>
-								<p id={ "player-votes-" + player.ID.String() } class="text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</p>
-							</div>
-						}
-					}
-					// INFO: Render the rest of the players that you can vote for
-					for _, player := range state.Players {
-						if currentPlayer.ID.String() != player.ID.String() {
-							<div class={ voteCardClass(player.Answer != "", player.ID == currentPlayer.VotedForID) }>
-								<form hx-vals='{"message_type": "submit_vote" }' hx-ws:send class="w-full">
-									<button
-										type="submit"
-										hx-include="this"
-										class="flex w-full cursor-pointer flex-col items-center space-y-2"
-										aria-labelledby={ "vote-nickname-" + player.ID.String() }
-										aria-describedby={ voteCardDescribedBy(player.ID.String(), player.ID == currentPlayer.VotedForID) }
-									>
-										if player.ID == currentPlayer.VotedForID {
-											<span id={ "vote-yours-" + player.ID.String() } class="bg-blue rounded-full px-2 py-0.5 text-xs font-bold text-black">{ i18n.T(ctx, "voting.your_vote") }</span>
+									<span id={ "vote-nickname-" + player.ID.String() } class="block font-semibold text-white">{ player.Nickname }</span>
+									<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
+										<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
+									</div>
+									<span id={ "vote-answer-" + player.ID.String() } class="block text-center text-sm text-white">
+										{ i18n.T(ctx, "voting.answer_label") }:
+										if player.Answer != "" {
+											{ player.Answer }
+										} else {
+											<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
 										}
-										<span id={ "vote-nickname-" + player.ID.String() } class="block font-semibold text-white">{ player.Nickname }</span>
-										<div class="bg-surface1 h-20 w-20 rounded-full sm:h-16 sm:w-16">
-											<img src={ player.Avatar } alt="" class="h-full w-full rounded-full object-cover"/>
-										</div>
-										<span id={ "vote-answer-" + player.ID.String() } class="block text-center text-sm text-white">
-											{ i18n.T(ctx, "voting.answer_label") }:
-											if player.Answer != "" {
-												{ player.Answer }
-											} else {
-												<span class="text-subtext0 italic">{ i18n.T(ctx, "voting.no_answer") }</span>
-											}
-										</span>
-										<span id={ "player-votes-" + player.ID.String() } class="block text-center text-sm text-white">{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }</span>
-										<input class="hidden" name="voted_player_nickname" value={ player.Nickname }/>
-									</button>
-								</form>
-							</div>
-						}
+									</span>
+									<input class="hidden" name="voted_player_nickname" value={ player.Nickname }/>
+								</button>
+							</form>
+						</div>
 					}
-				</div>
-				@components.ActionBar() {
-					<p class="text-center text-sm" role="status">
-						if currentPlayer.IsReady {
-							<span class="text-green font-semibold"><i class="hgi hgi-solid hgi-checkmark-circle-02 mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.locked_in") }</span>
-						} else if currentPlayer.VotedForID != uuid.Nil {
-							<span class="text-text"><i class="hgi hgi-solid hgi-checkmark-circle-02 text-green mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.vote_saved") }</span>
-						} else {
-							<span class="text-subtext0">{ i18n.T(ctx, "voting.no_vote_yet") }</span>
-						}
-					</p>
-					@components.ReadyButton(components.ReadyButtonProps{
-						IsReady:     currentPlayer.IsReady,
-						CanReady:    currentPlayer.VotedForID != uuid.Nil,
-						MessageType: "toggle_voting_is_ready",
-						NeedFirst:   i18n.T(ctx, "voting.vote_first"),
-					})
 				}
 			</div>
+			@components.ActionBar() {
+				<p class="text-center text-sm" role="status">
+					if currentPlayer.IsReady {
+						<span class="text-green font-semibold"><i class="hgi hgi-solid hgi-checkmark-circle-02 mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.locked_in") }</span>
+					} else if currentPlayer.VotedForID != uuid.Nil {
+						<span class="text-text"><i class="hgi hgi-solid hgi-checkmark-circle-02 text-green mr-1" aria-hidden="true"></i>{ i18n.T(ctx, "voting.vote_saved") }</span>
+					} else {
+						<span class="text-subtext0">{ i18n.T(ctx, "voting.no_vote_yet") }</span>
+					}
+				</p>
+				@components.ReadyButton(components.ReadyButtonProps{
+					IsReady:     currentPlayer.IsReady,
+					CanReady:    currentPlayer.VotedForID != uuid.Nil,
+					MessageType: "toggle_voting_is_ready",
+					NeedFirst:   i18n.T(ctx, "voting.vote_first"),
+				})
+			}
 		</div>
 	</div>
 }
 
+// VoteCounts is pushed to everyone when a vote lands. It only updates the
+// progress line: per-player tallies stay hidden until the reveal so early
+// votes don't sway the rest of the room.
 templ VoteCounts(state service.VotingState) {
-	for _, player := range state.Players {
-		<span
-			id={ "player-votes-" + player.ID.String() }
-			hx-swap-oob={ "outerHTML:#player-votes-" + player.ID.String() }
-			class="block text-center text-sm text-white"
-		>
-			{ i18n.T(ctx, "voting.votes") }: { strconv.Itoa(player.Votes) }
-		</span>
+	@voteProgress(state, templ.Attributes{"hx-swap-oob": "outerHTML:#vote-progress"})
+}
+
+templ VoteProgress(state service.VotingState) {
+	@voteProgress(state, templ.Attributes{})
+}
+
+templ voteProgress(state service.VotingState, attrs templ.Attributes) {
+	<p id="vote-progress" class="text-subtext1 text-center text-sm" aria-live="polite" { attrs... }>
+		{ i18n.T(ctx, "voting.progress", i18n.M{"voted": votesCast(state), "total": len(state.Players)}) }
+	</p>
+}
+
+func votesCast(state service.VotingState) int {
+	n := 0
+	for _, p := range state.Players {
+		if p.VotedForID != uuid.Nil {
+			n++
+		}
 	}
+	return n
 }
 
 // INFO: Keep the vote marker, answer and tally in the button description so the
 // accessible name stays the nickname without hiding the rest.
 func voteCardDescribedBy(playerID string, isVoted bool) string {
-	ids := "vote-answer-" + playerID + " player-votes-" + playerID
+	ids := "vote-answer-" + playerID
 	if isVoted {
 		ids = "vote-yours-" + playerID + " " + ids
 	}

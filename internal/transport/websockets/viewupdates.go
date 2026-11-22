@@ -280,7 +280,7 @@ func (s *Subscriber) UpdateClientsAboutQuestion(
 ) error {
 	var publishErrors error
 	for _, player := range gameState.Players {
-		if err := s.publishQuestion(ctx, player, gameState, showModal); err != nil {
+		if err := s.publishQuestion(ctx, player, gameState, showModal, false); err != nil {
 			publishErrors = errors.Join(publishErrors, err)
 		}
 	}
@@ -296,7 +296,7 @@ func (s *Subscriber) UpdateClientAboutQuestion(
 ) error {
 	for _, player := range gameState.Players {
 		if player.ID == playerID {
-			return s.publishQuestion(ctx, player, gameState, showModal)
+			return s.publishQuestion(ctx, player, gameState, showModal, true)
 		}
 	}
 
@@ -308,11 +308,16 @@ func (s *Subscriber) publishQuestion(
 	player service.PlayerWithRole,
 	gameState service.QuestionState,
 	showModal bool,
+	feedbackOnly bool,
 ) error {
 	playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
 
 	var buf bytes.Buffer
 	component := sections.Question(gameState, player, showModal)
+	// Feedback must not roll back a phase transition that reached the browser first.
+	if feedbackOnly {
+		component = sections.QuestionFeedback(gameState, player, showModal)
+	}
 	err := component.Render(playerCtx, &buf)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to render question for player",
@@ -338,7 +343,7 @@ func (s *Subscriber) UpdateClientsAboutVoting(
 ) error {
 	var publishErrors error
 	for _, player := range votingState.Players {
-		if err := s.publishVoting(ctx, player, votingState); err != nil {
+		if err := s.publishVoting(ctx, player, votingState, false); err != nil {
 			publishErrors = errors.Join(publishErrors, err)
 		}
 	}
@@ -353,7 +358,7 @@ func (s *Subscriber) UpdateClientAboutVoting(
 ) error {
 	for _, player := range votingState.Players {
 		if player.ID == playerID {
-			return s.publishVoting(ctx, player, votingState)
+			return s.publishVoting(ctx, player, votingState, true)
 		}
 	}
 
@@ -364,11 +369,15 @@ func (s *Subscriber) publishVoting(
 	ctx context.Context,
 	player service.PlayerWithVoting,
 	votingState service.VotingState,
+	feedbackOnly bool,
 ) error {
 	playerCtx := s.getContextWithPlayerLocale(ctx, player.ID)
 
 	var buf bytes.Buffer
 	component := sections.Voting(votingState, player)
+	if feedbackOnly {
+		component = sections.VotingFeedback(votingState, player)
+	}
 	err := component.Render(playerCtx, &buf)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to render voting for player",

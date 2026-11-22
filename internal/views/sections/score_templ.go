@@ -62,9 +62,9 @@ func Score(state service.ScoreState, player service.PlayerWithScoring, maxScore 
 		}
 		if state.RoundType == service.RoundTypeMostLikely {
 			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "score.game_over"))
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "score.final_results_in"))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/sections/score.templ`, Line: 19, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/sections/score.templ`, Line: 19, Col: 45}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -72,9 +72,9 @@ func Score(state service.ScoreState, player service.PlayerWithScoring, maxScore 
 			}
 		} else {
 			var templ_7745c5c3_Var4 string
-			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "score.next_in"))
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "score.next_type_in", i18n.M{"type": getRoundTypeName(ctx, nextRoundType(state.RoundType))}))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/sections/score.templ`, Line: 21, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/sections/score.templ`, Line: 21, Col: 112}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -143,6 +143,19 @@ func Score(state service.ScoreState, player service.PlayerWithScoring, maxScore 
 		}
 		return nil
 	})
+}
+
+// nextRoundType mirrors the service's round order; the score screen only shows
+// once a round type is finished, so the next thing is always a new type.
+func nextRoundType(roundType string) string {
+	switch roundType {
+	case service.RoundTypeFreeForm:
+		return service.RoundTypeMultipleChoice
+	case service.RoundTypeMultipleChoice:
+		return service.RoundTypeMostLikely
+	default:
+		return ""
+	}
 }
 
 var _ = templruntime.GeneratedTemplate

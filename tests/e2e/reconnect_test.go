@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
@@ -151,25 +150,11 @@ func TestE2EReconnect(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		votingIndicators := []string{"Votes", "voting.votes", "vote_for_player"}
-		var votingUI playwright.Locator
-		var lastErr error
-
-		for _, indicator := range votingIndicators {
-			if indicator == "vote_for_player" {
-				votingUI = hostPlayerPage.Locator("form#vote_for_player").First()
-			} else {
-				votingUI = hostPlayerPage.Locator(fmt.Sprintf("text=%s", indicator)).First()
-			}
-
-			lastErr = expect.Locator(votingUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
-				Timeout: playwright.Float(5000),
-			})
-			if lastErr == nil {
-				break
-			}
-		}
-		require.NoError(t, lastErr)
+		votingUI := hostPlayerPage.GetByRole("heading", playwright.PageGetByRoleOptions{Name: "Who's the fibber?"})
+		err = expect.Locator(votingUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
+			Timeout: playwright.Float(5000),
+		})
+		require.NoError(t, err)
 
 		fibberAnswer := hostPlayerPage.GetByText("I am the fibber")
 		err = expect.Locator(fibberAnswer).ToBeVisible()
@@ -183,7 +168,7 @@ func TestE2EReconnect(t *testing.T) {
 		err = fibber.GetByText("I am not a fibber").First().Click()
 		require.NoError(t, err)
 
-		revealUI := hostPlayerPage.Locator("text=/You all voted for|They were/").First()
+		revealUI := hostPlayerPage.Locator("text=/voted for|They were/").First()
 		err = expect.Locator(revealUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(15000),
 		})
@@ -207,7 +192,7 @@ func TestE2EReconnect(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		reconnectedGameUI := hostPlayerPage.Locator("text=/Scoreboard|New Round!|You all voted for|Ready/").First()
+		reconnectedGameUI := hostPlayerPage.Locator("text=/Scoreboard|New Round!|voted for|Ready/").First()
 		err = expect.Locator(reconnectedGameUI).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{
 			Timeout: playwright.Float(5000),
 		})

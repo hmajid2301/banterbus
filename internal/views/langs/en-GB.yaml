@@ -82,6 +82,7 @@ en-GB:
     vote_saved: "Vote saved. Tap Ready when you're sure."
     no_vote_yet: "Tap a player to vote"
     vote_first: "Vote first, then tap Ready"
+    progress: "%{voted} of %{total} have voted. Tallies are revealed after voting."
   reveal:
     voted_for: "You all voted for"
     they_were: "They were"
@@ -94,6 +95,13 @@ en-GB:
     next_in: "Next round in"
     votes: "votes"
     scores_in: "Scores in"
+    most_voted_for: "Most of you voted for"
+    vote_count:
+      zero: "No votes"
+      one: "1 vote"
+      other: "%{count} votes"
+    voted_for_player: "Voted for %{name}"
+    did_not_vote: "Didn't vote"
   newround:
     title: "New Round!"
     type_label: "Round Type:"
@@ -112,6 +120,8 @@ en-GB:
     fibber_escaped: "The fibber got away and scored points!"
     next_in: "Next round in"
     game_over: "Game over"
+    final_results_in: "Final results in"
+    next_type_in: "Next: %{type} in"
   join:
     join_game_room: "Join Game Room"
     join_description: "Enter your nickname and the room code to join the game"

@@ -3,11 +3,11 @@ package sections
 import (
 	"context"
 	"fmt"
+	"github.com/gofrs/uuid/v5"
 	"gitlab.com/hmajid2301/banterbus/internal/service"
 
 	"github.com/invopop/ctxi18n/i18n"
 	"gitlab.com/hmajid2301/banterbus/internal/views/components"
-	"strconv"
 )
 
 templ Reveal(state service.RevealRoleState) {
@@ -19,7 +19,7 @@ templ Reveal(state service.RevealRoleState) {
 						@components.RoundLabel(components.RoundLabelProps{Round: state.Round, RoundType: state.RoundType})
 					</div>
 					<div class="flex items-center gap-2">
-						<span>{ i18n.T(ctx, "reveal.scores_in") }</span>
+						<span>{ revealNextLabel(ctx, state) }</span>
 						@components.CircularTimer(components.CircularTimerProps{
 							InitialSeconds: int(state.Deadline.Seconds()),
 							Size:           "w-11 h-11 sm:w-12 sm:h-12",
@@ -29,7 +29,11 @@ templ Reveal(state service.RevealRoleState) {
 				<div class="flex flex-col items-center space-y-3 text-center">
 					if state.VotedForPlayerNickname != "" {
 						<h1 class="text-2xl font-bold text-white sm:text-3xl">
-							{ i18n.T(ctx, "reveal.voted_for") }
+							if state.Unanimous {
+								{ i18n.T(ctx, "reveal.voted_for") }
+							} else {
+								{ i18n.T(ctx, "reveal.most_voted_for") }
+							}
 							<span class="text-gold">{ state.VotedForPlayerNickname }</span>
 						</h1>
 						<div class="border-gold bg-overlay0 h-20 w-20 rounded-full border-2 sm:h-24 sm:w-24">
@@ -74,11 +78,16 @@ templ Reveal(state service.RevealRoleState) {
 										} else {
 											<div class="text-text2 text-sm italic">{ i18n.T(ctx, "voting.no_answer") }</div>
 										}
+										<div class="text-subtext0 text-xs">
+											if name := nicknameByID(state.Players, p.VotedForID); name != "" {
+												{ i18n.T(ctx, "reveal.voted_for_player", i18n.M{"name": name}) }
+											} else {
+												{ i18n.T(ctx, "reveal.did_not_vote") }
+											}
+										</div>
 									</div>
 									<div class="text-text2 shrink-0 text-sm">
-										<span class="font-bold text-white">{ strconv.Itoa(p.Votes) }</span>
-										{ " " }
-										{ i18n.T(ctx, "reveal.votes") }
+										{ i18n.N(ctx, "reveal.vote_count", p.Votes, i18n.M{"count": p.Votes}) }
 									</div>
 								</div>
 							}
@@ -107,6 +116,28 @@ templ Reveal(state service.RevealRoleState) {
 			</div>
 		</div>
 	</div>
+}
+
+func nicknameByID(players []service.PlayerWithVoting, id uuid.UUID) string {
+	if id == uuid.Nil {
+		return ""
+	}
+	for _, p := range players {
+		if p.ID == id {
+			return p.Nickname
+		}
+	}
+	return ""
+}
+
+// revealNextLabel names what follows the reveal: scores after the last round of
+// a type or once the fibber is caught (mirrors RevealState.determineNextState).
+func revealNextLabel(ctx context.Context, state service.RevealRoleState) string {
+	fibberFound := state.ShouldReveal && state.VotedForPlayerRole == service.FibberRole
+	if state.Round >= 3 || fibberFound {
+		return i18n.T(ctx, "reveal.scores_in")
+	}
+	return i18n.T(ctx, "reveal.next_in")
 }
 
 // TODO: put this somewhere shared

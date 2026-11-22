@@ -24,7 +24,12 @@ templ Scoreboard(players []service.PlayerWithScoring, maxScore int) {
 				<div class="flex-grow">
 					<div class="mb-2 flex items-center justify-between">
 						<span class="text-text2 text-base font-semibold">{ p.Nickname }</span>
-						<span class="text-text2 font-button text-lg font-bold">{ strconv.Itoa(p.Score) }</span>
+						<span class="flex items-baseline gap-2">
+							if p.RoundPoints > 0 {
+								<span class="text-green text-sm font-semibold">+{ strconv.Itoa(p.RoundPoints) }</span>
+							}
+							<span class="text-text2 font-button text-lg font-bold">{ strconv.Itoa(p.Score) }</span>
+						</span>
 					</div>
 					<div class="bg-surface2 h-3 w-full rounded-full">
 						<div class={ scoreBarClass(p.Score, maxScore, i) } style={ calculateWidth(p.Score, maxScore) }></div>

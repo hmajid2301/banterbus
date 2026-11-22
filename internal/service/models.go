@@ -99,13 +99,16 @@ type RevealRoleState struct {
 	VotedForPlayerAvatar   string
 	VotedForPlayerRole     string
 	ShouldReveal           bool
-	Deadline               time.Duration
-	Round                  int
-	RoundType              string
-	PlayerIDs              []uuid.UUID
-	Reactions              []Reaction
-	Question               string
-	Players                []PlayerWithVoting
+	// Unanimous is true when every cast vote went to the revealed player, so the
+	// reveal can say "You all voted" instead of "Most of you voted".
+	Unanimous bool
+	Deadline  time.Duration
+	Round     int
+	RoundType string
+	PlayerIDs []uuid.UUID
+	Reactions []Reaction
+	Question  string
+	Players   []PlayerWithVoting
 }
 
 type Reaction struct {
@@ -129,6 +132,8 @@ type PlayerWithScoring struct {
 	Nickname string
 	Avatar   string
 	Score    int
+	// RoundPoints is how much Score grew since the previous scoreboard.
+	RoundPoints int
 }
 
 type Scoring struct {

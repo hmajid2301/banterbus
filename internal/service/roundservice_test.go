@@ -1586,6 +1586,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 		expectedPlayerNickname string
 		expectedPlayerAvatar   string
 		expectedShouldReveal   bool
+		expectedUnanimous      bool
 	}{
 		{
 			name:                   "Should show reveal state revealing normal player",
@@ -1595,6 +1596,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 			expectedPlayerAvatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
 			expectedPlayerRole:     "normal",
 			expectedShouldReveal:   true,
+			expectedUnanimous:      true,
 		},
 		{
 			name:                   "Should show reveal state revealing fibber player",
@@ -1604,6 +1606,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 			expectedPlayerAvatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
 			expectedPlayerRole:     "fibber",
 			expectedShouldReveal:   true,
+			expectedUnanimous:      true,
 		},
 		{
 			name:                 "Should show reveal state and not reveal any player",
@@ -1685,6 +1688,7 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 				Round:                  1,
 				RoundType:              "free_form",
 				ShouldReveal:           tt.expectedShouldReveal,
+				Unanimous:              tt.expectedUnanimous,
 				Deadline:               time.Until(now),
 				PlayerIDs: []uuid.UUID{
 					defaultOtherPlayerID,
@@ -1715,6 +1719,54 @@ func TestRoundServiceUpdateStateToReveal(t *testing.T) {
 			assert.LessOrEqual(t, int(reveal.Deadline.Seconds()), 15)
 		})
 	}
+
+	t.Run("Should mark the reveal unanimous only when every vote lands on one player", func(t *testing.T) {
+		t.Parallel()
+
+		thirdPlayerID := uuid.Must(uuid.FromString("0193a62a-4dff-774c-850a-b1fe78e2a8d9"))
+		for _, tc := range []struct {
+			name          string
+			votes         [3]int64
+			wantNickname  string
+			wantUnanimous bool
+		}{
+			{name: "all votes on one player", votes: [3]int64{0, 2, 0}, wantNickname: "Player 2", wantUnanimous: true},
+			{name: "majority but split", votes: [3]int64{0, 2, 1}, wantNickname: "Player 2", wantUnanimous: false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				mockStore := mockService.NewMockRoundStore(t)
+				srv := service.NewRoundService(mockStore, mockService.NewMockRandomizer(t), "en-GB")
+				ctx := t.Context()
+				now := time.Now().Add(15 * time.Second)
+
+				mockStore.EXPECT().UpdateStateToReveal(ctx, mock.Anything).Return(db.UpdateStateToRevealResult{}, nil)
+				mockStore.EXPECT().GetLatestRoundByGameStateID(ctx, gameStateID).Return(
+					db.GetLatestRoundByGameStateIDRow{ID: roundID, Round: 1, RoundType: "free_form"}, nil)
+				rows := []db.GetVotingStateRow{}
+				for i, id := range []uuid.UUID{defaultHostPlayerID, defaultOtherPlayerID, thirdPlayerID} {
+					rows = append(rows, db.GetVotingStateRow{
+						GameStateID: gameStateID,
+						PlayerID:    id,
+						Nickname:    fmt.Sprintf("Player %d", i+1),
+						Votes:       tc.votes[i],
+						Role:        pgtype.Text{String: "normal"},
+					})
+				}
+				mockStore.EXPECT().GetVotingState(ctx, roundID).Return(rows, nil)
+				mockStore.EXPECT().GetGameState(ctx, gameStateID).Return(db.GameState{ID: gameStateID}, nil)
+				mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(
+					[]db.GetAllPlayersByGameStateIDRow{{ID: defaultHostPlayerID}}, nil)
+				mockStore.EXPECT().GetRoomByPlayerID(ctx, defaultHostPlayerID).Return(
+					db.Room{HostPlayer: defaultHostPlayerID}, nil)
+
+				reveal, err := srv.UpdateStateToReveal(ctx, gameStateID, now)
+				require.NoError(t, err)
+				assert.Equal(t, tc.wantNickname, reveal.VotedForPlayerNickname)
+				assert.Equal(t, tc.wantUnanimous, reveal.Unanimous)
+			})
+		}
+	})
 
 	t.Run(
 		"Should fail to update state to reveal because we fail to get game state",
@@ -1939,12 +1991,14 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 				},
 			}, nil)
 
-			mockStore.EXPECT().GetFibberByRoundID(ctx, uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aff"))).Return(
-				db.FibbingItPlayerRole{
-					PlayerID: defaultHostPlayerID,
-				},
-				nil,
-			)
+			mockStore.EXPECT().
+				GetFibberByRoundID(ctx, uuid.Must(uuid.FromString("0193ea48-c27f-74bd-8a17-523f69350aff"))).
+				Return(
+					db.FibbingItPlayerRole{
+						PlayerID: defaultHostPlayerID,
+					},
+					nil,
+				)
 			mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 
 			mockStore.EXPECT().UpdateStateToQuestion(ctx, db.UpdateStateToQuestionArgs{
@@ -2033,7 +2087,9 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			Round:     1,
 		}, nil)
 		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(players, nil)
-		mockStore.EXPECT().GetFibberByRoundID(ctx, roundID).Return(db.FibbingItPlayerRole{PlayerID: defaultHostPlayerID}, nil)
+		mockStore.EXPECT().
+			GetFibberByRoundID(ctx, roundID).
+			Return(db.FibbingItPlayerRole{PlayerID: defaultHostPlayerID}, nil)
 		mockRandom.EXPECT().GetFibberIndex(2).Return(1)
 		mockStore.EXPECT().GetRandomQuestionByRound(ctx, db.GetRandomQuestionByRoundParams{
 			GameName:    "fibbing_it",
@@ -2064,37 +2120,41 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 			Players:                players,
 			AlreadyInQuestionState: true,
 		}, nil)
-		mockStore.EXPECT().GetAllPlayersQuestionStateByGameStateID(ctx, gameStateID).Return([]db.GetAllPlayersQuestionStateByGameStateIDRow{
-			{
-				GameStateID:      gameStateID,
-				RoundID:          roundID,
-				Round:            1,
-				RoundType:        "free_form",
-				SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
-				PlayerID:         defaultHostPlayerID,
-				Nickname:         "Player 1",
-				Locale:           pgtype.Text{String: "en-GB", Valid: true},
-				Role:             pgtype.Text{String: service.NormalRole, Valid: true},
-				NormalQuestionID: normalQuestionID,
-				FibberQuestionID: fibberQuestionID,
-			},
-			{
-				GameStateID:      gameStateID,
-				RoundID:          roundID,
-				Round:            1,
-				RoundType:        "free_form",
-				SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
-				PlayerID:         defaultOtherPlayerID,
-				Nickname:         "Player 2",
-				Locale:           pgtype.Text{String: "en-GB", Valid: true},
-				Role:             pgtype.Text{String: service.FibberRole, Valid: true},
-				NormalQuestionID: normalQuestionID,
-				FibberQuestionID: fibberQuestionID,
-			},
-		}, nil)
+		mockStore.EXPECT().
+			GetAllPlayersQuestionStateByGameStateID(ctx, gameStateID).
+			Return([]db.GetAllPlayersQuestionStateByGameStateIDRow{
+				{
+					GameStateID:      gameStateID,
+					RoundID:          roundID,
+					Round:            1,
+					RoundType:        "free_form",
+					SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
+					PlayerID:         defaultHostPlayerID,
+					Nickname:         "Player 1",
+					Locale:           pgtype.Text{String: "en-GB", Valid: true},
+					Role:             pgtype.Text{String: service.NormalRole, Valid: true},
+					NormalQuestionID: normalQuestionID,
+					FibberQuestionID: fibberQuestionID,
+				},
+				{
+					GameStateID:      gameStateID,
+					RoundID:          roundID,
+					Round:            1,
+					RoundType:        "free_form",
+					SubmitDeadline:   pgtype.Timestamp{Time: deadline, Valid: true},
+					PlayerID:         defaultOtherPlayerID,
+					Nickname:         "Player 2",
+					Locale:           pgtype.Text{String: "en-GB", Valid: true},
+					Role:             pgtype.Text{String: service.FibberRole, Valid: true},
+					NormalQuestionID: normalQuestionID,
+					FibberQuestionID: fibberQuestionID,
+				},
+			}, nil)
 		mockStore.EXPECT().GetGameState(ctx, gameStateID).Return(db.GameState{}, nil)
 		mockStore.EXPECT().GetAllPlayersByGameStateID(ctx, gameStateID).Return(players, nil)
-		mockStore.EXPECT().GetRoomByPlayerID(ctx, defaultHostPlayerID).Return(db.Room{HostPlayer: defaultHostPlayerID}, nil)
+		mockStore.EXPECT().
+			GetRoomByPlayerID(ctx, defaultHostPlayerID).
+			Return(db.Room{HostPlayer: defaultHostPlayerID}, nil)
 		mockStore.EXPECT().GetQuestionWithLocalesById(ctx, normalQuestionID).Return([]db.GetQuestionWithLocalesByIdRow{{
 			QuestionID: normalQuestionID,
 			Question:   "persisted normal question",
@@ -2413,9 +2473,11 @@ func TestRoundServiceUpdateStateToQuestion(t *testing.T) {
 				GroupID:    groupID,
 			},
 		}, nil)
-		mockStore.EXPECT().GetRandomQuestionInGroup(ctx, mock.MatchedBy(func(params db.GetRandomQuestionInGroupParams) bool {
-			return params.GroupType == "" && params.GroupID == groupID && params.RoundType == "free_form"
-		})).Return([]db.GetRandomQuestionInGroupRow{}, errors.New("failed to get random question in group"))
+		mockStore.EXPECT().
+			GetRandomQuestionInGroup(ctx, mock.MatchedBy(func(params db.GetRandomQuestionInGroupParams) bool {
+				return params.GroupType == "" && params.GroupID == groupID && params.RoundType == "free_form"
+			})).
+			Return([]db.GetRandomQuestionInGroupRow{}, errors.New("failed to get random question in group"))
 
 		_, err := srv.UpdateStateToQuestion(ctx, gameStateID, deadline, false)
 		assert.Error(t, err)
@@ -2589,10 +2651,11 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 			Deadline:     time.Until(now),
 			Players: []service.PlayerWithScoring{
 				{
-					ID:       defaultHostPlayerID,
-					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
-					Nickname: "Player 1",
-					Score:    100,
+					ID:          defaultHostPlayerID,
+					Avatar:      "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+1",
+					Nickname:    "Player 1",
+					Score:       100,
+					RoundPoints: 100,
 				},
 				{
 					ID:       defaultOtherPlayerID,
@@ -2683,10 +2746,11 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 			Deadline:     time.Until(now),
 			Players: []service.PlayerWithScoring{
 				{
-					ID:       defaultOtherPlayerID,
-					Avatar:   "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
-					Nickname: "Player 2",
-					Score:    150,
+					ID:          defaultOtherPlayerID,
+					Avatar:      "https://api.dicebear.com/9.x/bottts-neutral/svg?radius=20&seed=Player+2",
+					Nickname:    "Player 2",
+					Score:       150,
+					RoundPoints: 150,
 				},
 				{
 					ID:       defaultHostPlayerID,
@@ -2878,6 +2942,56 @@ func TestRoundServiceUpdateStateToScore(t *testing.T) {
 
 		_, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
 		assert.Error(t, err)
+	})
+
+	t.Run("Should report the points gained since the previous scoreboard", func(t *testing.T) {
+		t.Parallel()
+		mockStore := mockService.NewMockRoundStore(t)
+		srv := service.NewRoundService(mockStore, mockService.NewMockRandomizer(t), "en-GB")
+
+		ctx := t.Context()
+		now := time.Now().Add(15 * time.Second)
+		roundID := uuid.Must(uuid.FromString("0193a62a-364e-751a-9088-cf3b9711153e"))
+
+		mockStore.EXPECT().
+			GetAllVotesForRoundByGameStateID(ctx, mock.Anything).
+			Return([]db.GetAllVotesForRoundByGameStateIDRow{
+				{
+					VoterID:    defaultHostPlayerID,
+					VotedForID: defaultOtherPlayerID,
+					FibberID:   defaultOtherPlayerID,
+					RoundID:    roundID,
+				},
+			}, nil)
+		mockStore.EXPECT().
+			GetAllPlayersByGameStateID(ctx, gameStateID).
+			Return([]db.GetAllPlayersByGameStateIDRow{
+				{ID: defaultHostPlayerID, Nickname: "Player 1"},
+				{ID: defaultOtherPlayerID, Nickname: "Player 2"},
+			}, nil)
+		mockStore.EXPECT().
+			GetLatestRoundByGameStateID(ctx, gameStateID).
+			Return(db.GetLatestRoundByGameStateIDRow{ID: roundID, Round: 1, RoundType: "multiple_choice"}, nil)
+		mockStore.EXPECT().CountTotalRoundsByGameStateID(ctx, gameStateID).Return(int64(4), nil)
+		mockStore.EXPECT().
+			GetTotalScoresByGameStateID(ctx, mock.Anything).
+			Return([]db.GetTotalScoresByGameStateIDRow{
+				{PlayerID: defaultHostPlayerID, TotalScore: 250},
+				{PlayerID: defaultOtherPlayerID, TotalScore: 150},
+			}, nil)
+		mockStore.EXPECT().UpdateStateToScore(ctx, mock.Anything).Return(db.UpdateStateToScoreResult{}, nil)
+
+		scoreState, err := srv.UpdateStateToScore(ctx, gameStateID, now, scoring)
+		require.NoError(t, err)
+
+		got := map[uuid.UUID]service.PlayerWithScoring{}
+		for _, p := range scoreState.Players {
+			got[p.ID] = p
+		}
+		assert.Equal(t, 350, got[defaultHostPlayerID].Score)
+		assert.Equal(t, 100, got[defaultHostPlayerID].RoundPoints)
+		assert.Equal(t, 150, got[defaultOtherPlayerID].Score)
+		assert.Equal(t, 0, got[defaultOtherPlayerID].RoundPoints)
 	})
 
 	t.Run("Should fail to update score state, fail to add new scores", func(t *testing.T) {
@@ -3417,7 +3531,11 @@ func TestRoundServiceUpdateStateToWinning(t *testing.T) {
 		deadline := time.Now().UTC().Add(1 * time.Hour)
 
 		_, err = srv.UpdateStateToWinner(ctx, gameID, deadline)
-		assert.ErrorContains(t, err, "game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state")
+		assert.ErrorContains(
+			t,
+			err,
+			"game state must be in FIBBING_IT_REVEAL, FIBBING_IT_SCORING or FIBBING_IT_WINNER state",
+		)
 	})
 
 	t.Run("Should fail to update state to winner state, fail to update state in DB", func(t *testing.T) {

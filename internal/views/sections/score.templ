@@ -16,9 +16,9 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 				<h2 class="text-lg text-white sm:text-xl md:text-2xl lg:text-3xl">{ i18n.T(ctx, "score.scoreboard") }</h2>
 				<div class="text-text2 flex items-center gap-2 text-sm">
 					if state.RoundType == service.RoundTypeMostLikely {
-						{ i18n.T(ctx, "score.game_over") }
+						{ i18n.T(ctx, "score.final_results_in") }
 					} else {
-						{ i18n.T(ctx, "score.next_in") }
+						{ i18n.T(ctx, "score.next_type_in", i18n.M{"type": getRoundTypeName(ctx, nextRoundType(state.RoundType))}) }
 					}
 					@components.CircularTimer(components.CircularTimerProps{
 						InitialSeconds: int(state.Deadline.Seconds()),
@@ -36,4 +36,17 @@ templ Score(state service.ScoreState, player service.PlayerWithScoring, maxScore
 			</div>
 		</div>
 	</div>
+}
+
+// nextRoundType mirrors the service's round order; the score screen only shows
+// once a round type is finished, so the next thing is always a new type.
+func nextRoundType(roundType string) string {
+	switch roundType {
+	case service.RoundTypeFreeForm:
+		return service.RoundTypeMultipleChoice
+	case service.RoundTypeMultipleChoice:
+		return service.RoundTypeMostLikely
+	default:
+		return ""
+	}
 }
