@@ -59,7 +59,6 @@ pt-PT:
     no_answer_yet: "Ainda sem resposta"
     most_likely_prefix: "Quem é mais provável"
   voting:
-    votes: "Votos"
     your_vote: "Seu voto"
     no_answer: "Sem resposta"
     phase: "Quem é o mentiroso?"

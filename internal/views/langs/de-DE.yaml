@@ -70,7 +70,6 @@ de-DE:
     no_answer_yet: "Noch keine Antwort"
     most_likely_prefix: "Wer würde am ehesten"
   voting:
-    votes: "Stimmen"
     answer_label: "Antwort"
     submit_vote: "Stimme abgeben"
     your_vote: "Deine Stimme"

@@ -2,7 +2,6 @@ package components
 
 import (
 	"context"
-	"encoding/json"
 	"github.com/invopop/ctxi18n/i18n"
 )
 
@@ -16,7 +15,6 @@ templ Role(role string, fresh bool) {
 				templ.KV("border-red bg-red/10", role == "fibber"),
 				templ.KV("border-blue bg-blue/10", role != "fibber"),
 				templ.KV("motion-safe:animate-[pulse_1s_ease-in-out_2]", fresh) }
-			data-testid="role-banner"
 		>
 			if role == "fibber" {
 				<i class="hgi hgi-solid hgi-alien text-red text-2xl" aria-hidden="true"></i>
@@ -62,11 +60,6 @@ templ Role(role string, fresh bool) {
 			</div>
 		</div>
 	</div>
-}
-
-func toJSON(v any) string {
-	b, _ := json.Marshal(v)
-	return string(b)
 }
 
 func toRoleI18N(ctx context.Context, role string) string {

@@ -70,7 +70,6 @@ en-GB:
     answer_saved: "Answer saved. Tap “I'm ready” when you're happy."
     no_answer_yet: "No answer yet"
   voting:
-    votes: "Votes"
     answer_label: "Answer"
     submit_vote: "Submit Vote"
     vote_for: "Vote for"
@@ -94,7 +93,6 @@ en-GB:
     question: "The question"
     answers: "Answers"
     next_in: "Next round in"
-    votes: "votes"
     scores_in: "Scores in"
     most_voted_for: "Most of you voted for"
     vote_count:
@@ -124,8 +122,6 @@ en-GB:
     scoreboard: "Scoreboard"
     fibber_caught: "The fibber was caught!"
     fibber_escaped: "The fibber got away and scored points!"
-    next_in: "Next round in"
-    game_over: "Game over"
     final_results_in: "Final results in"
     next_type_in: "Next: %{type} in"
   join:
