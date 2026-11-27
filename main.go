@@ -217,11 +217,12 @@ func mainLogic() error {
 		quizStore := quiz.NewStore()
 		subscriber.EnableQuiz(quizStore)
 		quizHost = &transporthttp.QuizHost{
-			Store:     quizStore,
-			Broadcast: subscriber,
-			PublicURL: conf.App.PublicURL,
-			Audience:  conf.App.QuizAudience,
-			Logger:    logger,
+			Store:         quizStore,
+			Broadcast:     subscriber,
+			PublicURL:     conf.App.PublicURL,
+			Audience:      conf.App.QuizAudience,
+			AllowedOrigin: conf.App.QuizAllowedOrigin,
+			Logger:        logger,
 		}
 		go func() {
 			ticker := time.NewTicker(time.Minute)

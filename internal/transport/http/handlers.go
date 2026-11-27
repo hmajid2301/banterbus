@@ -180,8 +180,7 @@ func (s *Server) setupHTTPRoutes(
 		quizAuth := m
 		quizAuth.TokenAudience = config.QuizHost.Audience
 		quizAuth.TokenRefresher = nil
-		quizGroup := router.Group("quiz-host", bearerOnly, quizAuth.ValidateJWT)
-		config.QuizHost.register(quizGroup)
+		config.QuizHost.register(router, bearerOnly, quizAuth.ValidateJWT)
 	}
 
 	s.registerDebugRoutes(router)

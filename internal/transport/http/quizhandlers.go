@@ -29,11 +29,12 @@ type QuizBroadcaster interface {
 // QuizHost serves the presenter JSON API. Sessions belong to the token
 // subject that created them.
 type QuizHost struct {
-	Store     *quiz.Store
-	Broadcast QuizBroadcaster
-	PublicURL string
-	Audience  string
-	Logger    *slog.Logger
+	Store         *quiz.Store
+	Broadcast     QuizBroadcaster
+	PublicURL     string
+	Audience      string
+	AllowedOrigin string
+	Logger        *slog.Logger
 }
 
 type createSessionRequest struct {
@@ -56,12 +57,63 @@ type quizErrorDetail struct {
 	Message string `json:"message"`
 }
 
-func (h *QuizHost) register(group *middleware.Group) {
-	group.Handle("POST /api/quiz/sessions", http.HandlerFunc(h.create))
-	group.Handle("PUT /api/quiz/sessions/{id}/quiz", http.HandlerFunc(h.replace))
-	group.Handle("GET /api/quiz/sessions/{id}", http.HandlerFunc(h.view))
-	group.Handle("POST /api/quiz/sessions/{id}/actions", http.HandlerFunc(h.action))
-	group.Handle("GET /api/quiz/sessions/{id}/recording", http.HandlerFunc(h.recording))
+func (h *QuizHost) register(router *middleware.Router, auth ...func(http.Handler) http.Handler) {
+	group := router.Group("quiz-host", auth...)
+	if h.AllowedOrigin != "" {
+		group = router.Group("quiz-host", append([]func(http.Handler) http.Handler{h.cors}, auth...)...)
+	}
+	route := func(method, path string, handler http.HandlerFunc) {
+		group.Handle(method+" "+path, handler)
+		if h.AllowedOrigin != "" {
+			router.HandleFunc("OPTIONS "+path, h.preflight(method))
+		}
+	}
+	route(http.MethodPost, "/api/quiz/sessions", h.create)
+	route(http.MethodPut, "/api/quiz/sessions/{id}/quiz", h.replace)
+	route(http.MethodGet, "/api/quiz/sessions/{id}", h.view)
+	route(http.MethodPost, "/api/quiz/sessions/{id}/actions", h.action)
+	route(http.MethodGet, "/api/quiz/sessions/{id}/recording", h.recording)
+}
+
+func (h *QuizHost) matchesOrigin(r *http.Request) bool {
+	origins := r.Header.Values("Origin")
+	return len(origins) == 1 && origins[0] == h.AllowedOrigin
+}
+
+func (h *QuizHost) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin")
+		// ServeMux matches HEAD to GET too; do not grant it CORS.
+		if r.Method != http.MethodHead && h.matchesOrigin(r) {
+			w.Header().Set("Access-Control-Allow-Origin", h.AllowedOrigin)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (h *QuizHost) preflight(method string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
+		methods := r.Header.Values("Access-Control-Request-Method")
+		if !h.matchesOrigin(r) || len(methods) != 1 || methods[0] != method {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		for _, line := range r.Header.Values("Access-Control-Request-Headers") {
+			for _, name := range strings.Split(line, ",") {
+				switch strings.ToLower(strings.TrimSpace(name)) {
+				case "authorization", "content-type":
+				default:
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+			}
+		}
+		w.Header().Set("Access-Control-Allow-Origin", h.AllowedOrigin)
+		w.Header().Set("Access-Control-Allow-Methods", method)
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 // bearerOnly drops cookies so session-cookie auth and refresh cannot
@@ -203,13 +255,19 @@ func (h *QuizHost) replace(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, createSessionResponse{ID: sess.ID, JoinURL: h.joinURL(sess), Digest: digest})
 }
 
-func (h *QuizHost) hostView(sess *quiz.Session) quiz.HostView {
+type hostViewResponse struct {
+	quiz.HostView
+	QuizDigest string `json:"quizDigest"`
+}
+
+func (h *QuizHost) hostView(sess *quiz.Session) hostViewResponse {
 	sess.Mu.Lock()
 	v := sess.Game.HostView(time.Now())
+	digest := sess.Game.Digest()
 	sess.Mu.Unlock()
 	v.SessionID = sess.ID
 	v.JoinURL = h.joinURL(sess)
-	return v
+	return hostViewResponse{HostView: v, QuizDigest: digest}
 }
 
 func (h *QuizHost) view(w http.ResponseWriter, r *http.Request) {

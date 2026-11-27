@@ -78,7 +78,8 @@ type App struct {
 	PublicURL string
 	// QuizAudience is the aud every quiz host token must carry. Restrict who
 	// can obtain such tokens at the identity provider (e.g. allowed groups).
-	QuizAudience string
+	QuizAudience      string
+	QuizAllowedOrigin string
 }
 
 type Timings struct {
@@ -107,16 +108,17 @@ type In struct {
 	Retries   int `env:"BANTERBUS_RETRIES, default=3"`
 	BaseDelay int `env:"BANTERBUS_BASE_DELAY_IN_MS, default=100"`
 
-	Environment   string `env:"BANTERBUS_ENVIRONMENT, default=production"`
-	LogLevel      string `env:"BANTERBUS_LOG_LEVEL, default=info"`
-	Host          string `env:"BANTERBUS_WEBSERVER_HOST, default=0.0.0.0"`
-	Port          int    `env:"BANTERBUS_WEBSERVER_PORT, default=8080"`
-	DefaultLocale string `env:"BANTERBUS_DEFAULT_LOCALE, default=en-GB"`
-	DefaultGame   string `env:"BANTERBUS_DEFAULT_GAME, default=fibbing_it"`
-	MaxRounds     int    `env:"BANTERBUS_MAX_ROUNDS, default=3"`
-	AutoReconnect bool   `env:"BANTERBUS_AUTO_RECONNECT, default=false"`
-	PublicURL     string `env:"BANTERBUS_PUBLIC_URL"`
-	QuizAudience  string `env:"BANTERBUS_QUIZ_AUDIENCE"`
+	Environment       string `env:"BANTERBUS_ENVIRONMENT, default=production"`
+	LogLevel          string `env:"BANTERBUS_LOG_LEVEL, default=info"`
+	Host              string `env:"BANTERBUS_WEBSERVER_HOST, default=0.0.0.0"`
+	Port              int    `env:"BANTERBUS_WEBSERVER_PORT, default=8080"`
+	DefaultLocale     string `env:"BANTERBUS_DEFAULT_LOCALE, default=en-GB"`
+	DefaultGame       string `env:"BANTERBUS_DEFAULT_GAME, default=fibbing_it"`
+	MaxRounds         int    `env:"BANTERBUS_MAX_ROUNDS, default=3"`
+	AutoReconnect     bool   `env:"BANTERBUS_AUTO_RECONNECT, default=false"`
+	PublicURL         string `env:"BANTERBUS_PUBLIC_URL"`
+	QuizAudience      string `env:"BANTERBUS_QUIZ_AUDIENCE"`
+	QuizAllowedOrigin string `env:"BANTERBUS_QUIZ_ALLOWED_ORIGIN"`
 
 	JWKSURL     string `env:"BANTERBUS_JWKS_URL"`
 	AdminGroup  string `env:"BANTERBUS_JWT_ADMIN_GROUP, default=admin"`
@@ -205,16 +207,17 @@ func LoadConfig(ctx context.Context) (Config, error) {
 			Scopes:       input.OIDCScopes,
 		},
 		App: App{
-			Environment:   input.Environment,
-			LogLevel:      parseLogLevel(input.LogLevel),
-			DefaultLocale: i18n.Code(input.DefaultLocale),
-			DefaultGame:   input.DefaultGame,
-			MaxRounds:     input.MaxRounds,
-			AutoReconnect: input.AutoReconnect,
-			PublicURL:     strings.TrimRight(input.PublicURL, "/"),
-			QuizAudience:  input.QuizAudience,
-			BaseDelay:     time.Millisecond * time.Duration(input.BaseDelay),
-			Retries:       input.Retries,
+			Environment:       input.Environment,
+			LogLevel:          parseLogLevel(input.LogLevel),
+			DefaultLocale:     i18n.Code(input.DefaultLocale),
+			DefaultGame:       input.DefaultGame,
+			MaxRounds:         input.MaxRounds,
+			AutoReconnect:     input.AutoReconnect,
+			PublicURL:         strings.TrimRight(input.PublicURL, "/"),
+			QuizAudience:      input.QuizAudience,
+			QuizAllowedOrigin: input.QuizAllowedOrigin,
+			BaseDelay:         time.Millisecond * time.Duration(input.BaseDelay),
+			Retries:           input.Retries,
 		},
 		Timings: Timings{
 			ShowQuestionScreenFor:   input.ShowQuestionScreenFor,
@@ -241,6 +244,15 @@ func validateServerConfig(cfg In) error {
 	hostIP := net.ParseIP(cfg.Host)
 	if hostIP == nil {
 		return fmt.Errorf("expected valid IPv4 address but received: %v", hostIP)
+	}
+
+	if raw := cfg.QuizAllowedOrigin; raw != "" {
+		u, err := url.Parse(raw)
+		loopback := u != nil && (u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback())
+		if err != nil || (u.Scheme != "https" && !(u.Scheme == "http" && loopback)) ||
+			u.Hostname() == "" || u.User != nil || raw != u.Scheme+"://"+u.Host || strings.Contains(u.Host, "*") {
+			return fmt.Errorf("BANTERBUS_QUIZ_ALLOWED_ORIGIN must be one exact HTTPS origin (or loopback HTTP)")
+		}
 	}
 
 	if cfg.PublicURL != "" {
