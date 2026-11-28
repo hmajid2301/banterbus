@@ -129,11 +129,12 @@ tasks:
       BANTERBUS_AUTO_RECONNECT: false
     cmds:
       - mkdir -p coverage/e2e
+      # Inline: shell.nix exports BANTERBUS_AUTO_RECONNECT=true, which beats task env.
       - |
         BANTERBUS_WEBSERVER_PORT=8081 concurrently \
           --names "SERVER,TESTS" \
           --success first \
-          "BANTERBUS_WEBSERVER_PORT=8081 task run" --kill-others \
+          "BANTERBUS_WEBSERVER_PORT=8081 BANTERBUS_AUTO_RECONNECT=false task run" --kill-others \
            "until curl -sSf http://localhost:8081/health >/dev/null; do sleep 2; done && \
             gotestsum --format testname --hide-summary=skipped --packages='./tests/e2e' -- \
               -coverprofile coverage/e2e-tests.out \
