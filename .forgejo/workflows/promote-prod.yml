@@ -1,0 +1,29 @@
+name: Promote to prod
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA already published from main
+        required: true
+enable-openid-connect: true
+jobs:
+  promote:
+    if: forgejo.ref == 'refs/heads/main'
+    runs-on: nix
+    env:
+      AUD: u:1:b65306c5-5dad-4d5b-99fb-3166ce4f83f3
+      SHA: ${{ inputs.sha }}
+    steps:
+      - name: Fetch registry JWT
+        run: |
+          jwt=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r .value)
+          echo "::add-mask::$jwt"
+          echo "REGISTRY_CREDS=jwt:$jwt" >> "$FORGEJO_ENV"
+          echo "IMAGE=${FORGEJO_SERVER_URL#https://}/$FORGEJO_REPOSITORY" >> "$FORGEJO_ENV"
+      - name: Promote to prod
+        run: |
+          tag="prod-$SHA-$(date +%s)"
+          skopeo --insecure-policy --tmpdir "$RUNNER_TEMP" copy --src-creds "$REGISTRY_CREDS" --dest-creds "$REGISTRY_CREDS" \
+            "docker://$IMAGE:$SHA" "docker://$IMAGE:$tag"
+          echo "Promoted \`$IMAGE:$tag\`" >> "$FORGEJO_STEP_SUMMARY"

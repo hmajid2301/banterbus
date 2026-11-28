@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+  workflow_dispatch: {}
+concurrency:
+  group: ci-${{ forgejo.ref }}
+  cancel-in-progress: true
+enable-openid-connect: true
+jobs:
+  ci:
+    uses: hmajid2301/ci/.forgejo/workflows/go-ci.yml@main
+    with:
+      unit: task tests:unit -- -args -test.gocoverdir="$PWD/coverage" -test.parallel 10
+      integration: task tests:integration -- -args -test.gocoverdir="$PWD/coverage" -test.parallel 10
+      e2e: task tests:e2e -- -timeout 20m
+      env: |
+        CGO_ENABLED=0
+        BANTERBUS_DB_PORT=15432
+        BANTERBUS_REDIS_ADDRESS=localhost:16379
+        BANTERBUS_PLAYWRIGHT_HEADLESS=true
+        SHOW_VOTING_SCREEN_FOR=10s
+        OTEL_EXPORTER_OTLP_ENDPOINT=
+  generate:
+    if: forgejo.event_name == 'pull_request'
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: nix develop -c task generate
+      - run: git diff --exit-code
+  publish:
+    if: forgejo.ref == 'refs/heads/main'
+    needs: ci
+    runs-on: nix
+    env:
+      AUD: u:1:b65306c5-5dad-4d5b-99fb-3166ce4f83f3
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - name: Fetch registry JWT
+        run: |
+          jwt=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r .value)
+          echo "::add-mask::$jwt"
+          echo "REGISTRY_CREDS=jwt:$jwt" >> "$FORGEJO_ENV"
+          echo "IMAGE=${FORGEJO_SERVER_URL#https://}/$FORGEJO_REPOSITORY" >> "$FORGEJO_ENV"
+      - run: nix build .#container
+      - name: Publish
+        run: skopeo --insecure-policy --tmpdir "$RUNNER_TEMP" copy --dest-creds "$REGISTRY_CREDS" docker-archive:result "docker://$IMAGE:$FORGEJO_SHA"
+      - name: Promote to dev
+        run: |
+          tag="dev-$FORGEJO_SHA-$(date +%s)"
+          skopeo --insecure-policy --tmpdir "$RUNNER_TEMP" copy --src-creds "$REGISTRY_CREDS" --dest-creds "$REGISTRY_CREDS" \
+            "docker://$IMAGE:$FORGEJO_SHA" "docker://$IMAGE:$tag"
+          echo "Promoted \`$IMAGE:$tag\`" >> "$FORGEJO_STEP_SUMMARY"
