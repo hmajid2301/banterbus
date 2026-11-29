@@ -1,6 +1,6 @@
 services:
   redis:
-    image: redis:8.10.2
+    image: redis:8.12.0
     profiles:
       - test
     ports:
@@ -12,7 +12,7 @@ services:
       retries: 5
 
   postgres:
-    image: postgres:17.11
+    image: postgres:17.12
     profiles:
       - test
     ports:
@@ -81,7 +81,7 @@ services:
     restart: "no"
 
   seed-data:
-    image: postgres:17.11
+    image: postgres:17.12
     profiles: [test]
     depends_on:
       migrate:
@@ -97,7 +97,7 @@ services:
     restart: "no"
 
   oauth2:
-    image: ghcr.io/navikt/mock-oauth2-server:6.0.3
+    image: ghcr.io/navikt/mock-oauth2-server:6.1.5
     profiles:
       - test
     ports:
@@ -157,7 +157,7 @@ services:
       - 44301:8081
 
   alloy:
-    image: grafana/alloy:v1.20.0
+    image: grafana/alloy:v1.22.0
     profiles:
       - monitoring
     command:
@@ -180,7 +180,7 @@ services:
       - mimir
 
   mimir:
-    image: grafana/mimir:3.2.1
+    image: grafana/mimir:3.2.6
     profiles:
       - monitoring
     command:
@@ -197,7 +197,7 @@ services:
       - mimir-data:/data
 
   grafana:
-    image: grafana/grafana:13.2.2
+    image: grafana/grafana:13.3.2
     profiles:
       - monitoring
     ports:
@@ -212,7 +212,7 @@ services:
      - grafana-data:/var/lib/grafana
 
   tempo:
-    image: grafana/tempo:3.0.3
+    image: grafana/tempo:3.1.1
     profiles:
       - monitoring
     command: ["-config.file=/etc/tempo.yaml"]
@@ -226,7 +226,7 @@ services:
     #   retries: 20
 
   loki:
-    image: grafana/loki:3.7.8
+    image: grafana/loki:3.7.11
     profiles:
       - monitoring
     command: ["-config.file=/etc/loki/loki-config.yaml"]
