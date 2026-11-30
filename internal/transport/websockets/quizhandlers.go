@@ -30,6 +30,12 @@ func (s *Subscriber) EnableQuiz(store *quiz.Store) {
 	s.quiz = &quizRuntime{store: store, pending: map[string]bool{}}
 }
 
+func (s *Subscriber) persistQuiz(ctx context.Context, sess *quiz.Session) {
+	if err := s.quiz.store.Persist(ctx, sess); err != nil {
+		s.logger.WarnContext(ctx, "failed to persist quiz session", slog.Any("error", err))
+	}
+}
+
 func (s *Subscriber) quizSession(playerID uuid.UUID) (*quiz.Session, bool) {
 	if s.quiz == nil || playerID == uuid.Nil {
 		return nil, false
@@ -74,6 +80,7 @@ func (j *QuizJoin) Handle(ctx context.Context, client *Client, sub *Subscriber) 
 	if err != nil {
 		return sub.quizError(ctx, client.playerID, err)
 	}
+	sub.persistQuiz(ctx, sess)
 
 	if err := sub.sendQuizView(ctx, sess, client.playerID); err != nil {
 		return err
@@ -116,6 +123,7 @@ func (a *QuizAnswer) Handle(ctx context.Context, client *Client, sub *Subscriber
 		// Re-send the authoritative view so a stale screen corrects itself.
 		return errors.Join(sub.quizError(ctx, client.playerID, err), sub.sendQuizView(ctx, sess, client.playerID))
 	}
+	sub.persistQuiz(ctx, sess)
 	return sub.sendQuizView(ctx, sess, client.playerID)
 }
 

@@ -221,6 +221,7 @@ func (h *QuizHost) create(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	h.persist(r.Context(), sess)
 	writeJSON(w, http.StatusCreated, createSessionResponse{
 		ID: sess.ID, JoinURL: h.joinURL(sess), Digest: sess.Game.Digest(),
 	})
@@ -252,7 +253,14 @@ func (h *QuizHost) replace(w http.ResponseWriter, r *http.Request) {
 		sess.Game = quiz.NewGame(q, sess.Game.Skin())
 	}
 	sess.Mu.Unlock()
+	h.persist(r.Context(), sess)
 	writeJSON(w, http.StatusOK, createSessionResponse{ID: sess.ID, JoinURL: h.joinURL(sess), Digest: digest})
+}
+
+func (h *QuizHost) persist(ctx context.Context, sess *quiz.Session) {
+	if err := h.Store.Persist(ctx, sess); err != nil {
+		h.Logger.WarnContext(ctx, "failed to persist quiz session", slog.Any("error", err))
+	}
 }
 
 type hostViewResponse struct {
@@ -299,6 +307,7 @@ func (h *QuizHost) action(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	h.persist(r.Context(), sess)
 	if err := h.Broadcast.BroadcastQuiz(context.WithoutCancel(r.Context()), sess); err != nil {
 		h.Logger.WarnContext(r.Context(), "failed to broadcast quiz state", slog.Any("error", err))
 	}

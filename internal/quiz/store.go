@@ -63,12 +63,13 @@ type Store struct {
 	ActionLimit *Limiter
 	CreateLimit *Limiter
 
-	misses   *Limiter
-	mu       sync.Mutex
-	byID     map[string]*Session
-	byToken  map[string]*Session
-	byPlayer map[uuid.UUID]*Session
-	players  map[uuid.UUID]*playerLock
+	misses    *Limiter
+	persister Persister
+	mu        sync.Mutex
+	byID      map[string]*Session
+	byToken   map[string]*Session
+	byPlayer  map[uuid.UUID]*Session
+	players   map[uuid.UUID]*playerLock
 }
 
 type playerLock struct {

@@ -1,4 +1,4 @@
-// Package quiz implements a presenter-driven, in-memory audience quiz.
+// Package quiz implements a presenter-driven audience quiz, held in memory and persisted to Redis.
 package quiz
 
 import (

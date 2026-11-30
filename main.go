@@ -211,10 +211,17 @@ func mainLogic() error {
 		tokenAudience = conf.OIDC.ClientID
 	}
 
-	// INFO: quiz mode is in memory, so it assumes a single instance per environment.
+	// INFO: quiz sessions live in memory and are written through to Redis so they survive a restart.
+	// They still assume a single instance per environment.
 	var quizHost *transporthttp.QuizHost
 	if conf.App.PublicURL != "" {
 		quizStore := quiz.NewStore()
+		quizStore.SetPersister(quiz.RedisPersister{Client: redisClient.Redis})
+		restored, err := quizStore.Load(ctx, time.Now())
+		if err != nil {
+			logger.WarnContext(ctx, "failed to restore some quiz sessions", slog.Any("error", err))
+		}
+		logger.InfoContext(ctx, "restored quiz sessions", slog.Int("count", restored))
 		subscriber.EnableQuiz(quizStore)
 		quizHost = &transporthttp.QuizHost{
 			Store:         quizStore,
