@@ -13,6 +13,7 @@ type Snapshot struct {
 	Token   string       `json:"token"`
 	Owner   string       `json:"owner"`
 	Created time.Time    `json:"created"`
+	Active  time.Time    `json:"active"`
 	Quiz    Quiz         `json:"quiz"`
 	Skin    string       `json:"skin"`
 	Players []playerSnap `json:"players"`
@@ -49,7 +50,7 @@ type roundSnap struct {
 func (sess *Session) Snapshot() Snapshot {
 	g := sess.Game
 	s := Snapshot{
-		ID: sess.ID, Token: sess.Token, Owner: sess.Owner, Created: sess.Created,
+		ID: sess.ID, Token: sess.Token, Owner: sess.Owner, Created: sess.Created, Active: sess.Active,
 		Quiz: g.quiz, Skin: g.skin, Current: g.current, Stage: int(g.stage), Winner: g.winner, Seq: g.seq,
 		Players: make([]playerSnap, len(g.players)),
 		Rounds:  make([]*roundSnap, len(g.rounds)),
@@ -122,7 +123,11 @@ func (s Snapshot) session() (*Session, error) {
 	if g.current >= 0 && g.rounds[g.current] == nil {
 		return nil, fmt.Errorf("%w: corrupt snapshot", ErrInvalid)
 	}
-	return &Session{ID: s.ID, Token: s.Token, Owner: s.Owner, Created: s.Created, Game: g}, nil
+	active := s.Active
+	if active.IsZero() {
+		active = s.Created
+	}
+	return &Session{ID: s.ID, Token: s.Token, Owner: s.Owner, Created: s.Created, Active: active, Game: g}, nil
 }
 
 // Restore adds sessions from snapshots, skipping expired or invalid ones.
@@ -133,7 +138,11 @@ func (s *Store) Restore(snaps []Snapshot, now time.Time) (int, error) {
 	restored := 0
 	var errs []error
 	for _, snap := range snaps {
-		if now.Sub(snap.Created) >= SessionTTL || len(s.byID) >= maxSessions {
+		active := snap.Active
+		if active.IsZero() {
+			active = snap.Created
+		}
+		if now.Sub(active) >= SessionTTL || len(s.byID) >= maxSessions {
 			continue
 		}
 		if _, taken := s.byID[snap.ID]; taken {

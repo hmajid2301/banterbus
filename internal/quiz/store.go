@@ -14,7 +14,8 @@ import (
 )
 
 const (
-	SessionTTL     = 24 * time.Hour
+	// SessionTTL is how long a room survives without activity.
+	SessionTTL     = time.Hour
 	tokenLength    = 6
 	tokenAlphabet  = "0123456789abcdefghjkmnpqrstvwxyz"
 	sessionIDBytes = 16
@@ -52,6 +53,7 @@ type Session struct {
 	Token   string
 	Owner   string
 	Created time.Time
+	Active  time.Time
 	Game    *Game
 }
 
@@ -112,7 +114,14 @@ func (s *Store) Create(owner string, q Quiz, skin string, now time.Time) (*Sessi
 	if err != nil {
 		return nil, err
 	}
-	sess := &Session{ID: hex.EncodeToString(idBytes), Token: token, Owner: owner, Created: now, Game: NewGame(q, skin)}
+	sess := &Session{
+		ID:      hex.EncodeToString(idBytes),
+		Token:   token,
+		Owner:   owner,
+		Created: now,
+		Active:  now,
+		Game:    NewGame(q, skin),
+	}
 	s.byID[sess.ID] = sess
 	s.byToken[token] = sess
 	return sess, nil
@@ -221,12 +230,15 @@ func (s *Store) lockPlayer(id uuid.UUID) func() {
 	}
 }
 
-// Expire drops sessions older than SessionTTL.
+// Expire drops sessions idle for SessionTTL.
 func (s *Store) Expire(now time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for id, sess := range s.byID {
-		if now.Sub(sess.Created) < SessionTTL {
+		sess.Mu.Lock()
+		idle := now.Sub(sess.Active)
+		sess.Mu.Unlock()
+		if idle < SessionTTL {
 			continue
 		}
 		delete(s.byID, id)

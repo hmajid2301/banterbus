@@ -103,7 +103,7 @@ func TestRestoreSkipsExpiredAndDuplicate(t *testing.T) {
 	live := sess.Snapshot()
 	sess.Mu.Unlock()
 	old := live
-	old.ID, old.Token, old.Created = "old", "zzzzzz", now.Add(-SessionTTL)
+	old.ID, old.Token, old.Created, old.Active = "old", "zzzzzz", now.Add(-SessionTTL), now.Add(-SessionTTL)
 
 	n, err := s.Restore([]Snapshot{live, old}, now)
 	require.NoError(t, err)
@@ -117,4 +117,22 @@ func TestRestoreRejectsCorruptSnapshot(t *testing.T) {
 	n, err := s.Restore([]Snapshot{snap}, now)
 	require.Error(t, err)
 	assert.Equal(t, 0, n)
+}
+
+func TestExpireDropsIdleNotOld(t *testing.T) {
+	now := time.Now()
+	s := NewStore()
+	busy, err := s.Create("owner", snapshotQuiz(), SkinNeutral, now.Add(-3*SessionTTL))
+	require.NoError(t, err)
+	busy.Active = now.Add(-SessionTTL / 2)
+	idle, err := s.Create("owner", snapshotQuiz(), SkinNeutral, now.Add(-SessionTTL/2))
+	require.NoError(t, err)
+	idle.Active = now.Add(-SessionTTL)
+
+	s.Expire(now)
+
+	_, ok := s.Get(busy.ID)
+	assert.True(t, ok)
+	_, ok = s.Get(idle.ID)
+	assert.False(t, ok)
 }

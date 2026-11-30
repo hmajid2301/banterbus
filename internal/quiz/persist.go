@@ -21,7 +21,7 @@ type Persister interface {
 // SetPersister makes the store write every change through p.
 func (s *Store) SetPersister(p Persister) { s.persister = p }
 
-// Persist writes the session's current state. Holding sess.Mu across the
+// Persist marks the session active and writes its current state. Holding sess.Mu across the
 // write keeps writes in the same order as the changes they record.
 func (s *Store) Persist(ctx context.Context, sess *Session) error {
 	if s.persister == nil {
@@ -29,13 +29,10 @@ func (s *Store) Persist(ctx context.Context, sess *Session) error {
 	}
 	sess.Mu.Lock()
 	defer sess.Mu.Unlock()
-	ttl := SessionTTL - time.Since(sess.Created)
-	if ttl <= 0 {
-		return nil
-	}
+	sess.Active = time.Now()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
-	return s.persister.Save(ctx, sess.Snapshot(), ttl)
+	return s.persister.Save(ctx, sess.Snapshot(), SessionTTL)
 }
 
 // Load restores persisted sessions into the store.
