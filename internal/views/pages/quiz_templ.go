@@ -49,7 +49,7 @@ func Quiz(languages map[string]string, environment string, token string) templ.C
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"quiz\"><div id=\"quiz-status\" role=\"status\" aria-live=\"polite\" class=\"sr-only\"></div><div id=\"quiz-root\"><div class=\"quiz-skin quiz-neutral space-y-4\"><h2 class=\"quiz-display text-center text-2xl\">Join the quiz</h2><form hx-ws:send hx-vals='{ \"message_type\": \"quiz_join\" }' class=\"quiz-panel space-y-4\"><input type=\"hidden\" name=\"join_token\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"quiz\"><div id=\"quiz-status\" role=\"status\" aria-live=\"polite\" class=\"sr-only\"></div><div id=\"quiz-root\"><div class=\"quiz-skin quiz-neutral space-y-4\"><h2 class=\"quiz-display text-text text-center text-3xl\">Join the quiz</h2><form hx-ws:send hx-vals='{ \"message_type\": \"quiz_join\" }' class=\"quiz-panel space-y-4\"><input type=\"hidden\" name=\"join_token\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

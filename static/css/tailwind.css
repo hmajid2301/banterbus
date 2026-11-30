@@ -191,39 +191,31 @@ input[type="search"]::-webkit-search-decoration {
   display: none;
 }
 
-/* Live quiz skins. Keep values in sync with the SIMD deck's styles/quiz-theme.css. */
+/* Live quiz skins: Catppuccin surfaces shared with the rest of Banterbus; skins only change the accent. */
 .quiz-neutral {
-  --quiz-bg: #f6f7f9;
-  --quiz-panel: #fff;
-  --quiz-ink: #192b3d;
-  --quiz-muted: #42566b;
-  --quiz-accent: #075c8b;
-  --quiz-accent-ink: #fff;
-  --quiz-line: #697b8b;
-  --quiz-display: "DM Sans", system-ui, sans-serif;
-  --quiz-radius: 10px;
-  --quiz-shadow: none;
+  --quiz-panel: #1e1e2e;
+  --quiz-ink: #cdd6f4;
+  --quiz-muted: #a6adc8;
+  --quiz-accent: #89b4fa;
+  --quiz-accent-ink: #11111b;
+  --quiz-line: #45475a;
+  --quiz-radius: 0.75rem;
+  --quiz-shadow: 0 4px 0 0 #181825;
 }
 
 .quiz-arcade {
-  --quiz-bg: #2c5cc5;
-  --quiz-panel: #0b1b2b;
-  --quiz-ink: #fff;
-  --quiz-muted: #eaf2ff;
-  --quiz-accent: #fddd00;
-  --quiz-accent-ink: #0b1b2b;
-  --quiz-line: #fff;
-  --quiz-display: "Pixelify Sans", ui-monospace, monospace;
+  --quiz-panel: #1e1e2e;
+  --quiz-ink: #cdd6f4;
+  --quiz-muted: #bac2de;
+  --quiz-accent: #f9e2af;
+  --quiz-accent-ink: #11111b;
+  --quiz-line: #f9e2af;
   --quiz-radius: 0;
-  --quiz-shadow: 6px 6px #04121c;
+  --quiz-shadow: 4px 4px 0 0 #11111b;
 }
 
 .quiz-skin {
-  background: var(--quiz-bg);
   color: var(--quiz-ink);
-  border-radius: var(--quiz-radius);
-  padding: 1rem;
-  font-family: "DM Sans", system-ui, sans-serif;
 }
 
 .quiz-panel {
@@ -235,8 +227,23 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .quiz-display {
-  font-family: var(--quiz-display);
-  font-weight: 700;
+  font-family: "Coiny", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.quiz-prompt {
+  font-family: "Noyh R Black", system-ui, sans-serif;
+  line-height: 1.3;
+}
+
+.quiz-accent {
+  color: var(--quiz-accent);
+}
+
+.quiz-chip {
+  background: #313244;
+  border-radius: 9999px;
+  padding: 0.125rem 0.75rem;
 }
 
 .quiz-muted {
@@ -271,10 +278,18 @@ button.quiz-choice:disabled {
   color: var(--quiz-accent-ink);
 }
 
+.quiz-choice:not(:disabled):hover {
+  border-color: var(--quiz-accent);
+}
+
 .quiz-letter {
-  font-family: var(--quiz-display);
-  font-weight: 700;
+  font-family: "Coiny", system-ui, sans-serif;
   min-width: 1.5rem;
+  color: var(--quiz-accent);
+}
+
+.quiz-choice.quiz-selected .quiz-letter {
+  color: inherit;
 }
 
 [x-cloak] {

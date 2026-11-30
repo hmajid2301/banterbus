@@ -29,16 +29,16 @@ templ Quiz(v quiz.AudienceView, skin string) {
 
 templ quizWaiting(v quiz.AudienceView) {
 	<div class="quiz-panel space-y-2">
-		<h2 class="quiz-display text-2xl">You're in, { v.Nickname }!</h2>
-		<p>Waiting for the presenter to start.</p>
+		<h2 class="quiz-display text-2xl">You're in, <span class="quiz-accent">{ v.Nickname }</span>!</h2>
+		<p class="quiz-muted">Waiting for the presenter to start.</p>
 	</div>
 	<div class="quiz-panel space-y-2">
-		<p>{ strconv.Itoa(v.Joined) } joined</p>
+		<p><span class="quiz-display quiz-accent text-3xl">{ strconv.Itoa(v.Joined) }</span> joined</p>
 		if len(v.RecentNicknames) > 0 {
-			<p class="quiz-muted">Latest:</p>
-			<ul class="quiz-muted">
+			<p class="quiz-muted text-sm">Latest</p>
+			<ul class="flex flex-wrap gap-2">
 				for _, name := range v.RecentNicknames {
-					<li>{ name }</li>
+					<li class="quiz-chip">{ name }</li>
 				}
 			</ul>
 		}
@@ -47,7 +47,7 @@ templ quizWaiting(v quiz.AudienceView) {
 
 templ quizQuestionHeader(q *quiz.AudienceQuestion) {
 	<p class="quiz-muted text-sm">Question { strconv.Itoa(q.Number) } of { strconv.Itoa(q.Total) }</p>
-	<h2 class="quiz-display text-xl sm:text-2xl">{ q.Prompt }</h2>
+	<h2 class="quiz-prompt text-xl sm:text-2xl">{ q.Prompt }</h2>
 	if q.Rule != "" {
 		<p class="quiz-muted">{ q.Rule }</p>
 	}
@@ -82,9 +82,9 @@ templ quizQuestion(v quiz.AudienceView) {
 				}
 			</ul>
 			if v.MyChoice != nil {
-				<p class="quiz-display">Answer locked. Results after the reveal.</p>
+				<p class="quiz-prompt">Answer locked. Results after the reveal.</p>
 			} else {
-				<p class="quiz-display">Time's up. No answer this round.</p>
+				<p class="quiz-prompt">Time's up. No answer this round.</p>
 			}
 		}
 	</div>
@@ -120,7 +120,7 @@ templ quizReveal(v quiz.AudienceView) {
 
 templ quizCheckpoint(v quiz.AudienceView) {
 	<div class="quiz-panel space-y-2">
-		<h2 class="quiz-display text-2xl">Leaderboard on the big screen</h2>
+		<h2 class="quiz-prompt text-2xl">Leaderboard on the big screen</h2>
 		<p>You're rank { quizInt(v.Rank) } with { quizInt(v.Total) } points.</p>
 	</div>
 }
