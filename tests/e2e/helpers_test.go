@@ -3,6 +3,7 @@ package e2e
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/mxschmitt/playwright-go"
@@ -248,12 +249,18 @@ func getPlayerRoles(
 
 func reconnectToRoom(page playwright.Page, nickname, roomCode string) error {
 	nicknameInput := page.GetByPlaceholder("Enter your nickname")
-	err := nicknameInput.WaitFor(playwright.LocatorWaitForOptions{
+	inGame := page.GetByText(regexp.MustCompile(`Round \d+ / \d+`))
+	err := nicknameInput.Or(inGame).First().WaitFor(playwright.LocatorWaitForOptions{
 		State:   playwright.WaitForSelectorStateVisible,
 		Timeout: playwright.Float(10000),
 	})
 	if err != nil {
-		return fmt.Errorf("nickname input not visible: %w", err)
+		return fmt.Errorf("neither nickname input nor game visible: %w", err)
+	}
+
+	rejoin, err := nicknameInput.IsVisible()
+	if err != nil || !rejoin {
+		return err
 	}
 
 	err = nicknameInput.Fill(nickname)
