@@ -43,21 +43,7 @@ func TestE2EReconnect(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		err = hostPlayerPage.WaitForLoadState(playwright.PageWaitForLoadStateOptions{
-			State:   playwright.LoadStateNetworkidle,
-			Timeout: playwright.Float(5000),
-		})
-		require.NoError(t, err)
-
-		err = hostPlayerPage.GetByPlaceholder("Enter your nickname").Fill("HostPlayer")
-		require.NoError(t, err)
-		err = hostPlayerPage.GetByPlaceholder("ABC12").Fill(code)
-		require.NoError(t, err)
-		joinButton := hostPlayerPage.GetByRole(
-			"button",
-			playwright.PageGetByRoleOptions{Name: "Join", Exact: playwright.Bool(true)},
-		)
-		err = joinButton.Click()
+		err = reconnectToRoom(hostPlayerPage, "HostPlayer", code)
 		require.NoError(t, err)
 
 		readyButton := hostPlayerPage.Locator("button:has-text('Ready')")
