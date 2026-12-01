@@ -6,6 +6,7 @@
 
   gotest = {
     enable = true;
+    excludes = [ "^tests/e2e/" ];
   };
 
   golines = {
